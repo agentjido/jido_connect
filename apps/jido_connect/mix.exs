@@ -44,6 +44,7 @@ defmodule JidoConnectCore.MixProject do
       {:jido, "~> 2.4"},
       {:jido_action, "~> 2.3"},
       {:jido_signal, "~> 2.3 and >= 2.3.1"},
+      {:idna, "~> 8.0"},
       {:jason, "~> 1.4"},
       {:req, "~> 0.6"},
       {:plug, "~> 1.20", only: :test},
