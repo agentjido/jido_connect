@@ -48,7 +48,8 @@ defmodule Jido.Connect.PostHog do
       Jido.Connect.PostHog.Actions.Persons,
       Jido.Connect.PostHog.Actions.Insights,
       Jido.Connect.PostHog.Actions.Query,
-      Jido.Connect.PostHog.Actions.FeatureFlags
+      Jido.Connect.PostHog.Actions.FeatureFlags,
+      Jido.Connect.PostHog.Triggers.LogAlerts
     ]
 
   defdelegate catalog_packs, to: Jido.Connect.PostHog.CatalogPacks, as: :all

@@ -10,6 +10,9 @@ It includes:
 - PostHog insight actions (list insights, get insight)
 - PostHog query action (run HogQL queries)
 - PostHog feature flag actions (evaluate flag, list flags, get flag)
+- Webhook trigger for log alerts that fire or resolve
+- Standard Webhooks verification and log alert normalization in
+  `Jido.Connect.PostHog.Webhook`
 - Scope resolver in `Jido.Connect.PostHog.ScopeResolver`
 - Catalog packs for scoped tool discovery (`:posthog_reader`, `:posthog_writer`)
 - REST client helpers in `Jido.Connect.PostHog.Client`
@@ -27,8 +30,8 @@ The Spark DSL declaration lives in
 
 ## Status
 
-This is an **experimental** scaffold. Additional trigger fragments, webhook
-support, and normalized structs may be added in subsequent waves.
+This is an **experimental** scaffold. Additional trigger fragments and
+normalized structs may be added in subsequent waves.
 
 ## Installation
 
@@ -289,6 +292,60 @@ config :jido_connect_posthog, posthog_api_base_url: "https://posthog.example.com
 | `posthog.feature_flag.list` | list | read | List feature flags in the project |
 | `posthog.feature_flag.get` | get | read | Fetch a single feature flag by ID |
 
+## Webhook Triggers
+
+| Trigger ID | Kind | Description |
+|---|---|---|
+| `posthog.log_alert.changed` | webhook | A log alert fired or resolved |
+
+The trigger compiles into the `Jido.Connect.PostHog.Sensors.LogAlert` sensor.
+It calls no PostHog API, so it requires no scopes.
+
+### Webhook Verification
+
+PostHog signs destination deliveries with
+[Standard Webhooks](https://www.standardwebhooks.com/) when the destination
+has a signing secret. `Jido.Connect.PostHog.Webhook` verifies:
+
+- `webhook-id`, `webhook-timestamp`, and `webhook-signature` headers;
+- one or more `v1,<base64 HMAC-SHA256>` signatures over
+  `"<id>.<timestamp>.<raw body>"`, so rotated keys keep working;
+- a timestamp within ±5 minutes of now (pass `now:` to pin the clock in tests).
+
+A `whsec_`-prefixed secret is base64-decoded into the HMAC key. Any other
+secret is used as raw bytes. The host stores the signing secret and passes
+the raw request body, not a re-encoded one.
+
+```elixir
+case Jido.Connect.PostHog.Webhook.verify_delivery(raw_body, headers, signing_secret,
+       seen_delivery_ids: recent_ids
+     ) do
+  {:ok, %{duplicate?: true}} -> :ignore
+  {:ok, %{normalized_signal: nil}} -> :unsupported_event
+  {:ok, delivery} -> dispatch(delivery.normalized_signal)
+  {:error, %Jido.Connect.Error.AuthError{}} -> :reject
+end
+```
+
+The delivery id is the signed `webhook-id` header, which stays the same
+across retries. Verification errors are `Jido.Connect.Error.AuthError` values
+with reasons such as `:invalid_signature`, `:stale_timestamp`, and
+`:missing_signing_secret`.
+
+### Log Alert Signal Fields
+
+`logs_alert.firing` and `logs_alert.resolved` deliveries normalize to:
+
+- `state` (`"firing"` or `"resolved"`), `timestamp`
+- `alert_id`, `alert_name`, `alert_url`, `logs_url`
+- `result_count`, `threshold_count`, `threshold_operator`, `window_minutes`
+- `service_names`, `severity_levels` (always lists)
+- `delivery` (`provider`, `event`, `id`, `duplicate?`, `received_at`)
+
+Missing alert fields are `nil`. Other event types still verify, but carry no
+normalized signal; `normalize_signal/2` returns
+`reason: :unsupported_event` for them.
+
 ## Catalog Packs
 
 The provider ships with curated catalog packs for scoped tool discovery:
@@ -339,7 +396,7 @@ requests against the PostHog API endpoint.
 
 The offline test suite exercises provider metadata, auth profiles,
 generated plugin surface, scope resolution, catalog packs, tool availability,
-and action handlers through injected fake clients and does **not** call live
+webhook verification and normalization, and action handlers through injected fake clients and does **not** call live
 PostHog APIs.
 
 ### Environment Variables for Live Testing

@@ -61,7 +61,10 @@ defmodule Jido.Connect.PostHogTest do
              "posthog.feature_flag.get"
            ]
 
-    assert [] = spec.triggers
+    assert [%{id: "posthog.log_alert.changed", kind: :webhook} = log_alert] = spec.triggers
+    assert log_alert.verification.kind == :standard_webhooks
+    assert log_alert.handler == Jido.Connect.PostHog.Handlers.Triggers.LogAlertWebhook
+    assert log_alert.scopes == []
 
     assert [
              %{id: :project_api_key, kind: :api_key} = project_profile,
@@ -177,7 +180,7 @@ defmodule Jido.Connect.PostHogTest do
     assert Application.get_env(:jido_connect_posthog, :jido_connect_providers) == [PostHog]
 
     assert PostHog.jido_action_modules() == @posthog_action_modules
-    assert [] = PostHog.jido_sensor_modules()
+    assert PostHog.jido_sensor_modules() == [Jido.Connect.PostHog.Sensors.LogAlert]
     assert PostHog.jido_plugin_module() == Jido.Connect.PostHog.Plugin
 
     assert %Connect.Catalog.Manifest{
@@ -185,7 +188,7 @@ defmodule Jido.Connect.PostHogTest do
              package: :jido_connect_posthog,
              generated_modules: %{
                actions: @posthog_action_modules,
-               sensors: [],
+               sensors: [Jido.Connect.PostHog.Sensors.LogAlert],
                plugin: Jido.Connect.PostHog.Plugin
              }
            } = PostHog.jido_connect_manifest()
@@ -247,7 +250,7 @@ defmodule Jido.Connect.PostHogTest do
     test "reports connection_required for all tools with no connection" do
       spec = PostHog.integration()
       plugin_module = PostHog.jido_plugin_module()
-      tool_ids = Enum.map(spec.actions, & &1.id)
+      tool_ids = Enum.map(spec.actions ++ spec.triggers, & &1.id)
 
       availability =
         plugin_module.tool_availability()
@@ -280,7 +283,7 @@ defmodule Jido.Connect.PostHogTest do
         plugin_module.tool_availability(%{connection: connection})
         |> Map.new(&{&1.tool, &1})
 
-      tool_ids = Enum.map(spec.actions, & &1.id)
+      tool_ids = Enum.map(spec.actions ++ spec.triggers, & &1.id)
       assert MapSet.new(Map.keys(available)) == MapSet.new(tool_ids)
 
       for {_tool, avail} <- available do
