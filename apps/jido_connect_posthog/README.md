@@ -15,6 +15,11 @@ It includes:
 - REST client helpers in `Jido.Connect.PostHog.Client`
 - REST transport boundary in `Jido.Connect.PostHog.Client.Transport`
 - Response normalization in `Jido.Connect.PostHog.Client.Normalizer`
+- OAuth 2.0 helpers (PKCE, refresh, revoke, dynamic client registration) in
+  `Jido.Connect.PostHog.OAuth`
+- OAuth client metadata builder in `Jido.Connect.PostHog.ClientMetadata`
+- Mix tasks `jido.connect.posthog.oauth.metadata` and
+  `jido.connect.posthog.oauth.register`
 
 The Spark DSL declaration lives in
 `lib/jido_connect/posthog.ex`. Provider handlers live under
@@ -47,6 +52,158 @@ The provider supports two authentication profiles:
   a Bearer token. Grants access across projects and supports full scope
   coverage including feature flags and write operations. Recommended for
   server-to-server integrations and CI.
+
+- **OAuth user** (`:oauth2_user`): OAuth 2.0 authorization code flow with
+  mandatory PKCE, refresh, and revocation. Opt-in. Uses PostHog's real API
+  scopes. See [OAuth](#oauth).
+
+## OAuth
+
+PostHog has no OAuth app registration UI. A client identifies itself in one of
+two ways:
+
+- **Client ID Metadata Document (CIMD)**: recommended for hosted, multi-tenant
+  apps. `client_id` is the public HTTPS URL of a JSON document you serve. There
+  is no client secret, and the same `client_id` works for PostHog US and EU.
+- **Dynamic Client Registration (DCR)**: `client_id` and `client_secret` are
+  issued by PostHog's `/oauth/register/` endpoint and sent as
+  `client_secret_post`.
+
+PKCE (`S256`) is mandatory in both modes.
+
+### CIMD setup
+
+1. Generate the document for your public URL:
+
+   ```sh
+   mix jido.connect.posthog.oauth.metadata --url https://app.example.com --name "Acme Agents"
+   ```
+
+2. Serve it at its own `client_id` URL
+   (`/integrations/posthog/oauth/client-metadata.json`):
+
+   ```elixir
+   def show(conn, _params) do
+     conn
+     |> put_resp_header("cache-control", Jido.Connect.PostHog.ClientMetadata.cache_control())
+     |> json(Jido.Connect.PostHog.ClientMetadata.build(MyAppWeb.Endpoint.url()))
+   end
+   ```
+
+3. Set `POSTHOG_CLIENT_ID` to that URL and leave `POSTHOG_CLIENT_SECRET` unset.
+
+4. Ask each user for their PostHog region (US or EU) before redirecting, and
+   pass it as `region:` to every OAuth call. See [Regions](#regions).
+
+### DCR setup
+
+```sh
+mix jido.connect.posthog.oauth.register --url https://app.example.com
+```
+
+This writes `.secrets/posthog-oauth.env` (mode `0600`) with
+`POSTHOG_CLIENT_ID` and `POSTHOG_CLIENT_SECRET`. The secret is never printed.
+Through the default router the client is registered in both PostHog Cloud
+regions. Pass `--region us|eu` to register with one region, or `--base-url`
+for self-hosted PostHog.
+
+### Authorization flow
+
+```elixir
+alias Jido.Connect.PostHog.OAuth
+
+# 1. Start: store `pkce.code_verifier` next to `state` in the session.
+pkce = OAuth.pkce_pair()
+
+# CIMD clients pass the user's region (:us or :eu) to every call.
+# DCR clients may omit it and use the oauth.posthog.com router.
+url =
+  OAuth.authorize_url(
+    redirect_uri: "https://app.example.com/integrations/posthog/oauth/callback",
+    state: state,
+    code_challenge: pkce.code_challenge,
+    region: region
+  )
+
+# 2. Callback: exchange the code with the stored verifier and region.
+{:ok, token} =
+  OAuth.exchange_code(code,
+    redirect_uri: "https://app.example.com/integrations/posthog/oauth/callback",
+    code_verifier: code_verifier,
+    region: region
+  )
+
+# token.region, token.base_url, token.scoped_teams come from PostHog.
+# Persist token.refresh_token in host-owned credential storage.
+
+# 3. Lease for actions (the refresh token is never placed in the lease).
+{:ok, lease} = OAuth.credential_lease(token, %{tenant_id: tenant_id}, owner_id: user_id)
+
+# 4. Later: refresh (PostHog rotates refresh tokens; store the new one) and revoke.
+{:ok, token} = OAuth.refresh_token(refresh_token, region: token.region)
+:ok = OAuth.revoke_token(token.access_token, region: token.region)
+```
+
+`client_id` and `client_secret` default to the `POSTHOG_CLIENT_ID` and
+`POSTHOG_CLIENT_SECRET` environment variables. Passing a secret together with
+a CIMD (`https://`) `client_id` raises, because CIMD clients authenticate with
+PKCE only.
+
+### Regions
+
+PostHog Cloud runs separate authorization servers for US
+(`https://us.posthog.com`) and EU (`https://eu.posthog.com`).
+
+- **CIMD clients must pass `region: :us | :eu`** (or `base_url:` for
+  self-hosted PostHog) to `authorize_url/1`, `exchange_code/2`,
+  `refresh_token/2`, and `revoke_token/2`. Without it they raise
+  `Jido.Connect.Error.ConfigError`. The `https://oauth.posthog.com` router
+  remembers one region per `client_id` for CIMD clients, so a US user and an EU
+  user authorizing at nearly the same moment could have a code exchange sent
+  to the wrong region. Talking to the regional server directly avoids that
+  race. Ask the user for their region before starting the flow, as PostHog's
+  own clients do.
+- **DCR clients** registered through the router default to
+  `https://oauth.posthog.com`. It picks the user's region (from their PostHog
+  session, or a region picker) and routes each authorization code to the
+  region that issued it. They may also pass `:region` or `:base_url`.
+
+Token responses include `posthog_region` and `posthog_base_url` (exposed as
+`token.region` and `token.base_url`). The lease stores the base URL so actions
+call the right API host. Store `token.region` to pass back when refreshing or
+revoking.
+
+### OAuth scope matrix
+
+| Action ID | Required scope |
+|---|---|
+| `posthog.event.list` / `posthog.event.get` | `query:read` |
+| `posthog.person.list` / `posthog.person.get` | `person:read` |
+| `posthog.insight.list` / `posthog.insight.get` | `insight:read` |
+| `posthog.query.run` | `query:read` |
+| `posthog.feature_flag.list` / `posthog.feature_flag.get` | `feature_flag:read` |
+
+Default scopes: `query:read person:read insight:read feature_flag:read
+project:read`. Optional scope: `feature_flag:write`. Scopes never widen on
+refresh. To request more, start a new authorization.
+
+`posthog.event.capture`, `posthog.event.batch_capture`, and
+`posthog.feature_flag.evaluate` call PostHog's public ingestion endpoints,
+which take a project API key rather than an OAuth token. They are not
+available for `:oauth2_user` connections and report `:connection_required`.
+
+## Project selection
+
+Project-scoped actions (events, persons, insights, query, feature flags) call
+`/api/projects/<project_id>/...`. The project id comes from the credential
+lease's `project_id` field. Without one, actions use PostHog's `@current`
+alias, which means the token's current project.
+
+- `OAuth.credential_lease/3` sets `project_id` from `opts[:project_id]`, or
+  from the token's `scoped_teams` when the user granted access to exactly one
+  project.
+- API-key leases built by the host can include `project_id` in their fields
+  next to `api_key`.
 
 ## Host Override
 

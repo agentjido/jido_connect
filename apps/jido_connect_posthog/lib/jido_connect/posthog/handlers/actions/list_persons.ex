@@ -7,7 +7,7 @@ defmodule Jido.Connect.PostHog.Handlers.Actions.ListPersons do
     with {:ok, client} <- fetch_client(credentials),
          token <- Client.credential_token(credentials),
          {:ok, %Req.Response{status: 200, body: body}} <-
-           client.list_persons(token, build_opts(input)) do
+           client.list_persons(token, build_opts(input) ++ Client.credential_opts(credentials)) do
       {:ok, normalize_persons(body)}
     else
       {:ok, %Req.Response{status: status, body: body}} ->

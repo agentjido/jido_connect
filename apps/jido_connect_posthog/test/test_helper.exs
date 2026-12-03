@@ -22,7 +22,7 @@ defmodule Jido.Connect.PostHog.MockClient do
      }}
   end
 
-  def get_event("event-001", "token") do
+  def get_event("event-001", "token", _opts \\ []) do
     {:ok,
      %Req.Response{
        status: 200,
@@ -54,7 +54,7 @@ defmodule Jido.Connect.PostHog.MockClient do
      }}
   end
 
-  def get_person("user-1", "token") do
+  def get_person("user-1", "token", _opts \\ []) do
     {:ok,
      %Req.Response{
        status: 200,
@@ -235,7 +235,7 @@ defmodule Jido.Connect.PostHog.MockClient do
      }}
   end
 
-  def get_feature_flag("42", "token") do
+  def get_feature_flag("42", "token", _opts \\ []) do
     {:ok,
      %Req.Response{
        status: 200,

@@ -20,7 +20,7 @@ defmodule Jido.Connect.PostHog.Client do
       |> maybe_put_param(:event, Keyword.get(opts, :event))
       |> maybe_put_param(:distinct_id, Keyword.get(opts, :distinct_id))
 
-    Req.get(request, url: "/api/projects/:project_id/events/", params: clean_params(params))
+    Req.get(request, url: project_path(opts, "/events/"), params: clean_params(params))
   end
 
   @doc "Fetches a single event by its UUID."
@@ -29,7 +29,7 @@ defmodule Jido.Connect.PostHog.Client do
     request = Transport.request(api_key, Keyword.take(opts, [:base_url, :req_options]))
 
     Req.get(request,
-      url: "/api/projects/:project_id/events/#{event_id}/",
+      url: project_path(opts, "/events/#{event_id}/"),
       params: []
     )
   end
@@ -45,7 +45,7 @@ defmodule Jido.Connect.PostHog.Client do
       |> maybe_put_param(:offset, Keyword.get(opts, :offset))
       |> maybe_put_param(:search, Keyword.get(opts, :search))
 
-    Req.get(request, url: "/api/projects/:project_id/persons/", params: clean_params(params))
+    Req.get(request, url: project_path(opts, "/persons/"), params: clean_params(params))
   end
 
   @doc "Fetches a single person by their distinct ID."
@@ -54,7 +54,7 @@ defmodule Jido.Connect.PostHog.Client do
     request = Transport.request(api_key, Keyword.take(opts, [:base_url, :req_options]))
 
     Req.get(request,
-      url: "/api/projects/:project_id/persons/",
+      url: project_path(opts, "/persons/"),
       params: [distinct_id: distinct_id]
     )
   end
@@ -75,7 +75,7 @@ defmodule Jido.Connect.PostHog.Client do
       |> maybe_put_param(:date_from, Keyword.get(opts, :date_from))
       |> maybe_put_param(:date_to, Keyword.get(opts, :date_to))
 
-    Req.get(request, url: "/api/projects/:project_id/insights/", params: clean_params(params))
+    Req.get(request, url: project_path(opts, "/insights/"), params: clean_params(params))
   end
 
   @doc "Fetches a single insight by its short ID."
@@ -89,7 +89,7 @@ defmodule Jido.Connect.PostHog.Client do
       |> maybe_put_param(:date_to, Keyword.get(opts, :date_to))
 
     Req.get(request,
-      url: "/api/projects/:project_id/insights/#{insight_id}/",
+      url: project_path(opts, "/insights/#{insight_id}/"),
       params: clean_params(params)
     )
   end
@@ -109,7 +109,7 @@ defmodule Jido.Connect.PostHog.Client do
       |> maybe_put_body_param(:date_to, Keyword.get(opts, :date_to))
 
     Req.post(request,
-      url: "/api/projects/:project_id/query/",
+      url: project_path(opts, "/query/"),
       json: body
     )
   end
@@ -190,7 +190,7 @@ defmodule Jido.Connect.PostHog.Client do
       |> maybe_put_param(:offset, Keyword.get(opts, :offset))
 
     Req.get(request,
-      url: "/api/projects/:project_id/feature_flags/",
+      url: project_path(opts, "/feature_flags/"),
       params: clean_params(params)
     )
   end
@@ -201,7 +201,7 @@ defmodule Jido.Connect.PostHog.Client do
     request = Transport.request(api_key, Keyword.take(opts, [:base_url, :req_options]))
 
     Req.get(request,
-      url: "/api/projects/:project_id/feature_flags/#{flag_id}/",
+      url: project_path(opts, "/feature_flags/#{flag_id}/"),
       params: []
     )
   end
@@ -212,7 +212,37 @@ defmodule Jido.Connect.PostHog.Client do
 
   @doc "Extracts the bearer token from credential fields."
   def credential_token(credentials) do
-    Map.get(credentials, :api_key)
+    Map.get(credentials, :access_token) || Map.get(credentials, :api_key)
+  end
+
+  @doc """
+  Returns request options derived from credential lease fields.
+
+  OAuth leases carry the regional (or self-hosted) API `:base_url`; any lease
+  may carry a `:project_id` for project-scoped endpoints.
+  """
+  def credential_opts(credentials) when is_map(credentials) do
+    for key <- [:base_url, :project_id],
+        value = Map.get(credentials, key),
+        value not in [nil, ""] do
+      {key, value}
+    end
+  end
+
+  @doc """
+  Builds a project-scoped API path.
+
+  Uses `opts[:project_id]` (usually from the credential lease) and falls back
+  to PostHog's `@current` alias for the token's current project.
+  """
+  def project_path(opts, suffix) when is_list(opts) and is_binary(suffix) do
+    project_id =
+      opts
+      |> Keyword.get(:project_id, "@current")
+      |> to_string()
+      |> URI.encode(&(URI.char_unreserved?(&1) or &1 == ?@))
+
+    "/api/projects/" <> project_id <> suffix
   end
 
   defp maybe_put_param(params, _key, nil), do: params
