@@ -37,17 +37,35 @@ defmodule Jido.Connect.PostHog.ScopeResolver do
 
   @doc """
   Returns the least-privilege PostHog scopes for the given operation.
+
+  PostHog's `<object>:write` scope includes `<object>:read`, so an OAuth
+  connection already holding the write scope satisfies a read requirement
+  with it.
   """
-  def required_scopes(operation, _input, %{profile: :oauth2_user}) do
+  def required_scopes(operation, _input, %{profile: :oauth2_user} = connection) do
+    granted = Map.get(connection, :scopes) || []
+
     operation
     |> operation_id()
     |> then(&Map.get(@oauth_scope_map, &1, []))
+    |> Enum.map(&granted_equivalent(&1, granted))
   end
 
   def required_scopes(operation, _input, _connection) do
     operation
     |> operation_id()
     |> then(&Map.get(@scope_map, &1, []))
+  end
+
+  defp granted_equivalent(scope, granted) do
+    with false <- scope in granted,
+         [object, "read"] <- String.split(scope, ":"),
+         write = object <> ":write",
+         true <- write in granted do
+      write
+    else
+      _other -> scope
+    end
   end
 
   defp operation_id(%{id: id}), do: id

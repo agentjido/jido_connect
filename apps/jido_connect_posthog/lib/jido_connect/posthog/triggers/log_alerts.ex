@@ -12,15 +12,18 @@ defmodule Jido.Connect.PostHog.Triggers.LogAlerts do
       label("Log alert fired or resolved")
 
       description(
-        "Receive PostHog log alert destination deliveries when an alert fires or resolves."
+        "Receive PostHog log alert destination deliveries when an alert fires, resolves, errors, or breaks."
       )
 
       verification(%{
-        kind: :standard_webhooks,
-        signature: :hmac_sha256_base64,
+        kind: :posthog_destination,
+        signature_formats: [:standard_webhooks, :hmac_sha256, :secret_header],
+        default_signature_format: :standard_webhooks,
         id_header: "webhook-id",
         timestamp_header: "webhook-timestamp",
-        signature_header: "webhook-signature"
+        signature_header: "webhook-signature",
+        hmac_signature_header: "x-hub-signature-256",
+        version_header: "x-posthog-webhook-version"
       })
 
       dedupe(%{key: [:alert_id, :state, :timestamp]})
@@ -43,6 +46,10 @@ defmodule Jido.Connect.PostHog.Triggers.LogAlerts do
         field(:service_names, {:array, :string})
         field(:severity_levels, {:array, :string})
         field(:timestamp, :string)
+        field(:fingerprint, :string)
+        field(:summary, :string)
+        field(:description, :string)
+        field(:error, :string)
       end
     end
   end

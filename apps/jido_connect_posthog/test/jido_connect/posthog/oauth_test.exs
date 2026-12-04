@@ -490,11 +490,14 @@ defmodule Jido.Connect.PostHog.OAuthTest do
       assert DateTime.diff(lease.expires_at, DateTime.utc_now()) in 590..600
     end
 
-    test "uses an explicit project id, or none when several projects were granted" do
+    test "requires an explicit project id unless exactly one project was granted" do
       token = %{access_token: "pha_access", scoped_teams: [2, 3]}
 
-      assert {:ok, lease} = OAuth.credential_lease(token, %{}, owner_id: "user_1")
-      assert lease.fields.project_id == nil
+      assert {:error, %Error.ConfigError{key: :project_id}} =
+               OAuth.credential_lease(token, %{}, owner_id: "user_1")
+
+      assert {:error, %Error.ConfigError{key: :project_id}} =
+               OAuth.credential_lease(%{access_token: "pha_access"}, %{}, owner_id: "user_1")
 
       assert {:ok, lease} =
                OAuth.credential_lease(token, %{}, owner_id: "user_1", project_id: 3)
@@ -508,6 +511,7 @@ defmodule Jido.Connect.PostHog.OAuthTest do
       assert {:ok, lease} =
                OAuth.credential_lease(%{access_token: "pha_access"}, %{},
                  owner_id: "user_1",
+                 project_id: 1,
                  expires_at: expires_at,
                  profile: :oauth2_user,
                  owner_type: :user
@@ -533,7 +537,9 @@ defmodule Jido.Connect.PostHog.OAuthTest do
 
       token = %{access_token: "pha_access", region: "us", scope: ["query:read"]}
 
-      assert {:ok, lease} = OAuth.credential_lease(token, %{}, connection: connection)
+      assert {:ok, lease} =
+               OAuth.credential_lease(token, %{}, connection: connection, project_id: 1)
+
       assert lease.connection_id == "conn_1"
       assert lease.owner_id == "user_1"
       assert lease.tenant_id == "tenant_1"
@@ -542,7 +548,7 @@ defmodule Jido.Connect.PostHog.OAuthTest do
 
     test "requires an owner, connection id, or connection" do
       assert_raise Error.ConfigError, ~r/require :owner_id/, fn ->
-        OAuth.credential_lease(%{access_token: "pha_access", region: "us"}, %{})
+        OAuth.credential_lease(%{access_token: "pha_access", region: "us"}, %{}, project_id: 1)
       end
     end
   end

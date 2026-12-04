@@ -1,29 +1,27 @@
 defmodule Jido.Connect.PostHog.Webhook do
   @moduledoc """
-  Pure helpers for PostHog signed webhook verification and alert normalization.
+  Pure helpers for PostHog webhook destination verification and log alert
+  normalization.
 
-  PostHog signs destination deliveries with the
-  [Standard Webhooks](https://www.standardwebhooks.com/) scheme when the
-  destination has a signing secret:
+  A destination authenticates deliveries in one of three ways; pass the one it
+  uses as `signature_format:`:
 
-    * `webhook-id` — the delivery id, stable across retries;
-    * `webhook-timestamp` — unix seconds;
-    * `webhook-signature` — space-separated `v1,<base64 HMAC-SHA256>` entries
-      over `"<id>.<timestamp>.<raw body>"`.
+    * `:standard_webhooks` (default) — [Standard Webhooks](https://www.standardwebhooks.com/):
+      `webhook-id`, `webhook-timestamp` (unix seconds, ±5-minute window), and
+      space-separated `v1,<base64 HMAC-SHA256>` entries in `webhook-signature`
+      over `"<id>.<timestamp>.<raw body>"`. A `whsec_`-prefixed secret is
+      base64-decoded into the HMAC key; any other secret is used as raw bytes.
+      Pass `now: unix_seconds` to pin the clock in tests.
+    * `:hmac_sha256` — `X-Hub-Signature-256: sha256=<hex HMAC-SHA256>` over
+      the raw body. No timestamp is signed; dedupe on `webhook-id`.
+    * `{:header, name}` — a secret header whose value must equal the secret.
 
-  A `whsec_`-prefixed secret is base64-decoded into the HMAC key, as the spec
-  prescribes; any other secret is used as raw bytes. Timestamps outside a
-  ±5-minute window are rejected. Pass `now: unix_seconds` to pin the clock in
-  tests.
-
-  Log alerts arrive with the v1 payload (`X-PostHog-Webhook-Version: 1`):
-
-      %{"id" => "...", "type" => "logs_alert.firing", "timestamp" => "...",
-        "data" => %{"alert_id" => "...", "alert_name" => "...", ...}}
-
-  `verify_delivery/4` attaches the normalized signal for `logs_alert.firing`
-  and `logs_alert.resolved` deliveries; `normalize_signal/2` rejects any other
-  event with `reason: :unsupported_event`.
+  Log alerts arrive as v2 Alertmanager payloads (`X-PostHog-Webhook-Version: 2`,
+  one alert in `alerts`) or legacy v1 payloads (`type` plus `data`). Both
+  normalize to the same signal; v2 events are named
+  `logs_alert.<posthog_event_kind>` (`firing`, `resolved`, `errored`,
+  `broken`). Other events verify but carry no signal, and
+  `normalize_signal/2` rejects them with `reason: :unsupported_event`.
   """
 
   alias Jido.Connect.PostHog.Webhook.{Normalizer, Verification}
@@ -59,7 +57,11 @@ defmodule Jido.Connect.PostHog.Webhook do
          window_minutes: nil,
          service_names: [],
          severity_levels: [],
-         timestamp: "2026-12-01T10:03:00+00:00"
+         timestamp: "2026-12-01T10:03:00+00:00",
+         fingerprint: nil,
+         summary: nil,
+         description: nil,
+         error: nil
        }}
   """
   defdelegate normalize_signal(event, payload), to: Normalizer

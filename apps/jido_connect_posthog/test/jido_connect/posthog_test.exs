@@ -62,7 +62,7 @@ defmodule Jido.Connect.PostHogTest do
            ]
 
     assert [%{id: "posthog.log_alert.changed", kind: :webhook} = log_alert] = spec.triggers
-    assert log_alert.verification.kind == :standard_webhooks
+    assert log_alert.verification.kind == :posthog_destination
     assert log_alert.handler == Jido.Connect.PostHog.Handlers.Triggers.LogAlertWebhook
     assert log_alert.scopes == []
 
@@ -344,6 +344,41 @@ defmodule Jido.Connect.PostHogTest do
       assert availability["posthog.query.run"].missing_scopes == ["query:read"]
     end
 
+    test "a feature_flag:write grant covers the flag read tools" do
+      connection = oauth_connection(["feature_flag:write"])
+
+      availability =
+        PostHog.jido_plugin_module().tool_availability(%{connection: connection})
+        |> Map.new(&{&1.tool, &1})
+
+      assert availability["posthog.feature_flag.list"].state == :available
+      assert availability["posthog.feature_flag.get"].state == :available
+      assert availability["posthog.insight.list"].missing_scopes == ["insight:read"]
+
+      lease =
+        Connect.CredentialLease.new!(%{
+          connection_id: connection.id,
+          provider: :posthog,
+          profile: :oauth2_user,
+          expires_at: DateTime.add(DateTime.utc_now(), 300, :second),
+          fields: %{access_token: "token", posthog_client: Jido.Connect.PostHog.MockClient},
+          scopes: ["feature_flag:write"]
+        })
+
+      context =
+        Connect.Context.new!(%{
+          tenant_id: "tenant_1",
+          actor: %{id: "user_1", type: :user},
+          connection: connection
+        })
+
+      assert {:ok, %{key: "new-dashboard"}} =
+               Connect.invoke(PostHog.integration(), "posthog.feature_flag.get", %{flag_id: "42"},
+                 context: context,
+                 credential_lease: lease
+               )
+    end
+
     test "scope resolver maps OAuth connections to real PostHog scopes" do
       oauth = %{profile: :oauth2_user}
       api_key = %{profile: :personal_api_key}
@@ -356,6 +391,20 @@ defmodule Jido.Connect.PostHogTest do
 
       assert PostHog.ScopeResolver.required_scopes(%{id: "posthog.event.capture"}, %{}, oauth) ==
                []
+
+      write_grant = %{profile: :oauth2_user, scopes: ["feature_flag:write", "person:read"]}
+
+      assert PostHog.ScopeResolver.required_scopes(
+               %{id: "posthog.feature_flag.list"},
+               %{},
+               write_grant
+             ) == ["feature_flag:write"]
+
+      assert PostHog.ScopeResolver.required_scopes(%{id: "posthog.person.get"}, %{}, write_grant) ==
+               ["person:read"]
+
+      assert PostHog.ScopeResolver.required_scopes(%{id: "posthog.query.run"}, %{}, write_grant) ==
+               ["query:read"]
 
       assert PostHog.ScopeResolver.required_scopes(%{id: "posthog.event.list"}, %{}, api_key) ==
                ["events:read"]

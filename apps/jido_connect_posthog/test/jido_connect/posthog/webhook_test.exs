@@ -140,4 +140,212 @@ defmodule Jido.Connect.PostHog.WebhookTest do
     assert {:error, %Error.ProviderError{reason: :unsupported_event}} =
              Webhook.normalize_signal("insight_alert.firing", Jason.decode!(@body))
   end
+
+  describe "v2 Alertmanager payloads" do
+    @alert_id "019a8f2e-6b1d-7c3a-9e4f-0a1b2c3d4e5f"
+
+    defp v2_body(kind, opts \\ []) do
+      status = if kind == "resolved", do: "resolved", else: "firing"
+
+      labels = %{
+        "alertname" => "error-fatal",
+        "posthog_configuration_id" => @alert_id,
+        "posthog_source_kind" => Keyword.get(opts, :source, "logs"),
+        "posthog_event_kind" => kind,
+        "service_name" => "checkout"
+      }
+
+      annotations = %{
+        "summary" => "error-fatal is #{kind}",
+        "description" => "Service: checkout",
+        "value" => "4",
+        "posthog_summary" => "error-fatal is #{kind}"
+      }
+
+      Jason.encode!(%{
+        "version" => "4",
+        "groupKey" => "#{@alert_id}:checkout",
+        "truncatedAlerts" => 0,
+        "status" => status,
+        "receiver" => "posthog",
+        "groupLabels" =>
+          Map.take(labels, ~w(alertname posthog_configuration_id posthog_source_kind)),
+        "commonLabels" => labels,
+        "commonAnnotations" => annotations,
+        "externalURL" => "https://us.posthog.com",
+        "alerts" => [
+          %{
+            "status" => status,
+            "labels" => labels,
+            "annotations" => annotations,
+            "startsAt" => "2026-11-05T12:00:00+00:00",
+            "endsAt" =>
+              if(status == "resolved",
+                do: "2026-11-05T12:30:00+00:00",
+                else: "0001-01-01T00:00:00Z"
+              ),
+            "generatorURL" => "https://us.posthog.com/project/1/logs/alerts/#{@alert_id}",
+            "fingerprint" => "3f1c9a0b2d4e6f78"
+          }
+        ]
+      })
+    end
+
+    defp v2_headers(body), do: Map.put(headers(body), "x-posthog-webhook-version", "2")
+
+    test "normalizes a firing delivery" do
+      body = v2_body("firing")
+
+      assert {:ok,
+              %WebhookDelivery{event: "logs_alert.firing", normalized_signal: signal} = delivery} =
+               Webhook.verify_delivery(body, v2_headers(body), @secret, now: @now)
+
+      assert delivery.metadata.webhook_version == "2"
+
+      assert %{
+               state: "firing",
+               alert_id: @alert_id,
+               alert_name: "error-fatal",
+               alert_url: "https://us.posthog.com/project/1/logs/alerts/" <> _,
+               result_count: 4,
+               service_names: ["checkout"],
+               severity_levels: [],
+               timestamp: "2026-11-05T12:00:00+00:00",
+               fingerprint: "3f1c9a0b2d4e6f78",
+               summary: "error-fatal is firing",
+               description: "Service: checkout",
+               error: nil
+             } = signal
+    end
+
+    test "normalizes a resolved delivery with its end time" do
+      body = v2_body("resolved")
+
+      assert {:ok, %WebhookDelivery{event: "logs_alert.resolved", normalized_signal: signal}} =
+               Webhook.verify_delivery(body, v2_headers(body), @secret, now: @now)
+
+      assert %{state: "resolved", timestamp: "2026-11-05T12:30:00+00:00"} = signal
+      assert signal.fingerprint == "3f1c9a0b2d4e6f78"
+    end
+
+    test "parses %g-formatted counts, including scientific notation" do
+      payload = Jason.decode!(v2_body("firing"))
+
+      for {value, count} <- [
+            {"4", 4},
+            {"1e+06", 1_000_000},
+            {"1.5e+07", 15_000_000},
+            {"4.5", nil},
+            {"nan", nil}
+          ] do
+        payload =
+          update_in(
+            payload,
+            ["alerts", Access.at(0), "annotations"],
+            &Map.put(&1, "value", value)
+          )
+
+        assert {:ok, %{result_count: ^count}} =
+                 Webhook.normalize_signal("logs_alert.firing", payload)
+      end
+    end
+
+    test "normalizes errored and broken alerts" do
+      for kind <- ["errored", "broken"] do
+        assert {:ok, %{state: ^kind}} =
+                 Webhook.normalize_signal("logs_alert." <> kind, Jason.decode!(v2_body(kind)))
+      end
+    end
+
+    test "keeps non-log alert sources without a signal" do
+      body = v2_body("firing", source: "insights")
+
+      assert {:ok, %WebhookDelivery{event: "insights_alert.firing", normalized_signal: nil}} =
+               Webhook.verify_delivery(body, v2_headers(body), @secret, now: @now)
+    end
+  end
+
+  describe "signature formats" do
+    @hub_secret "a-signing-secret-of-24+-chars"
+
+    defp hub_headers(body, secret) do
+      digest = :hmac |> :crypto.mac(:sha256, secret, body) |> Base.encode16(case: :lower)
+
+      %{
+        "webhook-id" => "hub-delivery-1",
+        "x-hub-signature-256" => "sha256=" <> digest,
+        "x-posthog-webhook-version" => "2"
+      }
+    end
+
+    test "verifies an X-Hub-Signature-256 hex HMAC" do
+      assert {:ok, %WebhookDelivery{delivery_id: "hub-delivery-1", event: "logs_alert.firing"}} =
+               Webhook.verify_delivery(@body, hub_headers(@body, @hub_secret), @hub_secret,
+                 signature_format: :hmac_sha256
+               )
+    end
+
+    test "rejects a tampered or unsigned X-Hub-Signature-256 delivery" do
+      signed = hub_headers(@body, @hub_secret)
+
+      assert {:error, %Error.AuthError{reason: :invalid_signature}} =
+               Webhook.verify_signature(@body <> " ", signed, @hub_secret,
+                 signature_format: :hmac_sha256
+               )
+
+      assert {:error, %Error.AuthError{reason: :invalid_signature}} =
+               Webhook.verify_signature(
+                 @body,
+                 Map.delete(signed, "x-hub-signature-256"),
+                 @hub_secret,
+                 signature_format: :hmac_sha256
+               )
+    end
+
+    test "does not accept a Standard Webhooks signature when hex HMAC is configured" do
+      assert {:error, %Error.AuthError{reason: :invalid_signature}} =
+               Webhook.verify_signature(@body, headers(@body), @secret,
+                 signature_format: :hmac_sha256
+               )
+    end
+
+    test "verifies a secret header and has no delivery id without webhook-id" do
+      headers = %{"Authorization" => "Bearer s3cret", "x-posthog-webhook-version" => "2"}
+
+      assert {:ok, %WebhookDelivery{delivery_id: nil, event: "logs_alert.firing"}} =
+               Webhook.verify_delivery(@body, headers, "Bearer s3cret",
+                 signature_format: {:header, "authorization"}
+               )
+    end
+
+    test "does not keep a custom secret header on the delivery" do
+      headers = %{"X_Review_Key" => "s3cret-value", "x-posthog-webhook-version" => "2"}
+
+      assert {:ok, %WebhookDelivery{} = delivery} =
+               Webhook.verify_delivery(@body, headers, "s3cret-value",
+                 signature_format: {:header, "x-review-key"}
+               )
+
+      assert delivery.headers == %{"x-posthog-webhook-version" => "2"}
+      refute inspect(delivery) =~ "s3cret-value"
+      refute inspect(WebhookDelivery.to_public_map(delivery)) =~ "s3cret-value"
+    end
+
+    test "rejects a wrong or missing secret header" do
+      format = {:header, "x-posthog-token"}
+
+      assert {:error, %Error.AuthError{reason: :invalid_signature}} =
+               Webhook.verify_signature(@body, %{"x-posthog-token" => "nope"}, "s3cret",
+                 signature_format: format
+               )
+
+      assert {:error, %Error.AuthError{reason: :invalid_signature}} =
+               Webhook.verify_signature(@body, %{}, "s3cret", signature_format: format)
+    end
+
+    test "rejects an unknown signature format" do
+      assert {:error, %Error.AuthError{reason: :unsupported_signature_format}} =
+               Webhook.verify_signature(@body, headers(@body), @secret, signature_format: :md5)
+    end
+  end
 end

@@ -7,7 +7,7 @@ defmodule Jido.Connect.PostHog.Handlers.Actions.GetFeatureFlag do
     with {:ok, client} <- fetch_client(credentials),
          token <- Client.credential_token(credentials),
          {:ok, %Req.Response{status: 200, body: body}} <-
-           client.get_feature_flag(input.flag_id, token, Client.credential_opts(credentials)) do
+           Client.call(client, :get_feature_flag, [input.flag_id, token], credentials) do
       {:ok, normalize_flag(body)}
     else
       {:ok, %Req.Response{status: status, body: body}} ->

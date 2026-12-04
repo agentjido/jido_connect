@@ -230,19 +230,31 @@ defmodule Jido.Connect.PostHog.Client do
   end
 
   @doc """
+  Calls `client.fun(args...)`, appending credential lease options only when
+  there are some, so injected clients without a trailing `opts` argument keep
+  working for API-key credentials.
+  """
+  def call(client, fun, args, credentials) when is_atom(client) and is_list(args) do
+    case credential_opts(credentials) do
+      [] -> apply(client, fun, args)
+      opts -> apply(client, fun, args ++ [opts])
+    end
+  end
+
+  @doc """
   Builds a project-scoped API path.
 
-  Uses `opts[:project_id]` (usually from the credential lease) and falls back
-  to PostHog's `@current` alias for the token's current project.
+  Uses `opts[:project_id]` (usually from the credential lease). Without one,
+  the path keeps Req's `:project_id` placeholder so a host-configured
+  `path_params: [project_id: ...]` in `req_options` still selects the project.
+  PostHog's `@current` alias is never used: it follows the project the user
+  last opened and is removed for user-scoped requests on 2027-04-30.
   """
   def project_path(opts, suffix) when is_list(opts) and is_binary(suffix) do
-    project_id =
-      opts
-      |> Keyword.get(:project_id, "@current")
-      |> to_string()
-      |> URI.encode(&(URI.char_unreserved?(&1) or &1 == ?@))
-
-    "/api/projects/" <> project_id <> suffix
+    case Keyword.get(opts, :project_id) do
+      nil -> "/api/projects/:project_id" <> suffix
+      project_id -> "/api/projects/" <> URI.encode_www_form(to_string(project_id)) <> suffix
+    end
   end
 
   defp maybe_put_param(params, _key, nil), do: params

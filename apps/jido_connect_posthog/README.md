@@ -11,7 +11,7 @@ It includes:
 - PostHog query action (run HogQL queries)
 - PostHog feature flag actions (evaluate flag, list flags, get flag)
 - Webhook trigger for log alerts that fire or resolve
-- Standard Webhooks verification and log alert normalization in
+- Signed or secret-header webhook verification and v1/v2 log alert normalization in
   `Jido.Connect.PostHog.Webhook`
 - Scope resolver in `Jido.Connect.PostHog.ScopeResolver`
 - Catalog packs for scoped tool discovery (`:posthog_reader`, `:posthog_writer`)
@@ -296,28 +296,32 @@ config :jido_connect_posthog, posthog_api_base_url: "https://posthog.example.com
 
 | Trigger ID | Kind | Description |
 |---|---|---|
-| `posthog.log_alert.changed` | webhook | A log alert fired or resolved |
+| `posthog.log_alert.changed` | webhook | A log alert fired, resolved, errored, or broke |
 
 The trigger compiles into the `Jido.Connect.PostHog.Sensors.LogAlert` sensor.
 It calls no PostHog API, so it requires no scopes.
 
 ### Webhook Verification
 
-PostHog signs destination deliveries with
-[Standard Webhooks](https://www.standardwebhooks.com/) when the destination
-has a signing secret. `Jido.Connect.PostHog.Webhook` verifies:
+A PostHog webhook destination authenticates deliveries in one of three ways.
+Pick the one the destination uses with `signature_format:`:
 
-- `webhook-id`, `webhook-timestamp`, and `webhook-signature` headers;
-- one or more `v1,<base64 HMAC-SHA256>` signatures over
-  `"<id>.<timestamp>.<raw body>"`, so rotated keys keep working;
-- a timestamp within ±5 minutes of now (pass `now:` to pin the clock in tests).
+| `signature_format:` | Destination setting | Checks |
+|---|---|---|
+| `:standard_webhooks` (default) | Signing secret, "Standard Webhooks" | `webhook-id`, `webhook-timestamp`, and `webhook-signature` headers; one or more `v1,<base64 HMAC-SHA256>` signatures over `"<id>.<timestamp>.<raw body>"`; a timestamp within ±5 minutes of now (pass `now:` to pin the clock in tests) |
+| `:hmac_sha256` | Signing secret, "HMAC-SHA256 of the body" | `X-Hub-Signature-256: sha256=<hex HMAC-SHA256 of the raw body>` |
+| `{:header, name}` | Secret header only, no signing secret | the `name` header equals the secret exactly (constant-time) |
 
-A `whsec_`-prefixed secret is base64-decoded into the HMAC key. Any other
-secret is used as raw bytes. The host stores the signing secret and passes
-the raw request body, not a re-encoded one.
+For Standard Webhooks, a `whsec_`-prefixed secret is base64-decoded into the
+HMAC key and any other secret is used as raw bytes. The other formats use the
+secret as entered. Each delivery is checked against the one configured
+format; a missing or wrong credential is rejected. With `{:header, name}`,
+the secret header is removed from the delivery's `headers`. The host stores the secret
+and passes the raw request body, not a re-encoded one.
 
 ```elixir
-case Jido.Connect.PostHog.Webhook.verify_delivery(raw_body, headers, signing_secret,
+case Jido.Connect.PostHog.Webhook.verify_delivery(raw_body, headers, secret,
+       signature_format: :standard_webhooks,
        seen_delivery_ids: recent_ids
      ) do
   {:ok, %{duplicate?: true}} -> :ignore
@@ -327,23 +331,44 @@ case Jido.Connect.PostHog.Webhook.verify_delivery(raw_body, headers, signing_sec
 end
 ```
 
-The delivery id is the signed `webhook-id` header, which stays the same
-across retries. Verification errors are `Jido.Connect.Error.AuthError` values
-with reasons such as `:invalid_signature`, `:stale_timestamp`, and
+The delivery id is the `webhook-id` header, which stays the same across
+retries. Secret-header deliveries may carry no `webhook-id`; dedupe those on
+the signal's `alert_id`, `state`, and `timestamp`. The `:hmac_sha256` format
+signs no timestamp, so it has no replay window; rely on `webhook-id` dedupe.
+Verification errors are `Jido.Connect.Error.AuthError` values with reasons
+such as `:invalid_signature`, `:stale_timestamp`, `:missing_webhook_id`, and
 `:missing_signing_secret`.
+
+### Log Alert Payload Versions
+
+The `X-PostHog-Webhook-Version` header names the payload version, and it is
+kept in the delivery's `metadata.webhook_version`. Both versions normalize to
+the same signal:
+
+- **v2** (Alertmanager format, current default): one alert per request. The
+  event is `logs_alert.<posthog_event_kind>`: `firing`, `resolved`,
+  `errored`, or `broken`.
+- **v1** (legacy, for projects with a log alert webhook before 2026-11-06):
+  `type` is `logs_alert.firing` or `logs_alert.resolved` and the fields sit
+  under `data`.
 
 ### Log Alert Signal Fields
 
-`logs_alert.firing` and `logs_alert.resolved` deliveries normalize to:
+| Field | v1 source | v2 source |
+|---|---|---|
+| `state` | `type` suffix | `labels.posthog_event_kind` |
+| `alert_id` | `data.alert_id` | `labels.posthog_configuration_id` |
+| `alert_name` | `data.alert_name` | `labels.alertname` |
+| `alert_url` | `data.alert_url` | `generatorURL` |
+| `logs_url`, `threshold_count`, `threshold_operator`, `window_minutes` | `data.*` | `nil` |
+| `result_count` | `data.result_count` | `annotations.value` as an integer |
+| `service_names`, `severity_levels` (always lists) | `data.*` | `labels.service_name`, `labels.severity_text` |
+| `timestamp` | `timestamp` | `startsAt`, or `endsAt` once resolved |
+| `fingerprint`, `summary`, `description`, `error` | `nil` | `fingerprint`, `annotations.*` |
+| `delivery` | `provider`, `event`, `id`, `duplicate?`, `received_at` | same |
 
-- `state` (`"firing"` or `"resolved"`), `timestamp`
-- `alert_id`, `alert_name`, `alert_url`, `logs_url`
-- `result_count`, `threshold_count`, `threshold_operator`, `window_minutes`
-- `service_names`, `severity_levels` (always lists)
-- `delivery` (`provider`, `event`, `id`, `duplicate?`, `received_at`)
-
-Missing alert fields are `nil`. Other event types still verify, but carry no
-normalized signal; `normalize_signal/2` returns
+Missing alert fields are `nil`. Other event types and alert sources still
+verify, but carry no normalized signal; `normalize_signal/2` returns
 `reason: :unsupported_event` for them.
 
 ## Catalog Packs

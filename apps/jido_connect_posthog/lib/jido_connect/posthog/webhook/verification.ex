@@ -1,11 +1,12 @@
 defmodule Jido.Connect.PostHog.Webhook.Verification do
   @moduledoc false
 
-  alias Jido.Connect.{Data, Error, Security, WebhookDelivery}
+  alias Jido.Connect.{Error, Security, WebhookDelivery}
   alias Jido.Connect.PostHog.Webhook.Normalizer
   alias Jido.Connect.Webhook, as: CoreWebhook
 
   @max_skew_seconds 60 * 5
+  @hub_signature_header "x-hub-signature-256"
 
   @spec parse_headers(map()) :: %{id: term(), timestamp: term(), signature: term()}
   def parse_headers(headers) when is_map(headers) do
@@ -27,6 +28,27 @@ defmodule Jido.Connect.PostHog.Webhook.Verification do
 
   def verify_signature(body, headers, signing_secret, opts)
       when is_binary(body) and is_map(headers) and is_binary(signing_secret) do
+    case Keyword.get(opts, :signature_format, :standard_webhooks) do
+      :standard_webhooks ->
+        verify_standard_webhooks(body, headers, signing_secret, opts)
+
+      :hmac_sha256 ->
+        verify_hub_signature(body, headers, signing_secret)
+
+      {:header, name} when is_binary(name) and name != "" ->
+        verify_secret_header(headers, name, signing_secret)
+
+      format ->
+        {:error,
+         Error.auth("PostHog webhook signature format is not supported",
+           reason: :unsupported_signature_format,
+           details: %{signature_format: format}
+         )}
+    end
+  end
+
+  # Standard Webhooks: base64 HMAC-SHA256 over `id.timestamp.body`.
+  defp verify_standard_webhooks(body, headers, signing_secret, opts) do
     parsed = parse_headers(headers)
     now = Keyword.get(opts, :now, System.system_time(:second))
 
@@ -47,6 +69,28 @@ defmodule Jido.Connect.PostHog.Webhook.Verification do
     end
   end
 
+  # "HMAC-SHA256 of the body": hex digest in `X-Hub-Signature-256: sha256=<hex>`.
+  # No timestamp is signed, so replay protection rests on `webhook-id` dedupe.
+  defp verify_hub_signature(body, headers, signing_secret) do
+    CoreWebhook.verify_hmac_sha256(body, header(headers, @hub_signature_header), signing_secret,
+      prefix: "sha256=",
+      missing_signature_reason: :invalid_signature,
+      missing_signature_message: "PostHog webhook signature is invalid",
+      invalid_signature_message: "PostHog webhook signature is invalid"
+    )
+  end
+
+  # Secret header: PostHog sends the stored value exactly as entered.
+  defp verify_secret_header(headers, name, secret) do
+    case header(headers, name) do
+      value when is_binary(value) ->
+        if Security.secure_compare?(value, secret), do: :ok, else: invalid_signature()
+
+      _missing ->
+        invalid_signature()
+    end
+  end
+
   @spec verify_request(binary(), map(), String.t() | nil, keyword()) ::
           {:ok, map()} | {:error, Error.error()}
   def verify_request(body, headers, signing_secret, opts \\ []) do
@@ -64,8 +108,8 @@ defmodule Jido.Connect.PostHog.Webhook.Verification do
          {:ok, delivery} <-
            WebhookDelivery.verified(:posthog, %{
              delivery_id: delivery_id,
-             event: Data.get(payload, "type"),
-             headers: headers,
+             event: Normalizer.event(payload),
+             headers: stored_headers(headers, opts),
              payload: payload,
              duplicate?:
                CoreWebhook.duplicate?(delivery_id, Keyword.get(opts, :seen_delivery_ids, [])),
@@ -74,6 +118,19 @@ defmodule Jido.Connect.PostHog.Webhook.Verification do
       {:ok, Normalizer.maybe_put_normalized_signal(delivery)}
     end
   end
+
+  # A secret header is the credential itself, so the delivery never keeps it.
+  defp stored_headers(headers, opts) do
+    case Keyword.get(opts, :signature_format) do
+      {:header, name} ->
+        Map.reject(headers, fn {key, _value} -> header_key(key) == header_key(name) end)
+
+      _other ->
+        headers
+    end
+  end
+
+  defp header_key(key), do: key |> to_string() |> String.downcase() |> String.replace("_", "-")
 
   defp require_header(value, _reason) when is_binary(value) and value != "", do: {:ok, value}
 

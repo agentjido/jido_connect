@@ -7,7 +7,7 @@ defmodule Jido.Connect.PostHog.Handlers.Actions.GetPerson do
     with {:ok, client} <- fetch_client(credentials),
          token <- Client.credential_token(credentials),
          {:ok, %Req.Response{status: 200, body: body}} <-
-           client.get_person(input.distinct_id, token, Client.credential_opts(credentials)) do
+           Client.call(client, :get_person, [input.distinct_id, token], credentials) do
       {:ok, normalize_person(body)}
     else
       {:ok, %Req.Response{status: status, body: body}} ->

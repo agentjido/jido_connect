@@ -206,11 +206,28 @@ defmodule Jido.Connect.PostHog.OAuth do
   Shapes a `Jido.Connect.CredentialLease` from a token map.
 
   The lease `project_id` is `opts[:project_id]`, or the single project when the
-  user granted access to exactly one (`scoped_teams`). Without it, actions use
-  PostHog's `@current` project. The refresh token is never placed in the lease;
-  hosts store it separately.
+  user granted access to exactly one (`scoped_teams`). When neither identifies
+  a project, it returns `{:error, %Jido.Connect.Error.ConfigError{key:
+  :project_id}}`: PostHog's `@current` alias follows the project the user last
+  opened, so actions never fall back to it. The refresh token is never placed
+  in the lease; hosts store it separately.
   """
   def credential_lease(token, context, opts \\ []) when is_map(token) do
+    case Keyword.get(opts, :project_id) || sole_team(token) do
+      nil ->
+        {:error,
+         Error.config(
+           "PostHog OAuth leases require :project_id unless the grant covers exactly one project",
+           key: :project_id,
+           details: %{scoped_teams: Map.get(token, :scoped_teams, [])}
+         )}
+
+      project_id ->
+        build_credential_lease(token, context, project_id, opts)
+    end
+  end
+
+  defp build_credential_lease(token, context, project_id, opts) do
     region = Map.get(token, :region)
     owner_id = Keyword.get(opts, :owner_id)
     connection = Keyword.get(opts, :connection)
@@ -228,7 +245,7 @@ defmodule Jido.Connect.PostHog.OAuth do
     fields = %{
       access_token: Map.fetch!(token, :access_token),
       base_url: Map.get(token, :base_url),
-      project_id: Keyword.get(opts, :project_id) || sole_team(token),
+      project_id: project_id,
       posthog_client: Keyword.get(opts, :posthog_client, Client)
     }
 
@@ -279,8 +296,8 @@ defmodule Jido.Connect.PostHog.OAuth do
   defp default_connection_id(_connection, region, owner_id),
     do: "posthog-user-#{region || "custom"}-#{owner_id}"
 
-  # A token limited to exactly one project identifies it; otherwise actions
-  # fall back to PostHog's `@current` project.
+  # A token limited to exactly one project identifies it; any other grant
+  # needs an explicit project id.
   defp sole_team(token) do
     case Map.get(token, :scoped_teams, []) do
       [team_id] -> team_id
