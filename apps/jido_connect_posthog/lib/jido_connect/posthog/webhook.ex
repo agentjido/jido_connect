@@ -3,9 +3,10 @@ defmodule Jido.Connect.PostHog.Webhook do
   Pure helpers for PostHog webhook destination verification and log alert
   normalization.
 
-  A destination authenticates deliveries in one of three ways; pass the one it
-  uses as `signature_format:`:
+  For a current PostHog destination, configure a custom secret header and
+  pass its name with `signature_format:`.
 
+    * `{:header, name}` — a secret header whose value must equal the secret.
     * `:standard_webhooks` (default) — [Standard Webhooks](https://www.standardwebhooks.com/):
       `webhook-id`, `webhook-timestamp` (unix seconds, ±5-minute window), and
       space-separated `v1,<base64 HMAC-SHA256>` entries in `webhook-signature`
@@ -14,7 +15,6 @@ defmodule Jido.Connect.PostHog.Webhook do
       Pass `now: unix_seconds` to pin the clock in tests.
     * `:hmac_sha256` — `X-Hub-Signature-256: sha256=<hex HMAC-SHA256>` over
       the raw body. No timestamp is signed; dedupe on `webhook-id`.
-    * `{:header, name}` — a secret header whose value must equal the secret.
 
   Log alerts arrive as v2 Alertmanager payloads (`X-PostHog-Webhook-Version: 2`,
   one alert in `alerts`) or legacy v1 payloads (`type` plus `data`). Both

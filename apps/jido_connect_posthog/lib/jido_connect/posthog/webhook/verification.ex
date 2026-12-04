@@ -104,12 +104,13 @@ defmodule Jido.Connect.PostHog.Webhook.Verification do
   def verify_delivery(body, headers, signing_secret, opts \\ []) do
     with :ok <- verify_signature(body, headers, signing_secret, opts),
          {:ok, payload} <- decode_body(body),
+         headers = stored_headers(headers, opts),
          delivery_id = header(headers, "webhook-id"),
          {:ok, delivery} <-
            WebhookDelivery.verified(:posthog, %{
              delivery_id: delivery_id,
              event: Normalizer.event(payload),
-             headers: stored_headers(headers, opts),
+             headers: headers,
              payload: payload,
              duplicate?:
                CoreWebhook.duplicate?(delivery_id, Keyword.get(opts, :seen_delivery_ids, [])),

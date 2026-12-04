@@ -139,8 +139,12 @@ url =
 # token.region, token.base_url, token.scoped_teams come from PostHog.
 # Persist token.refresh_token in host-owned credential storage.
 
-# 3. Lease for actions (the refresh token is never placed in the lease).
-{:ok, lease} = OAuth.credential_lease(token, %{tenant_id: tenant_id}, owner_id: user_id)
+# 3. Lease for actions. Pass the project selected by the user.
+{:ok, lease} =
+  OAuth.credential_lease(token, %{tenant_id: tenant_id},
+    owner_id: user_id,
+    project_id: project_id
+  )
 
 # 4. Later: refresh (PostHog rotates refresh tokens; store the new one) and revoke.
 {:ok, token} = OAuth.refresh_token(refresh_token, region: token.region)
@@ -198,15 +202,13 @@ available for `:oauth2_user` connections and report `:connection_required`.
 ## Project selection
 
 Project-scoped actions (events, persons, insights, query, feature flags) call
-`/api/projects/<project_id>/...`. The project id comes from the credential
-lease's `project_id` field. Without one, actions use PostHog's `@current`
-alias, which means the token's current project.
+`/api/projects/<project_id>/...` with an explicit project ID.
 
-- `OAuth.credential_lease/3` sets `project_id` from `opts[:project_id]`, or
-  from the token's `scoped_teams` when the user granted access to exactly one
-  project.
-- API-key leases built by the host can include `project_id` in their fields
-  next to `api_key`.
+- For OAuth, pass `project_id:` to `OAuth.credential_lease/3`. You can omit it
+  if the token's `scoped_teams` contains exactly one project.
+- For API keys, set `project_id` in the credential lease next to `api_key`.
+  The client also accepts `path_params: [project_id: ...]` in the host's
+  `:posthog_req_options` when the lease has no project ID.
 
 ## Host Override
 
@@ -303,25 +305,26 @@ It calls no PostHog API, so it requires no scopes.
 
 ### Webhook Verification
 
-A PostHog webhook destination authenticates deliveries in one of three ways.
-Pick the one the destination uses with `signature_format:`:
+For a current PostHog log alert destination, configure a custom secret
+header such as `X-PostHog-Token` in PostHog. Store the same secret on the
+host and pass `signature_format: {:header, "X-PostHog-Token"}` to the
+verifier. Pass the original request body and headers. The verifier checks
+the secret in constant time and removes its header before it reads or
+stores delivery metadata.
 
-| `signature_format:` | Destination setting | Checks |
-|---|---|---|
-| `:standard_webhooks` (default) | Signing secret, "Standard Webhooks" | `webhook-id`, `webhook-timestamp`, and `webhook-signature` headers; one or more `v1,<base64 HMAC-SHA256>` signatures over `"<id>.<timestamp>.<raw body>"`; a timestamp within ±5 minutes of now (pass `now:` to pin the clock in tests) |
-| `:hmac_sha256` | Signing secret, "HMAC-SHA256 of the body" | `X-Hub-Signature-256: sha256=<hex HMAC-SHA256 of the raw body>` |
-| `{:header, name}` | Secret header only, no signing secret | the `name` header equals the secret exactly (constant-time) |
+For requests signed by a relay, select the matching format.
+
+| `signature_format:` | Checks |
+|---|---|
+| `:standard_webhooks` (default) | `webhook-id`, `webhook-timestamp`, and `webhook-signature` headers. The signature covers the ID, timestamp, and raw body. The timestamp must be within five minutes of the current time. |
+| `:hmac_sha256` | `X-Hub-Signature-256: sha256=<hex HMAC-SHA256 of the raw body>` |
 
 For Standard Webhooks, a `whsec_`-prefixed secret is base64-decoded into the
-HMAC key and any other secret is used as raw bytes. The other formats use the
-secret as entered. Each delivery is checked against the one configured
-format; a missing or wrong credential is rejected. With `{:header, name}`,
-the secret header is removed from the delivery's `headers`. The host stores the secret
-and passes the raw request body, not a re-encoded one.
+HMAC key. The other formats use the secret as entered.
 
 ```elixir
 case Jido.Connect.PostHog.Webhook.verify_delivery(raw_body, headers, secret,
-       signature_format: :standard_webhooks,
+       signature_format: {:header, "X-PostHog-Token"},
        seen_delivery_ids: recent_ids
      ) do
   {:ok, %{duplicate?: true}} -> :ignore
@@ -331,10 +334,11 @@ case Jido.Connect.PostHog.Webhook.verify_delivery(raw_body, headers, secret,
 end
 ```
 
-The delivery id is the `webhook-id` header, which stays the same across
-retries. Secret-header deliveries may carry no `webhook-id`; dedupe those on
-the signal's `alert_id`, `state`, and `timestamp`. The `:hmac_sha256` format
-signs no timestamp, so it has no replay window; rely on `webhook-id` dedupe.
+If the sender provides a stable `webhook-id`, pass recent IDs to mark
+retries as duplicates. Current PostHog destinations omit this header by
+default. For those deliveries, use the signal's `alert_id`, `fingerprint`,
+`state`, and `timestamp` to detect duplicates. The `:hmac_sha256` format
+has no replay window.
 Verification errors are `Jido.Connect.Error.AuthError` values with reasons
 such as `:invalid_signature`, `:stale_timestamp`, `:missing_webhook_id`, and
 `:missing_signing_secret`.

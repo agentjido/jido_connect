@@ -42,16 +42,20 @@ defmodule Jido.Connect.PostHog.ScopeResolver do
   connection already holding the write scope satisfies a read requirement
   with it.
   """
-  def required_scopes(operation, _input, %{profile: :oauth2_user} = connection) do
-    granted = Map.get(connection, :scopes) || []
+  def required_scopes(operation, input, connection) do
+    granted = if is_map(connection), do: Map.get(connection, :scopes) || [], else: []
+    required_scopes(operation, input, connection, granted)
+  end
 
+  @doc "Resolves requirements against the scopes available for this invocation."
+  def required_scopes(operation, _input, %{profile: :oauth2_user}, granted) do
     operation
     |> operation_id()
     |> then(&Map.get(@oauth_scope_map, &1, []))
     |> Enum.map(&granted_equivalent(&1, granted))
   end
 
-  def required_scopes(operation, _input, _connection) do
+  def required_scopes(operation, _input, _connection, _granted) do
     operation
     |> operation_id()
     |> then(&Map.get(@scope_map, &1, []))

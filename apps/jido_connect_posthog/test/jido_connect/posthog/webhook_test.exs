@@ -331,6 +331,20 @@ defmodule Jido.Connect.PostHog.WebhookTest do
       refute inspect(WebhookDelivery.to_public_map(delivery)) =~ "s3cret-value"
     end
 
+    test "excludes the secret before reading delivery metadata" do
+      for header <- ["Webhook_ID", "X-PostHog-Webhook-Version"] do
+        assert {:ok, %WebhookDelivery{} = delivery} =
+                 Webhook.verify_delivery(@body, %{header => "test-credential"}, "test-credential",
+                   signature_format: {:header, header}
+                 )
+
+        assert delivery.headers == %{}
+        assert delivery.delivery_id == nil
+        assert delivery.metadata.webhook_version == nil
+        refute inspect(delivery) =~ "test-credential"
+      end
+    end
+
     test "rejects a wrong or missing secret header" do
       format = {:header, "x-posthog-token"}
 

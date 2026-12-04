@@ -214,7 +214,7 @@ defmodule Jido.Connect.PostHog.OAuth do
   """
   def credential_lease(token, context, opts \\ []) when is_map(token) do
     case Keyword.get(opts, :project_id) || sole_team(token) do
-      nil ->
+      project_id when project_id in [nil, ""] ->
         {:error,
          Error.config(
            "PostHog OAuth leases require :project_id unless the grant covers exactly one project",

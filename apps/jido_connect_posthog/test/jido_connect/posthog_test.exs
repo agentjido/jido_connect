@@ -372,9 +372,20 @@ defmodule Jido.Connect.PostHogTest do
           connection: connection
         })
 
-      assert {:ok, %{key: "new-dashboard"}} =
+      for scopes <- [["feature_flag:write"], ["feature_flag:read", "feature_flag:write"]] do
+        assert {:ok, %{key: "new-dashboard"}} =
+                 Connect.invoke(
+                   PostHog.integration(),
+                   "posthog.feature_flag.get",
+                   %{flag_id: "42"},
+                   context: %{context | connection: oauth_connection(scopes)},
+                   credential_lease: lease
+                 )
+      end
+
+      assert {:error, %Connect.Error.AuthError{reason: :missing_scopes}} =
                Connect.invoke(PostHog.integration(), "posthog.feature_flag.get", %{flag_id: "42"},
-                 context: context,
+                 context: %{context | connection: oauth_connection(["feature_flag:read"])},
                  credential_lease: lease
                )
     end

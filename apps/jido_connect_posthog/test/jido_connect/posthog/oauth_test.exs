@@ -499,6 +499,9 @@ defmodule Jido.Connect.PostHog.OAuthTest do
       assert {:error, %Error.ConfigError{key: :project_id}} =
                OAuth.credential_lease(%{access_token: "pha_access"}, %{}, owner_id: "user_1")
 
+      assert {:error, %Error.ConfigError{key: :project_id}} =
+               OAuth.credential_lease(token, %{}, owner_id: "user_1", project_id: "")
+
       assert {:ok, lease} =
                OAuth.credential_lease(token, %{}, owner_id: "user_1", project_id: 3)
 
