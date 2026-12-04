@@ -219,7 +219,7 @@ defmodule Jido.Connect.PostHog.CatalogPacksTest do
     test "reports connection_required for all tools with no connection" do
       spec = PostHog.integration()
       plugin_module = PostHog.jido_plugin_module()
-      tool_ids = Enum.map(spec.actions, & &1.id)
+      tool_ids = Enum.map(spec.actions ++ spec.triggers, & &1.id)
 
       availability =
         plugin_module.tool_availability()
@@ -252,7 +252,7 @@ defmodule Jido.Connect.PostHog.CatalogPacksTest do
         plugin_module.tool_availability(%{connection: connection})
         |> Map.new(&{&1.tool, &1})
 
-      tool_ids = Enum.map(spec.actions, & &1.id)
+      tool_ids = Enum.map(spec.actions ++ spec.triggers, & &1.id)
       assert MapSet.new(Map.keys(available)) == MapSet.new(tool_ids)
 
       for {_tool, avail} <- available do

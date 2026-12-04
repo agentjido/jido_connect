@@ -61,11 +61,15 @@ defmodule Jido.Connect.PostHogTest do
              "posthog.feature_flag.get"
            ]
 
-    assert [] = spec.triggers
+    assert [%{id: "posthog.log_alert.changed", kind: :webhook} = log_alert] = spec.triggers
+    assert log_alert.verification.kind == :posthog_destination
+    assert log_alert.handler == Jido.Connect.PostHog.Handlers.Triggers.LogAlertWebhook
+    assert log_alert.scopes == []
 
     assert [
              %{id: :project_api_key, kind: :api_key} = project_profile,
-             %{id: :personal_api_key, kind: :api_key} = personal_profile
+             %{id: :personal_api_key, kind: :api_key} = personal_profile,
+             %{id: :oauth2_user, kind: :oauth2} = oauth_profile
            ] =
              spec.auth_profiles
 
@@ -77,6 +81,25 @@ defmodule Jido.Connect.PostHogTest do
     assert personal_profile.default? == false
     assert "events:write" in personal_profile.scopes
     assert "feature_flags:write" in personal_profile.scopes
+
+    assert oauth_profile.default? == false
+    assert oauth_profile.owner == :app_user
+    assert oauth_profile.pkce? == true
+    assert oauth_profile.refresh? == true
+    assert oauth_profile.revoke? == true
+    assert oauth_profile.authorize_url == "https://oauth.posthog.com/oauth/authorize/"
+    assert oauth_profile.token_url == "https://oauth.posthog.com/oauth/token/"
+    assert oauth_profile.callback_path == "/integrations/posthog/oauth/callback"
+    assert oauth_profile.lease_fields == [:access_token, :base_url, :project_id]
+    assert oauth_profile.optional_scopes == ["feature_flag:write"]
+
+    assert oauth_profile.default_scopes == [
+             "query:read",
+             "person:read",
+             "insight:read",
+             "feature_flag:read",
+             "project:read"
+           ]
   end
 
   test "catalog entry exposes auth capabilities" do
@@ -98,7 +121,7 @@ defmodule Jido.Connect.PostHogTest do
               resource: :event,
               verb: :list,
               mutation?: false,
-              auth_profiles: [:project_api_key, :personal_api_key]
+              auth_profiles: [:project_api_key, :personal_api_key, :oauth2_user]
             }} =
              Connect.action(spec, "posthog.event.list")
 
@@ -108,7 +131,7 @@ defmodule Jido.Connect.PostHogTest do
               resource: :event,
               verb: :get,
               mutation?: false,
-              auth_profiles: [:project_api_key, :personal_api_key]
+              auth_profiles: [:project_api_key, :personal_api_key, :oauth2_user]
             }} =
              Connect.action(spec, "posthog.event.get")
 
@@ -118,7 +141,7 @@ defmodule Jido.Connect.PostHogTest do
               resource: :person,
               verb: :list,
               mutation?: false,
-              auth_profiles: [:project_api_key, :personal_api_key]
+              auth_profiles: [:project_api_key, :personal_api_key, :oauth2_user]
             }} =
              Connect.action(spec, "posthog.person.list")
 
@@ -128,7 +151,7 @@ defmodule Jido.Connect.PostHogTest do
               resource: :person,
               verb: :get,
               mutation?: false,
-              auth_profiles: [:project_api_key, :personal_api_key]
+              auth_profiles: [:project_api_key, :personal_api_key, :oauth2_user]
             }} =
              Connect.action(spec, "posthog.person.get")
 
@@ -138,7 +161,7 @@ defmodule Jido.Connect.PostHogTest do
               resource: :insight,
               verb: :list,
               mutation?: false,
-              auth_profiles: [:project_api_key, :personal_api_key]
+              auth_profiles: [:project_api_key, :personal_api_key, :oauth2_user]
             }} =
              Connect.action(spec, "posthog.insight.list")
 
@@ -148,7 +171,7 @@ defmodule Jido.Connect.PostHogTest do
               resource: :insight,
               verb: :get,
               mutation?: false,
-              auth_profiles: [:project_api_key, :personal_api_key]
+              auth_profiles: [:project_api_key, :personal_api_key, :oauth2_user]
             }} =
              Connect.action(spec, "posthog.insight.get")
   end
@@ -157,7 +180,7 @@ defmodule Jido.Connect.PostHogTest do
     assert Application.get_env(:jido_connect_posthog, :jido_connect_providers) == [PostHog]
 
     assert PostHog.jido_action_modules() == @posthog_action_modules
-    assert [] = PostHog.jido_sensor_modules()
+    assert PostHog.jido_sensor_modules() == [Jido.Connect.PostHog.Sensors.LogAlert]
     assert PostHog.jido_plugin_module() == Jido.Connect.PostHog.Plugin
 
     assert %Connect.Catalog.Manifest{
@@ -165,7 +188,7 @@ defmodule Jido.Connect.PostHogTest do
              package: :jido_connect_posthog,
              generated_modules: %{
                actions: @posthog_action_modules,
-               sensors: [],
+               sensors: [Jido.Connect.PostHog.Sensors.LogAlert],
                plugin: Jido.Connect.PostHog.Plugin
              }
            } = PostHog.jido_connect_manifest()
@@ -217,7 +240,7 @@ defmodule Jido.Connect.PostHogTest do
     assert projection.risk == :read
     assert projection.resource == :event
     assert projection.verb == :list
-    assert projection.auth_profiles == [:project_api_key, :personal_api_key]
+    assert projection.auth_profiles == [:project_api_key, :personal_api_key, :oauth2_user]
     assert projection.scope_resolver == Jido.Connect.PostHog.ScopeResolver
 
     assert Jido.Connect.PostHog.Actions.ListEvents.name() == "posthog_event_list"
@@ -227,7 +250,7 @@ defmodule Jido.Connect.PostHogTest do
     test "reports connection_required for all tools with no connection" do
       spec = PostHog.integration()
       plugin_module = PostHog.jido_plugin_module()
-      tool_ids = Enum.map(spec.actions, & &1.id)
+      tool_ids = Enum.map(spec.actions ++ spec.triggers, & &1.id)
 
       availability =
         plugin_module.tool_availability()
@@ -260,7 +283,7 @@ defmodule Jido.Connect.PostHogTest do
         plugin_module.tool_availability(%{connection: connection})
         |> Map.new(&{&1.tool, &1})
 
-      tool_ids = Enum.map(spec.actions, & &1.id)
+      tool_ids = Enum.map(spec.actions ++ spec.triggers, & &1.id)
       assert MapSet.new(Map.keys(available)) == MapSet.new(tool_ids)
 
       for {_tool, avail} <- available do
@@ -269,6 +292,147 @@ defmodule Jido.Connect.PostHogTest do
         assert avail.missing_scopes == []
       end
     end
+  end
+
+  describe "OAuth user profile" do
+    @oauth_tools [
+      "posthog.event.list",
+      "posthog.event.get",
+      "posthog.person.list",
+      "posthog.person.get",
+      "posthog.insight.list",
+      "posthog.insight.get",
+      "posthog.query.run",
+      "posthog.feature_flag.list",
+      "posthog.feature_flag.get"
+    ]
+
+    @project_token_tools [
+      "posthog.event.capture",
+      "posthog.event.batch_capture",
+      "posthog.feature_flag.evaluate"
+    ]
+
+    test "read tools are available and project-token tools are not" do
+      oauth_profile = Enum.find(PostHog.integration().auth_profiles, &(&1.id == :oauth2_user))
+
+      availability =
+        PostHog.jido_plugin_module().tool_availability(%{
+          connection: oauth_connection(oauth_profile.default_scopes)
+        })
+        |> Map.new(&{&1.tool, &1})
+
+      for tool <- @oauth_tools do
+        assert availability[tool].state == :available, tool
+      end
+
+      for tool <- @project_token_tools do
+        assert availability[tool].state == :connection_required, tool
+      end
+    end
+
+    test "reports real PostHog scopes as missing" do
+      availability =
+        PostHog.jido_plugin_module().tool_availability(%{
+          connection: oauth_connection(["person:read"])
+        })
+        |> Map.new(&{&1.tool, &1})
+
+      assert availability["posthog.person.list"].state == :available
+      assert availability["posthog.insight.list"].state == :missing_scopes
+      assert availability["posthog.insight.list"].missing_scopes == ["insight:read"]
+      assert availability["posthog.query.run"].missing_scopes == ["query:read"]
+    end
+
+    test "a feature_flag:write grant covers the flag read tools" do
+      connection = oauth_connection(["feature_flag:write"])
+
+      availability =
+        PostHog.jido_plugin_module().tool_availability(%{connection: connection})
+        |> Map.new(&{&1.tool, &1})
+
+      assert availability["posthog.feature_flag.list"].state == :available
+      assert availability["posthog.feature_flag.get"].state == :available
+      assert availability["posthog.insight.list"].missing_scopes == ["insight:read"]
+
+      lease =
+        Connect.CredentialLease.new!(%{
+          connection_id: connection.id,
+          provider: :posthog,
+          profile: :oauth2_user,
+          expires_at: DateTime.add(DateTime.utc_now(), 300, :second),
+          fields: %{access_token: "token", posthog_client: Jido.Connect.PostHog.MockClient},
+          scopes: ["feature_flag:write"]
+        })
+
+      context =
+        Connect.Context.new!(%{
+          tenant_id: "tenant_1",
+          actor: %{id: "user_1", type: :user},
+          connection: connection
+        })
+
+      for scopes <- [["feature_flag:write"], ["feature_flag:read", "feature_flag:write"]] do
+        assert {:ok, %{key: "new-dashboard"}} =
+                 Connect.invoke(
+                   PostHog.integration(),
+                   "posthog.feature_flag.get",
+                   %{flag_id: "42"},
+                   context: %{context | connection: oauth_connection(scopes)},
+                   credential_lease: lease
+                 )
+      end
+
+      assert {:error, %Connect.Error.AuthError{reason: :missing_scopes}} =
+               Connect.invoke(PostHog.integration(), "posthog.feature_flag.get", %{flag_id: "42"},
+                 context: %{context | connection: oauth_connection(["feature_flag:read"])},
+                 credential_lease: lease
+               )
+    end
+
+    test "scope resolver maps OAuth connections to real PostHog scopes" do
+      oauth = %{profile: :oauth2_user}
+      api_key = %{profile: :personal_api_key}
+
+      assert PostHog.ScopeResolver.required_scopes(%{id: "posthog.event.list"}, %{}, oauth) ==
+               ["query:read"]
+
+      assert PostHog.ScopeResolver.required_scopes(%{id: "posthog.feature_flag.get"}, %{}, oauth) ==
+               ["feature_flag:read"]
+
+      assert PostHog.ScopeResolver.required_scopes(%{id: "posthog.event.capture"}, %{}, oauth) ==
+               []
+
+      write_grant = %{profile: :oauth2_user, scopes: ["feature_flag:write", "person:read"]}
+
+      assert PostHog.ScopeResolver.required_scopes(
+               %{id: "posthog.feature_flag.list"},
+               %{},
+               write_grant
+             ) == ["feature_flag:write"]
+
+      assert PostHog.ScopeResolver.required_scopes(%{id: "posthog.person.get"}, %{}, write_grant) ==
+               ["person:read"]
+
+      assert PostHog.ScopeResolver.required_scopes(%{id: "posthog.query.run"}, %{}, write_grant) ==
+               ["query:read"]
+
+      assert PostHog.ScopeResolver.required_scopes(%{id: "posthog.event.list"}, %{}, api_key) ==
+               ["events:read"]
+    end
+  end
+
+  defp oauth_connection(scopes) do
+    Connect.Connection.new!(%{
+      id: "posthog_oauth_conn",
+      provider: :posthog,
+      profile: :oauth2_user,
+      tenant_id: "tenant_1",
+      owner_type: :app_user,
+      owner_id: "user_1",
+      status: :connected,
+      scopes: scopes
+    })
   end
 
   defp all_posthog_scopes(spec) do

@@ -9,20 +9,31 @@ defmodule Jido.Connect.ScopeRequirements do
 
   @spec required_scopes(operation(), map(), Connection.t() | nil) ::
           {:ok, [String.t()]} | {:error, Error.error()}
-  def required_scopes(operation, input \\ %{}, connection \\ nil) when is_map(operation) do
+  def required_scopes(operation, input \\ %{}, connection \\ nil) do
+    required_scopes(operation, input, connection, nil)
+  end
+
+  @doc """
+  Resolves scopes for an invocation. A resolver may implement
+  `required_scopes/4` to use the effective lease scopes. The existing
+  `required_scopes/3` and `required_scopes/2` callbacks also work.
+  """
+  @spec required_scopes(operation(), map(), Connection.t() | nil, [String.t()] | nil) ::
+          {:ok, [String.t()]} | {:error, Error.error()}
+  def required_scopes(operation, input, connection, effective_scopes) when is_map(operation) do
     case Map.get(operation, :scope_resolver) do
       nil ->
         {:ok, static_scopes(operation)}
 
       resolver when is_atom(resolver) ->
-        call_resolver(resolver, operation, input, connection)
+        call_resolver(resolver, operation, input, connection, effective_scopes)
     end
   end
 
-  defp call_resolver(resolver, operation, input, connection) do
+  defp call_resolver(resolver, operation, input, connection, effective_scopes) do
     case Code.ensure_loaded(resolver) do
       {:module, ^resolver} ->
-        call_loaded_resolver(resolver, operation, input, connection)
+        call_loaded_resolver(resolver, operation, input, connection, effective_scopes)
 
       {:error, reason} ->
         {:error,
@@ -33,32 +44,36 @@ defmodule Jido.Connect.ScopeRequirements do
     end
   end
 
-  defp call_loaded_resolver(resolver, operation, input, connection) do
-    cond do
-      function_exported?(resolver, :required_scopes, 3) ->
-        with {:ok, result} <-
-               Callback.call(resolver, :required_scopes, [operation, input, connection],
-                 phase: :scope_resolver,
-                 details: %{module: resolver, operation_id: operation_id(operation)}
-               ) do
-          normalize_result(result, resolver)
-        end
+  defp call_loaded_resolver(resolver, operation, input, connection, effective_scopes) do
+    args =
+      cond do
+        is_list(effective_scopes) and function_exported?(resolver, :required_scopes, 4) ->
+          [operation, input, connection, effective_scopes]
 
-      function_exported?(resolver, :required_scopes, 2) ->
-        with {:ok, result} <-
-               Callback.call(resolver, :required_scopes, [operation, input],
-                 phase: :scope_resolver,
-                 details: %{module: resolver, operation_id: operation_id(operation)}
-               ) do
-          normalize_result(result, resolver)
-        end
+        function_exported?(resolver, :required_scopes, 3) ->
+          [operation, input, connection]
 
-      true ->
-        {:error,
-         Error.config("Scope resolver does not export required_scopes/2 or required_scopes/3",
-           key: :scope_resolver,
-           details: %{module: resolver}
-         )}
+        function_exported?(resolver, :required_scopes, 2) ->
+          [operation, input]
+
+        true ->
+          nil
+      end
+
+    if args do
+      with {:ok, result} <-
+             Callback.call(resolver, :required_scopes, args,
+               phase: :scope_resolver,
+               details: %{module: resolver, operation_id: operation_id(operation)}
+             ) do
+        normalize_result(result, resolver)
+      end
+    else
+      {:error,
+       Error.config("Scope resolver does not export required_scopes/2 or required_scopes/3",
+         key: :scope_resolver,
+         details: %{module: resolver}
+       )}
     end
   end
 

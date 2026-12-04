@@ -8,7 +8,11 @@ defmodule Jido.Connect.PostHog.Handlers.Actions.RunQuery do
     with {:ok, client} <- fetch_client(credentials),
          token <- Client.credential_token(credentials),
          {:ok, %Req.Response{status: 200, body: body}} <-
-           client.run_query(token, input.query, build_opts(input)) do
+           client.run_query(
+             token,
+             input.query,
+             build_opts(input) ++ Client.credential_opts(credentials)
+           ) do
       normalize_result(input.query, body)
     else
       {:ok, %Req.Response{status: status, body: body}} ->

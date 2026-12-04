@@ -8,7 +8,11 @@ defmodule Jido.Connect.PostHog.Handlers.Actions.GetInsight do
     with {:ok, client} <- fetch_client(credentials),
          token <- Client.credential_token(credentials),
          {:ok, %Req.Response{status: 200, body: body}} <-
-           client.get_insight(input.insight_id, token, build_opts(input)) do
+           client.get_insight(
+             input.insight_id,
+             token,
+             build_opts(input) ++ Client.credential_opts(credentials)
+           ) do
       normalize_insight(body)
     else
       {:ok, %Req.Response{status: status, body: body}} ->

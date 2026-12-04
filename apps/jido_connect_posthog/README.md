@@ -10,11 +10,19 @@ It includes:
 - PostHog insight actions (list insights, get insight)
 - PostHog query action (run HogQL queries)
 - PostHog feature flag actions (evaluate flag, list flags, get flag)
+- Webhook trigger for log alerts that fire or resolve
+- Signed or secret-header webhook verification and v1/v2 log alert normalization in
+  `Jido.Connect.PostHog.Webhook`
 - Scope resolver in `Jido.Connect.PostHog.ScopeResolver`
 - Catalog packs for scoped tool discovery (`:posthog_reader`, `:posthog_writer`)
 - REST client helpers in `Jido.Connect.PostHog.Client`
 - REST transport boundary in `Jido.Connect.PostHog.Client.Transport`
 - Response normalization in `Jido.Connect.PostHog.Client.Normalizer`
+- OAuth 2.0 helpers (PKCE, refresh, revoke, dynamic client registration) in
+  `Jido.Connect.PostHog.OAuth`
+- OAuth client metadata builder in `Jido.Connect.PostHog.ClientMetadata`
+- Mix tasks `jido.connect.posthog.oauth.metadata` and
+  `jido.connect.posthog.oauth.register`
 
 The Spark DSL declaration lives in
 `lib/jido_connect/posthog.ex`. Provider handlers live under
@@ -22,8 +30,8 @@ The Spark DSL declaration lives in
 
 ## Status
 
-This is an **experimental** scaffold. Additional trigger fragments, webhook
-support, and normalized structs may be added in subsequent waves.
+This is an **experimental** scaffold. Additional trigger fragments and
+normalized structs may be added in subsequent waves.
 
 ## Installation
 
@@ -47,6 +55,160 @@ The provider supports two authentication profiles:
   a Bearer token. Grants access across projects and supports full scope
   coverage including feature flags and write operations. Recommended for
   server-to-server integrations and CI.
+
+- **OAuth user** (`:oauth2_user`): OAuth 2.0 authorization code flow with
+  mandatory PKCE, refresh, and revocation. Opt-in. Uses PostHog's real API
+  scopes. See [OAuth](#oauth).
+
+## OAuth
+
+PostHog has no OAuth app registration UI. A client identifies itself in one of
+two ways:
+
+- **Client ID Metadata Document (CIMD)**: recommended for hosted, multi-tenant
+  apps. `client_id` is the public HTTPS URL of a JSON document you serve. There
+  is no client secret, and the same `client_id` works for PostHog US and EU.
+- **Dynamic Client Registration (DCR)**: `client_id` and `client_secret` are
+  issued by PostHog's `/oauth/register/` endpoint and sent as
+  `client_secret_post`.
+
+PKCE (`S256`) is mandatory in both modes.
+
+### CIMD setup
+
+1. Generate the document for your public URL:
+
+   ```sh
+   mix jido.connect.posthog.oauth.metadata --url https://app.example.com --name "Acme Agents"
+   ```
+
+2. Serve it at its own `client_id` URL
+   (`/integrations/posthog/oauth/client-metadata.json`):
+
+   ```elixir
+   def show(conn, _params) do
+     conn
+     |> put_resp_header("cache-control", Jido.Connect.PostHog.ClientMetadata.cache_control())
+     |> json(Jido.Connect.PostHog.ClientMetadata.build(MyAppWeb.Endpoint.url()))
+   end
+   ```
+
+3. Set `POSTHOG_CLIENT_ID` to that URL and leave `POSTHOG_CLIENT_SECRET` unset.
+
+4. Ask each user for their PostHog region (US or EU) before redirecting, and
+   pass it as `region:` to every OAuth call. See [Regions](#regions).
+
+### DCR setup
+
+```sh
+mix jido.connect.posthog.oauth.register --url https://app.example.com
+```
+
+This writes `.secrets/posthog-oauth.env` (mode `0600`) with
+`POSTHOG_CLIENT_ID` and `POSTHOG_CLIENT_SECRET`. The secret is never printed.
+Through the default router the client is registered in both PostHog Cloud
+regions. Pass `--region us|eu` to register with one region, or `--base-url`
+for self-hosted PostHog.
+
+### Authorization flow
+
+```elixir
+alias Jido.Connect.PostHog.OAuth
+
+# 1. Start: store `pkce.code_verifier` next to `state` in the session.
+pkce = OAuth.pkce_pair()
+
+# CIMD clients pass the user's region (:us or :eu) to every call.
+# DCR clients may omit it and use the oauth.posthog.com router.
+url =
+  OAuth.authorize_url(
+    redirect_uri: "https://app.example.com/integrations/posthog/oauth/callback",
+    state: state,
+    code_challenge: pkce.code_challenge,
+    region: region
+  )
+
+# 2. Callback: exchange the code with the stored verifier and region.
+{:ok, token} =
+  OAuth.exchange_code(code,
+    redirect_uri: "https://app.example.com/integrations/posthog/oauth/callback",
+    code_verifier: code_verifier,
+    region: region
+  )
+
+# token.region, token.base_url, token.scoped_teams come from PostHog.
+# Persist token.refresh_token in host-owned credential storage.
+
+# 3. Lease for actions. Pass the project selected by the user.
+{:ok, lease} =
+  OAuth.credential_lease(token, %{tenant_id: tenant_id},
+    owner_id: user_id,
+    project_id: project_id
+  )
+
+# 4. Later: refresh (PostHog rotates refresh tokens; store the new one) and revoke.
+{:ok, token} = OAuth.refresh_token(refresh_token, region: token.region)
+:ok = OAuth.revoke_token(token.access_token, region: token.region)
+```
+
+`client_id` and `client_secret` default to the `POSTHOG_CLIENT_ID` and
+`POSTHOG_CLIENT_SECRET` environment variables. Passing a secret together with
+a CIMD (`https://`) `client_id` raises, because CIMD clients authenticate with
+PKCE only.
+
+### Regions
+
+PostHog Cloud runs separate authorization servers for US
+(`https://us.posthog.com`) and EU (`https://eu.posthog.com`).
+
+- **CIMD clients must pass `region: :us | :eu`** (or `base_url:` for
+  self-hosted PostHog) to `authorize_url/1`, `exchange_code/2`,
+  `refresh_token/2`, and `revoke_token/2`. Without it they raise
+  `Jido.Connect.Error.ConfigError`. The `https://oauth.posthog.com` router
+  remembers one region per `client_id` for CIMD clients, so a US user and an EU
+  user authorizing at nearly the same moment could have a code exchange sent
+  to the wrong region. Talking to the regional server directly avoids that
+  race. Ask the user for their region before starting the flow, as PostHog's
+  own clients do.
+- **DCR clients** registered through the router default to
+  `https://oauth.posthog.com`. It picks the user's region (from their PostHog
+  session, or a region picker) and routes each authorization code to the
+  region that issued it. They may also pass `:region` or `:base_url`.
+
+Token responses include `posthog_region` and `posthog_base_url` (exposed as
+`token.region` and `token.base_url`). The lease stores the base URL so actions
+call the right API host. Store `token.region` to pass back when refreshing or
+revoking.
+
+### OAuth scope matrix
+
+| Action ID | Required scope |
+|---|---|
+| `posthog.event.list` / `posthog.event.get` | `query:read` |
+| `posthog.person.list` / `posthog.person.get` | `person:read` |
+| `posthog.insight.list` / `posthog.insight.get` | `insight:read` |
+| `posthog.query.run` | `query:read` |
+| `posthog.feature_flag.list` / `posthog.feature_flag.get` | `feature_flag:read` |
+
+Default scopes: `query:read person:read insight:read feature_flag:read
+project:read`. Optional scope: `feature_flag:write`. Scopes never widen on
+refresh. To request more, start a new authorization.
+
+`posthog.event.capture`, `posthog.event.batch_capture`, and
+`posthog.feature_flag.evaluate` call PostHog's public ingestion endpoints,
+which take a project API key rather than an OAuth token. They are not
+available for `:oauth2_user` connections and report `:connection_required`.
+
+## Project selection
+
+Project-scoped actions (events, persons, insights, query, feature flags) call
+`/api/projects/<project_id>/...` with an explicit project ID.
+
+- For OAuth, pass `project_id:` to `OAuth.credential_lease/3`. You can omit it
+  if the token's `scoped_teams` contains exactly one project.
+- For API keys, set `project_id` in the credential lease next to `api_key`.
+  The client also accepts `path_params: [project_id: ...]` in the host's
+  `:posthog_req_options` when the lease has no project ID.
 
 ## Host Override
 
@@ -132,6 +294,87 @@ config :jido_connect_posthog, posthog_api_base_url: "https://posthog.example.com
 | `posthog.feature_flag.list` | list | read | List feature flags in the project |
 | `posthog.feature_flag.get` | get | read | Fetch a single feature flag by ID |
 
+## Webhook Triggers
+
+| Trigger ID | Kind | Description |
+|---|---|---|
+| `posthog.log_alert.changed` | webhook | A log alert fired, resolved, errored, or broke |
+
+The trigger compiles into the `Jido.Connect.PostHog.Sensors.LogAlert` sensor.
+It calls no PostHog API, so it requires no scopes.
+
+### Webhook Verification
+
+For a current PostHog log alert destination, configure a custom secret
+header such as `X-PostHog-Token` in PostHog. Store the same secret on the
+host and pass `signature_format: {:header, "X-PostHog-Token"}` to the
+verifier. Pass the original request body and headers. The verifier checks
+the secret in constant time and removes its header before it reads or
+stores delivery metadata.
+
+For requests signed by a relay, select the matching format.
+
+| `signature_format:` | Checks |
+|---|---|
+| `:standard_webhooks` (default) | `webhook-id`, `webhook-timestamp`, and `webhook-signature` headers. The signature covers the ID, timestamp, and raw body. The timestamp must be within five minutes of the current time. |
+| `:hmac_sha256` | `X-Hub-Signature-256: sha256=<hex HMAC-SHA256 of the raw body>` |
+
+For Standard Webhooks, a `whsec_`-prefixed secret is base64-decoded into the
+HMAC key. The other formats use the secret as entered.
+
+```elixir
+case Jido.Connect.PostHog.Webhook.verify_delivery(raw_body, headers, secret,
+       signature_format: {:header, "X-PostHog-Token"},
+       seen_delivery_ids: recent_ids
+     ) do
+  {:ok, %{duplicate?: true}} -> :ignore
+  {:ok, %{normalized_signal: nil}} -> :unsupported_event
+  {:ok, delivery} -> dispatch(delivery.normalized_signal)
+  {:error, %Jido.Connect.Error.AuthError{}} -> :reject
+end
+```
+
+If the sender provides a stable `webhook-id`, pass recent IDs to mark
+retries as duplicates. Current PostHog destinations omit this header by
+default. For those deliveries, use the signal's `alert_id`, `fingerprint`,
+`state`, and `timestamp` to detect duplicates. The `:hmac_sha256` format
+has no replay window.
+Verification errors are `Jido.Connect.Error.AuthError` values with reasons
+such as `:invalid_signature`, `:stale_timestamp`, `:missing_webhook_id`, and
+`:missing_signing_secret`.
+
+### Log Alert Payload Versions
+
+The `X-PostHog-Webhook-Version` header names the payload version, and it is
+kept in the delivery's `metadata.webhook_version`. Both versions normalize to
+the same signal:
+
+- **v2** (Alertmanager format, current default): one alert per request. The
+  event is `logs_alert.<posthog_event_kind>`: `firing`, `resolved`,
+  `errored`, or `broken`.
+- **v1** (legacy, for projects with a log alert webhook before 2026-11-06):
+  `type` is `logs_alert.firing` or `logs_alert.resolved` and the fields sit
+  under `data`.
+
+### Log Alert Signal Fields
+
+| Field | v1 source | v2 source |
+|---|---|---|
+| `state` | `type` suffix | `labels.posthog_event_kind` |
+| `alert_id` | `data.alert_id` | `labels.posthog_configuration_id` |
+| `alert_name` | `data.alert_name` | `labels.alertname` |
+| `alert_url` | `data.alert_url` | `generatorURL` |
+| `logs_url`, `threshold_count`, `threshold_operator`, `window_minutes` | `data.*` | `nil` |
+| `result_count` | `data.result_count` | `annotations.value` as an integer |
+| `service_names`, `severity_levels` (always lists) | `data.*` | `labels.service_name`, `labels.severity_text` |
+| `timestamp` | `timestamp` | `startsAt`, or `endsAt` once resolved |
+| `fingerprint`, `summary`, `description`, `error` | `nil` | `fingerprint`, `annotations.*` |
+| `delivery` | `provider`, `event`, `id`, `duplicate?`, `received_at` | same |
+
+Missing alert fields are `nil`. Other event types and alert sources still
+verify, but carry no normalized signal; `normalize_signal/2` returns
+`reason: :unsupported_event` for them.
+
 ## Catalog Packs
 
 The provider ships with curated catalog packs for scoped tool discovery:
@@ -182,7 +425,7 @@ requests against the PostHog API endpoint.
 
 The offline test suite exercises provider metadata, auth profiles,
 generated plugin surface, scope resolution, catalog packs, tool availability,
-and action handlers through injected fake clients and does **not** call live
+webhook verification and normalization, and action handlers through injected fake clients and does **not** call live
 PostHog APIs.
 
 ### Environment Variables for Live Testing

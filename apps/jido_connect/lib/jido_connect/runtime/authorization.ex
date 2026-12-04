@@ -55,8 +55,10 @@ defmodule Jido.Connect.Authorization do
              connection,
              policy_context(opts)
            ),
-         {:ok, required_scopes} <- required_scopes(operation, input, connection),
-         :ok <- require_effective_scopes(connection, lease, required_scopes) do
+         effective_scopes = CredentialLease.effective_scopes(lease, connection),
+         {:ok, required_scopes} <-
+           ScopeRequirements.required_scopes(operation, input, connection, effective_scopes),
+         :ok <- require_scopes(connection, effective_scopes, required_scopes) do
       :ok
     end
   end
@@ -164,8 +166,8 @@ defmodule Jido.Connect.Authorization do
     end
   end
 
-  defp require_effective_scopes(%Connection{} = connection, %CredentialLease{} = lease, scopes) do
-    missing_scopes = scopes -- CredentialLease.effective_scopes(lease, connection)
+  defp require_scopes(%Connection{} = connection, effective_scopes, required_scopes) do
+    missing_scopes = required_scopes -- effective_scopes
 
     if missing_scopes == [] do
       :ok

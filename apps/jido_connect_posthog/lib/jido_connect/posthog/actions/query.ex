@@ -21,7 +21,7 @@ defmodule Jido.Connect.PostHog.Actions.Query do
       effect(:read)
 
       access do
-        auth([:project_api_key, :personal_api_key], default: :project_api_key)
+        auth([:project_api_key, :personal_api_key, :oauth2_user], default: :project_api_key)
         scopes(["insights:read"], resolver: @scope_resolver)
       end
 

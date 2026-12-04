@@ -8,7 +8,7 @@ defmodule Jido.Connect.PostHog.Handlers.Actions.ListInsights do
     with {:ok, client} <- fetch_client(credentials),
          token <- Client.credential_token(credentials),
          {:ok, %Req.Response{status: 200, body: body}} <-
-           client.list_insights(token, build_opts(input)) do
+           client.list_insights(token, build_opts(input) ++ Client.credential_opts(credentials)) do
       {:ok, normalize_insights(body)}
     else
       {:ok, %Req.Response{status: status, body: body}} ->
