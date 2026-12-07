@@ -26,7 +26,7 @@ static scope metadata and dynamic resolvers:
 
 | Provider | Actions | Resolver |
 | --- | ---: | --- |
-| Google Sheets | 19 | `Jido.Connect.Google.Sheets.ScopeResolver` |
+| Google Sheets | 20 | `Jido.Connect.Google.Sheets.ScopeResolver` |
 | Gmail | 31 | `Jido.Connect.Gmail.ScopeResolver` |
 | Google Drive | 39 | `Jido.Connect.Google.Drive.ScopeResolver` |
 | Google Calendar | 32 | `Jido.Connect.Google.Calendar.ScopeResolver` |

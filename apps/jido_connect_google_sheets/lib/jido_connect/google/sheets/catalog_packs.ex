@@ -29,7 +29,8 @@ defmodule Jido.Connect.Google.Sheets.CatalogPacks do
                     "google.sheets.values.batch_clear_by_data_filter",
                     "google.sheets.sheet.add",
                     "google.sheets.sheet.delete",
-                    "google.sheets.sheet.rename"
+                    "google.sheets.sheet.rename",
+                    "google.sheets.range.format"
                   ]
 
   @doc "Returns all built-in Google Sheets catalog packs."

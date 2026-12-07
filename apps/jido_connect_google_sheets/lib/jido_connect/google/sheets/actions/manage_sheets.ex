@@ -86,6 +86,46 @@ defmodule Jido.Connect.Google.Sheets.Actions.ManageSheets do
       end
     end
 
+    action :format_sheet_range do
+      id "google.sheets.range.format"
+      resource :range
+      verb :update
+      data_classification :workspace_content
+      label "Format sheet range"
+
+      description "Apply or copy cell formatting without changing values or formulas. Provide exactly one of format or source_range, with range as the destination. Both ranges must be finite, sheet-qualified and have matching dimensions in the same spreadsheet. Use source_range to match existing styles instead of inventing formatting. Excludes data validation, column widths, duplication and undo."
+
+      handler Jido.Connect.Google.Sheets.Handlers.Actions.FormatSheetRange
+      effect :write, confirmation: :required_for_ai
+
+      access do
+        auth :user
+        scopes [@write_scope], resolver: @scope_resolver
+      end
+
+      input do
+        field :spreadsheet_id, :string, required?: true, example: "1abc..."
+
+        field :range, :string,
+          required?: true,
+          example: "'sheet 1 copied'!A1:G1",
+          description: "Finite sheet-qualified destination A1 cell or rectangle."
+
+        field :format, :map,
+          description:
+            "Explicit nonempty cell styles; use only without source_range. For example {background_color: '#FFFF00', bold: false}."
+
+        field :source_range, :string,
+          example: "Sheet1!A1:G1",
+          description:
+            "Same-spreadsheet source range with dimensions matching range; use only without format. PASTE_FORMAT excludes data validation and column widths."
+      end
+
+      output do
+        field :formatting, :map
+      end
+    end
+
     action :batch_update do
       id "google.sheets.batch_update"
       resource :spreadsheet

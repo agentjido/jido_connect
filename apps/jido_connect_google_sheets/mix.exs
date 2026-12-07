@@ -44,7 +44,8 @@ defmodule JidoConnectGoogleSheets.MixProject do
       jido_connect_dep(),
       jido_connect_google_dep(),
       {:jason, "~> 1.4"},
-      {:req, "~> 0.6"}
+      {:req, "~> 0.6"},
+      {:stream_data, "~> 1.3", only: :test, runtime: false}
     ]
   end
 

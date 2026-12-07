@@ -72,6 +72,9 @@ defmodule Jido.Connect.Google.Sheets.PrivacyAuditTest do
       action("google.sheets.sheet.add", :workspace_metadata, :write, :required_for_ai),
       action("google.sheets.sheet.delete", :workspace_metadata, :destructive, :always),
       action("google.sheets.sheet.rename", :workspace_metadata, :write, :required_for_ai),
+      action("google.sheets.range.format", :workspace_content, :write, :required_for_ai,
+        text_includes: ["format", "range"]
+      ),
       action("google.sheets.batch_update", :workspace_content, :destructive, :always,
         text_includes: ["batch update"]
       )
