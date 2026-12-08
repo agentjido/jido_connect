@@ -68,7 +68,39 @@ Implemented actions:
 - `google.sheets.sheet.add`
 - `google.sheets.sheet.delete`
 - `google.sheets.sheet.rename`
+- `google.sheets.range.format`
 - `google.sheets.batch_update`
+
+## Cell Formatting
+
+`google.sheets.range.format` (`format_sheet_range` in generated Actions) applies
+explicit styles or copies formatting within one spreadsheet. It requires the full
+Sheets write scope and declares confirmation `:required_for_ai`.
+
+Provide a finite, sheet-qualified destination `range` and exactly one of:
+
+- `format`: a nonempty object with colors (`#RRGGBB`), bold/italic, font size/family,
+  alignment, wrapping, number format, or named border edges. For example,
+  `%{spreadsheet_id: "s1", range: "Sheet1!B4", format: %{background_color: "#FFFF00", bold: false}}`.
+- `source_range`: an equally sized finite range in the same spreadsheet. For example,
+  `%{spreadsheet_id: "s1", range: "'sheet 1 copied'!A1:G1", source_range: "Sheet1!A1:G1"}`.
+
+`Sheets.Formatting.format_schema/0` supplies the nested style schema for the
+catalog, generated Action, and handler. `Formatting.prepare/1` retains each parsed
+range, and `Formatting.requests/2` checks the range against the grid dimensions
+for its exact tab title. A successful operation makes one metadata read without
+grid data and one batch write through the existing client.
+
+Explicit masks preserve omitted styles and meaningful `false` values. Border `NONE`
+clears only its named edge. Copying uses `PASTE_FORMAT`, which excludes data validation
+and column widths. Values and formulas remain unchanged. Copying uses the source's
+current formatting, without a snapshot or an undo guarantee. Cross-spreadsheet copy,
+sheet duplication, source-style inspection and structural mutations are excluded.
+
+Success is `%{formatting: %{spreadsheet_id: id, range: destination, applied_fields: fields}}`;
+copy results also include `source_range`. No cell content or update count is invented.
+Provider errors remain errors. See the
+[Google copy-format sample](https://developers.google.com/workspace/sheets/api/samples/data#copy_paste_cell_formatting).
 
 ## Catalog Search And Describe
 
@@ -142,7 +174,7 @@ result.update.updated_cells
   batch value reads that work with `spreadsheets.readonly`.
 - `:google_sheets_writer` exposes read tools, spreadsheet creation, value
   writes, value batch writes/clears, provider-specific data-filter tools,
-  developer metadata tools, and sheet add/delete/rename. It intentionally
+  developer metadata tools, sheet add/delete/rename, and bounded range formatting. It intentionally
   excludes raw `google.sheets.batch_update`.
 
 Data-filter inputs use Google Sheets DataFilter shape inside this provider

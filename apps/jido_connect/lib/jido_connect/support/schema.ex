@@ -33,6 +33,11 @@ defmodule Jido.Connect.Schema do
   defp zoi_type(:any), do: Zoi.any()
   defp zoi_type({:array, type}), do: Zoi.list(zoi_type(type))
 
+  defp zoi_type({:schema, module, function}) when is_atom(module) and is_atom(function) do
+    Code.ensure_compiled!(module)
+    apply(module, function, [])
+  end
+
   defp zoi_type(type) do
     raise Error.validation("Unsupported integration field type",
             reason: :unsupported_field_type,

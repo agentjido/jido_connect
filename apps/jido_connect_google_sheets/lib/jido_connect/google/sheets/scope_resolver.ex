@@ -25,7 +25,8 @@ defmodule Jido.Connect.Google.Sheets.ScopeResolver do
     "google.sheets.sheet.add",
     "google.sheets.sheet.delete",
     "google.sheets.sheet.rename",
-    "google.sheets.batch_update"
+    "google.sheets.batch_update",
+    "google.sheets.range.format"
   ]
 
   def required_scopes(operation, _input, connection) do

@@ -2,6 +2,7 @@ defmodule Jido.Connect.Google.Sheets.ClientTest do
   use ExUnit.Case, async: false
 
   alias Jido.Connect.Google.Sheets.{Client, DeveloperMetadata, Spreadsheet, ValueRange}
+  alias Jido.Connect.Google.Sheets.Handlers.Actions.FormatSheetRange
 
   setup {Req.Test, :verify_on_exit!}
 
@@ -18,6 +19,218 @@ defmodule Jido.Connect.Google.Sheets.ClientTest do
       Application.delete_env(:jido_connect_google_sheets, :google_sheets_api_base_url)
       Application.delete_env(:jido_connect_google, :google_req_options)
     end)
+  end
+
+  test "formatting handler reuses normalized metadata and one batch HTTP write" do
+    owner = self()
+
+    for mode <- [%{format: %{bold: false}}, %{source_range: "'Source !'!AA2"}] do
+      Req.Test.stub(__MODULE__, fn conn ->
+        assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer token"]
+        send(owner, {:format_http, conn.method})
+
+        case conn.method do
+          "GET" ->
+            assert conn.request_path == "/v4/spreadsheets/sheet123"
+            assert conn.query_params["includeGridData"] == "false"
+            refute Map.has_key?(conn.query_params, "ranges")
+
+            Req.Test.json(conn, %{
+              "spreadsheetId" => "sheet123",
+              "sheets" => [
+                %{"properties" => %{"sheetId" => 9, "title" => "Other"}},
+                format_tab(0, "S", 4, 2),
+                format_tab(7, "Source !", 2, 27)
+              ]
+            })
+
+          "POST" ->
+            assert conn.request_path == "/v4/spreadsheets/sheet123:batchUpdate"
+            {:ok, body, conn} = Plug.Conn.read_body(conn)
+            send(owner, {:format_payload, Jason.decode!(body)})
+            Req.Test.json(conn, %{"spreadsheetId" => "sheet123", "replies" => [%{}]})
+        end
+      end)
+
+      input = Map.merge(%{spreadsheet_id: "sheet123", range: "S!B4"}, mode)
+
+      assert {:ok, %{formatting: summary}} =
+               FormatSheetRange.run(input, %{credentials: %{access_token: "token"}})
+
+      assert summary.spreadsheet_id == "sheet123"
+      assert summary.range == "S!B4"
+      assert_received {:format_http, "GET"}
+      assert_received {:format_http, "POST"}
+      assert_received {:format_payload, %{"requests" => [request]} = payload}
+
+      assert Map.delete(payload, "requests") == %{
+               "includeSpreadsheetInResponse" => false,
+               "responseRanges" => [],
+               "responseIncludeGridData" => false
+             }
+
+      if Map.has_key?(mode, :format) do
+        assert request == %{
+                 "repeatCell" => %{
+                   "range" => %{
+                     "sheetId" => 0,
+                     "startRowIndex" => 3,
+                     "endRowIndex" => 4,
+                     "startColumnIndex" => 1,
+                     "endColumnIndex" => 2
+                   },
+                   "cell" => %{"userEnteredFormat" => %{"textFormat" => %{"bold" => false}}},
+                   "fields" => "userEnteredFormat.textFormat.bold"
+                 }
+               }
+      else
+        assert request == %{
+                 "copyPaste" => %{
+                   "source" => %{
+                     "sheetId" => 7,
+                     "startRowIndex" => 1,
+                     "endRowIndex" => 2,
+                     "startColumnIndex" => 26,
+                     "endColumnIndex" => 27
+                   },
+                   "destination" => %{
+                     "sheetId" => 0,
+                     "startRowIndex" => 3,
+                     "endRowIndex" => 4,
+                     "startColumnIndex" => 1,
+                     "endColumnIndex" => 2
+                   },
+                   "pasteType" => "PASTE_FORMAT"
+                 }
+               }
+
+        assert summary.source_range == "'Source !'!AA2"
+      end
+
+      refute_received {:format_http, _}
+    end
+  end
+
+  test "invalid formatting ranges and dimensions never reach HTTP" do
+    Req.Test.stub(__MODULE__, fn _ -> flunk("invalid formatting reached HTTP") end)
+
+    for params <- [
+          %{spreadsheet_id: "sheet123", range: "A1", format: %{bold: false}},
+          %{spreadsheet_id: "sheet123", range: "S!A0", format: %{bold: false}},
+          %{spreadsheet_id: "sheet123", range: "S!B2:A1", format: %{bold: false}},
+          %{spreadsheet_id: "sheet123", range: "S!A:A", format: %{bold: false}},
+          %{spreadsheet_id: "sheet123", range: "S!A2147483648", format: %{bold: false}},
+          %{spreadsheet_id: "sheet123", range: "D!A1", source_range: "A1"},
+          %{spreadsheet_id: "sheet123", range: "D!A1:B2", source_range: "S!A1:D1"},
+          %{spreadsheet_id: "sheet123", range: "D!A1:B2", source_range: "S!A1:B3"}
+        ] do
+      assert {:error, _} =
+               Jido.Connect.Google.Sheets.Handlers.Actions.FormatSheetRange.run(params, %{
+                 credentials: %{access_token: "token"}
+               })
+    end
+  end
+
+  test "formatting checks both ranges against the read grid dimensions before writing" do
+    Req.Test.stub(__MODULE__, fn conn ->
+      assert conn.method == "GET"
+
+      Req.Test.json(conn, %{
+        "spreadsheetId" => "sheet123",
+        "sheets" => [format_tab(0, "S", 4, 2), format_tab(1, "D", 8, 4)]
+      })
+    end)
+
+    for input <- [
+          %{range: "D!A9", format: %{bold: false}},
+          %{range: "D!E1", source_range: "S!B4"},
+          %{range: "D!D8", source_range: "S!C4"}
+        ] do
+      assert {:error, %Jido.Connect.Error.ValidationError{reason: :sheet_range_out_of_bounds}} =
+               FormatSheetRange.run(Map.put(input, :spreadsheet_id, "sheet123"), %{
+                 credentials: %{access_token: "token"}
+               })
+    end
+  end
+
+  test "formatting preserves HTTP failures and malformed success normalization" do
+    for {failure_method, status, body} <- [
+          {"GET", 403, %{"error" => %{"message" => "denied"}}},
+          {"POST", 403, %{"error" => %{"message" => "denied"}}},
+          {"GET", 200, "invalid"},
+          {"POST", 200, "invalid"},
+          {"POST", 200, %{}}
+        ] do
+      Req.Test.stub(__MODULE__, fn conn ->
+        if conn.method == failure_method do
+          conn |> Plug.Conn.put_status(status) |> Req.Test.json(body)
+        else
+          Req.Test.json(conn, %{
+            "spreadsheetId" => "sheet123",
+            "sheets" => [format_tab(0, "S", 4, 2)]
+          })
+        end
+      end)
+
+      assert {:error, _} =
+               FormatSheetRange.run(
+                 %{spreadsheet_id: "sheet123", range: "S!B4", format: %{bold: true}},
+                 %{credentials: %{access_token: "token"}}
+               )
+    end
+  end
+
+  test "formatting requires one reply object for each submitted request" do
+    for response <- [
+          %{},
+          %{"replies" => []},
+          %{"replies" => [%{}]},
+          %{"replies" => [%{}, "bad reply"]},
+          %{"replies" => [%{}, %{}, %{}]},
+          %{"replies" => [%{}, %{}]}
+        ] do
+      Req.Test.stub(__MODULE__, fn
+        %{method: "GET"} = conn ->
+          Req.Test.json(conn, %{
+            "spreadsheetId" => "sheet123",
+            "sheets" => [format_tab(0, "S", 4, 2)]
+          })
+
+        %{method: "POST"} = conn ->
+          {:ok, body, conn} = Plug.Conn.read_body(conn)
+
+          assert %{"requests" => [%{"repeatCell" => _}, %{"updateBorders" => _}]} =
+                   Jason.decode!(body)
+
+          Req.Test.json(conn, Map.put(response, "spreadsheetId", "sheet123"))
+      end)
+
+      result =
+        FormatSheetRange.run(
+          %{
+            spreadsheet_id: "sheet123",
+            range: "S!B4",
+            format: %{bold: false, borders: %{top: %{style: "SOLID"}}}
+          },
+          %{credentials: %{access_token: "token"}}
+        )
+
+      if response == %{"replies" => [%{}, %{}]} do
+        assert {:ok, %{formatting: %{applied_fields: ["bold", "borders"]}}} = result
+      else
+        assert {:error, %Jido.Connect.Error.ProviderError{reason: :invalid_response}} = result
+      end
+    end
+  end
+
+  defp format_tab(id, title, rows, columns) do
+    %{
+      "properties" => %{
+        "sheetId" => id,
+        "title" => title,
+        "gridProperties" => %{"rowCount" => rows, "columnCount" => columns}
+      }
+    }
   end
 
   test "gets spreadsheet metadata" do

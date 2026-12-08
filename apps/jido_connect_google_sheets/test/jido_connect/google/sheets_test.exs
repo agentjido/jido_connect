@@ -18,6 +18,7 @@ defmodule Jido.Connect.Google.SheetsTest do
     Jido.Connect.Google.Sheets.Actions.AddSheet,
     Jido.Connect.Google.Sheets.Actions.DeleteSheet,
     Jido.Connect.Google.Sheets.Actions.RenameSheet,
+    Jido.Connect.Google.Sheets.Actions.FormatSheetRange,
     Jido.Connect.Google.Sheets.Actions.BatchUpdate,
     Jido.Connect.Google.Sheets.Actions.GetSpreadsheetByDataFilter,
     Jido.Connect.Google.Sheets.Actions.BatchGetValuesByDataFilter,
@@ -341,6 +342,7 @@ defmodule Jido.Connect.Google.SheetsTest do
              "google.sheets.sheet.add",
              "google.sheets.sheet.delete",
              "google.sheets.sheet.rename",
+             "google.sheets.range.format",
              "google.sheets.batch_update",
              "google.sheets.spreadsheet.get_by_data_filter",
              "google.sheets.values.batch_get_by_data_filter",
@@ -933,6 +935,265 @@ defmodule Jido.Connect.Google.SheetsTest do
                context: context,
                credential_lease: lease
              )
+  end
+
+  defmodule FormattingClient do
+    def get_spreadsheet(%{spreadsheet_id: id, ranges: [], include_grid_data: false}, "token") do
+      send(self(), {:format_read, id})
+
+      case id do
+        "read-error" ->
+          {:error, Connect.Error.validation("metadata denied", reason: :metadata_denied)}
+
+        "missing-tab" ->
+          {:ok, %{spreadsheet_id: id, sheets: []}}
+
+        _ ->
+          {:ok,
+           Sheets.Spreadsheet.new!(%{
+             spreadsheet_id: id,
+             sheets: [
+               %{sheet_id: 0, title: "S", row_count: 30, column_count: 10},
+               %{sheet_id: 9, title: "D", row_count: 30, column_count: 10}
+             ]
+           })}
+      end
+    end
+
+    def batch_update(%{spreadsheet_id: id, requests: requests} = params, "token") do
+      send(self(), {:format_write, params})
+
+      case id do
+        "write-error" -> {:error, Connect.Error.validation("write denied", reason: :write_denied)}
+        "bad-success" -> {:ok, nil}
+        _ -> {:ok, %{spreadsheet_id: id, replies: Enum.map(requests, fn _ -> %{} end)}}
+      end
+    end
+  end
+
+  test "formatting invokes one metadata read and one bounded explicit or copy write" do
+    {context, lease} = formatting_context_and_lease()
+
+    for mode <- [%{format: %{bold: false}}, %{source_range: "S!A1"}] do
+      input = Map.merge(%{spreadsheet_id: "sheet123", range: "D!B4"}, mode)
+
+      assert {:ok, %{formatting: summary}} =
+               Connect.invoke(Sheets, "google.sheets.range.format", input,
+                 context: context,
+                 credential_lease: lease
+               )
+
+      assert summary.spreadsheet_id == "sheet123"
+      assert summary.range == "D!B4"
+      assert_received {:format_read, "sheet123"}
+      assert_received {:format_write, %{spreadsheet_id: "sheet123", requests: [request]} = write}
+
+      assert Map.drop(write, [:requests, :spreadsheet_id]) == %{
+               include_spreadsheet_in_response: false,
+               response_ranges: [],
+               response_include_grid_data: false
+             }
+
+      if Map.has_key?(mode, :format) do
+        assert request["repeatCell"]["fields"] == "userEnteredFormat.textFormat.bold"
+
+        assert request["repeatCell"]["cell"] == %{
+                 "userEnteredFormat" => %{"textFormat" => %{"bold" => false}}
+               }
+
+        assert summary.applied_fields == ["bold"]
+        refute Map.has_key?(summary, :source_range)
+      else
+        assert Map.keys(request) == ["copyPaste"]
+        assert request["copyPaste"]["source"]["sheetId"] == 0
+        assert request["copyPaste"]["destination"]["sheetId"] == 9
+        assert request["copyPaste"]["pasteType"] == "PASTE_FORMAT"
+        assert summary.applied_fields == ["format"]
+        assert summary.source_range == "S!A1"
+      end
+
+      refute_received {:format_read, _}
+      refute_received {:format_write, _}
+    end
+  end
+
+  test "formatting copies within the same zero-ID tab using the existing runtime" do
+    {context, lease} = formatting_context_and_lease()
+
+    assert {:ok, %{formatting: %{range: "S!C4:D4", source_range: "S!A1:B1"}}} =
+             Connect.invoke(
+               Sheets,
+               "google.sheets.range.format",
+               %{spreadsheet_id: "sheet123", range: "S!C4:D4", source_range: "S!A1:B1"},
+               context: context,
+               credential_lease: lease
+             )
+
+    assert_received {:format_read, "sheet123"}
+    assert_received {:format_write, %{requests: [%{"copyPaste" => copy}]}}
+    assert copy["source"]["sheetId"] == 0
+    assert copy["destination"]["sheetId"] == 0
+    assert copy["pasteType"] == "PASTE_FORMAT"
+    refute_received {:format_read, _}
+    refute_received {:format_write, _}
+  end
+
+  test "formatting rejects an unavailable connection before provider execution" do
+    {context, lease} = formatting_context_and_lease()
+    context = %{context | connection: %{context.connection | status: :revoked}}
+
+    assert {:error, _} =
+             Connect.invoke(
+               Sheets,
+               "google.sheets.range.format",
+               %{spreadsheet_id: "sheet123", range: "S!B4", format: %{bold: false}},
+               context: context,
+               credential_lease: lease
+             )
+
+    refute_received {:format_read, _}
+    refute_received {:format_write, _}
+  end
+
+  test "formatting validation and scopes reject before client execution" do
+    {context, lease} = formatting_context_and_lease()
+
+    for input <- [
+          %{spreadsheet_id: "sheet123", range: "D!A1"},
+          %{spreadsheet_id: "sheet123", range: "D!A1", format: %{bold: nil}},
+          %{
+            spreadsheet_id: "sheet123",
+            range: "D!A1",
+            format: %{bold: false},
+            source_range: "S!A1"
+          },
+          %{spreadsheet_id: "sheet123", range: "D!A1", source_range: "S!A1:B1"},
+          %{spreadsheet_id: "sheet123", range: "A1", format: %{bold: true}}
+        ] do
+      assert {:error, _} =
+               Connect.invoke(Sheets, "google.sheets.range.format", input,
+                 context: context,
+                 credential_lease: lease
+               )
+    end
+
+    {readonly_context, readonly_lease} = context_and_lease()
+
+    readonly_lease = %{
+      readonly_lease
+      | fields: Map.put(readonly_lease.fields, :google_sheets_client, FormattingClient)
+    }
+
+    assert {:error, %Connect.Error.AuthError{reason: :missing_scopes}} =
+             Connect.invoke(
+               Sheets,
+               "google.sheets.range.format",
+               %{spreadsheet_id: "sheet123", range: "D!A1", format: %{bold: true}},
+               context: readonly_context,
+               credential_lease: readonly_lease
+             )
+
+    refute_received {:format_read, _}
+    refute_received {:format_write, _}
+  end
+
+  test "formatting preserves provider failures and rejects malformed success" do
+    {context, lease} = formatting_context_and_lease()
+
+    for {id, writes} <- [
+          {"read-error", false},
+          {"missing-tab", false},
+          {"write-error", true},
+          {"bad-success", true}
+        ] do
+      assert {:error, _} =
+               Connect.invoke(
+                 Sheets,
+                 "google.sheets.range.format",
+                 %{spreadsheet_id: id, range: "S!A1", format: %{bold: true}},
+                 context: context,
+                 credential_lease: lease
+               )
+
+      assert_received {:format_read, ^id}
+
+      if writes,
+        do: assert_received({:format_write, _}),
+        else: refute_received({:format_write, _})
+    end
+  end
+
+  test "formatting descriptor and generated Action retain the bounded write contract" do
+    assert {:ok, descriptor} =
+             Connect.Catalog.describe_tool("google.sheets.range.format", modules: [Sheets])
+
+    assert descriptor.tool.id == "google.sheets.range.format"
+    assert descriptor.risk == :write
+    assert descriptor.confirmation == :required_for_ai
+    schema = descriptor.input_json_schema |> Jason.encode!() |> Jason.decode!()
+    assert schema["properties"]["format"]["type"] == "object"
+    assert get_in(schema, ["properties", "format", "properties", "bold", "type"]) == "boolean"
+    assert schema["properties"]["source_range"]["type"] == "string"
+    assert descriptor.tool.description =~ "exactly one"
+    assert Sheets.Actions.FormatSheetRange.operation_id() == "google.sheets.range.format"
+
+    {context, lease} = formatting_context_and_lease()
+
+    tool = Sheets.Actions.FormatSheetRange.to_tool()
+    strict_schema = tool.parameters_schema |> Jason.encode!() |> Jason.decode!()
+    format_schema = strict_schema["properties"]["format"]
+    assert format_schema["additionalProperties"] == false
+    assert format_schema["properties"]["bold"]["type"] == "boolean"
+
+    assert "SOLID" in get_in(format_schema, [
+             "properties",
+             "borders",
+             "properties",
+             "top",
+             "properties",
+             "style",
+             "enum"
+           ])
+
+    assert {:ok, result} =
+             tool.function.(
+               %{
+                 "spreadsheet_id" => "sheet123",
+                 "range" => "S!B4",
+                 "format" => %{"bold" => false}
+               },
+               %{integration_context: context, credential_lease: lease}
+             )
+
+    assert %{"formatting" => %{"applied_fields" => ["bold"]}} = Jason.decode!(result)
+  end
+
+  test "writer pack exposes formatting while readonly and raw batch remain restricted" do
+    assert {:ok, _} =
+             Connect.Catalog.describe_tool("google.sheets.range.format",
+               modules: [Sheets],
+               packs: Sheets.catalog_packs(),
+               pack: :google_sheets_writer
+             )
+
+    assert {:error, %Connect.Error.ValidationError{reason: :tool_not_in_pack}} =
+             Connect.Catalog.describe_tool("google.sheets.range.format",
+               modules: [Sheets],
+               packs: Sheets.catalog_packs(),
+               pack: :google_sheets_readonly
+             )
+
+    assert {:error, %Connect.Error.ValidationError{reason: :tool_not_in_pack}} =
+             Connect.Catalog.describe_tool("google.sheets.batch_update",
+               modules: [Sheets],
+               packs: Sheets.catalog_packs(),
+               pack: :google_sheets_writer
+             )
+  end
+
+  defp formatting_context_and_lease do
+    {context, lease} = context_and_lease(scopes: write_scopes())
+    {context, %{lease | fields: Map.put(lease.fields, :google_sheets_client, FormattingClient)}}
   end
 
   defp write_scopes do
