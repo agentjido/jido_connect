@@ -19,8 +19,20 @@ defmodule Jido.Connect do
   scope checks pass.
   """
 
-  @typedoc "Field type supported by the Spark DSL and generated Zoi schemas."
-  @type field_type :: :string | :integer | :boolean | :map | {:array, field_type()}
+  @typedoc """
+  Field type supported by the Spark DSL and generated Zoi schemas.
+
+  A `{:schema, module, function}` field uses a Zoi schema from a public function of arity zero.
+  """
+  @type field_type ::
+          :string
+          | :integer
+          | :number
+          | :boolean
+          | :map
+          | :any
+          | {:array, field_type()}
+          | {:schema, module(), atom()}
   @typedoc "Owner type for durable host-owned connections and credential leases."
   @type owner_type :: :user | :tenant | :org | :system | :installation | :app_user
   @typedoc "Auth profile kind supported by the core contract."

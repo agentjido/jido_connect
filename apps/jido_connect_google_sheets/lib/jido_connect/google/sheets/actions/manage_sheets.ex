@@ -111,9 +111,10 @@ defmodule Jido.Connect.Google.Sheets.Actions.ManageSheets do
           example: "'sheet 1 copied'!A1:G1",
           description: "Finite sheet-qualified destination A1 cell or rectangle."
 
-        field :format, :map,
-          description:
-            "Explicit nonempty cell styles; use only without source_range. For example {background_color: '#FFFF00', bold: false}."
+        field :format,
+              {:schema, Jido.Connect.Google.Sheets.Formatting, :format_schema},
+              description:
+                "Explicit nonempty cell styles; use only without source_range. For example {background_color: '#FFFF00', bold: false}."
 
         field :source_range, :string,
           example: "Sheet1!A1:G1",

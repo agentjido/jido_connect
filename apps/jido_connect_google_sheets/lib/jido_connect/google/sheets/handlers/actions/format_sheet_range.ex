@@ -31,7 +31,7 @@ defmodule Jido.Connect.Google.Sheets.Handlers.Actions.FormatSheetRange do
              },
              access_token
            ),
-         :ok <- validate_result(result, prepared.spreadsheet_id) do
+         :ok <- validate_result(result, prepared.spreadsheet_id, length(request.requests)) do
       summary = %{
         spreadsheet_id: prepared.spreadsheet_id,
         range: prepared.destination.a1,
@@ -48,13 +48,16 @@ defmodule Jido.Connect.Google.Sheets.Handlers.Actions.FormatSheetRange do
   defp fetch_client(%{google_sheets_client: client}) when is_atom(client), do: {:ok, client}
   defp fetch_client(_credentials), do: {:ok, Client}
 
-  defp validate_result(result, spreadsheet_id) when is_map(result) do
-    if Data.get(result, :spreadsheet_id) == spreadsheet_id and is_list(Data.get(result, :replies)),
-      do: :ok,
-      else: invalid_result(result)
+  defp validate_result(result, spreadsheet_id, request_count) when is_map(result) do
+    replies = Data.get(result, :replies)
+
+    if Data.get(result, :spreadsheet_id) == spreadsheet_id and is_list(replies) and
+         length(replies) == request_count and Enum.all?(replies, &is_map/1),
+       do: :ok,
+       else: invalid_result(result)
   end
 
-  defp validate_result(result, _spreadsheet_id), do: invalid_result(result)
+  defp validate_result(result, _spreadsheet_id, _request_count), do: invalid_result(result)
 
   defp invalid_result(result),
     do:

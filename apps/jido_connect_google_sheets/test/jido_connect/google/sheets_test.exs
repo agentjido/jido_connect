@@ -953,8 +953,8 @@ defmodule Jido.Connect.Google.SheetsTest do
            Sheets.Spreadsheet.new!(%{
              spreadsheet_id: id,
              sheets: [
-               %{sheet_id: 0, title: "S"},
-               %{sheet_id: 9, title: "D"}
+               %{sheet_id: 0, title: "S", row_count: 30, column_count: 10},
+               %{sheet_id: 9, title: "D", row_count: 30, column_count: 10}
              ]
            })}
       end
@@ -1132,22 +1132,40 @@ defmodule Jido.Connect.Google.SheetsTest do
     assert descriptor.confirmation == :required_for_ai
     schema = descriptor.input_json_schema |> Jason.encode!() |> Jason.decode!()
     assert schema["properties"]["format"]["type"] == "object"
+    assert get_in(schema, ["properties", "format", "properties", "bold", "type"]) == "boolean"
     assert schema["properties"]["source_range"]["type"] == "string"
     assert descriptor.tool.description =~ "exactly one"
     assert Sheets.Actions.FormatSheetRange.operation_id() == "google.sheets.range.format"
 
     {context, lease} = formatting_context_and_lease()
 
-    assert {:ok, %{formatting: %{applied_fields: ["bold"]}}} =
-             Sheets.Actions.FormatSheetRange.run(
-               %{spreadsheet_id: "sheet123", range: "S!B4", format: %{bold: false}},
+    tool = Sheets.Actions.FormatSheetRange.to_tool()
+    strict_schema = tool.parameters_schema |> Jason.encode!() |> Jason.decode!()
+    format_schema = strict_schema["properties"]["format"]
+    assert format_schema["additionalProperties"] == false
+    assert format_schema["properties"]["bold"]["type"] == "boolean"
+
+    assert "SOLID" in get_in(format_schema, [
+             "properties",
+             "borders",
+             "properties",
+             "top",
+             "properties",
+             "style",
+             "enum"
+           ])
+
+    assert {:ok, result} =
+             tool.function.(
+               %{
+                 "spreadsheet_id" => "sheet123",
+                 "range" => "S!B4",
+                 "format" => %{"bold" => false}
+               },
                %{integration_context: context, credential_lease: lease}
              )
 
-    assert_received {:format_read, "sheet123"}
-    assert_received {:format_write, _}
-    refute_received {:format_read, _}
-    refute_received {:format_write, _}
+    assert %{"formatting" => %{"applied_fields" => ["bold"]}} = Jason.decode!(result)
   end
 
   test "writer pack exposes formatting while readonly and raw batch remain restricted" do

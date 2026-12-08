@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Google.Sheets.Range do
   @moduledoc "Normalized Google Sheets A1 range reference."
 
+  @max_grid_index 2_147_483_647
+
   @schema Zoi.struct(
             __MODULE__,
             %{
@@ -34,7 +36,7 @@ defmodule Jido.Connect.Google.Sheets.Range do
   @spec parse_a1(term()) :: {:ok, t()} | {:error, Jido.Connect.Error.ValidationError.t()}
   def parse_a1(value) when is_binary(value) do
     pattern =
-      ~r/\A(?:'((?:[^']|'')+)'|([\p{L}\p{N}_]+))!([A-Z]+)([1-9][0-9]*)(?::([A-Z]+)([1-9][0-9]*))?\z/u
+      ~r/\A(?:'((?:[^']|'')+)'|([\p{L}\p{N}_]+))!([A-Z]{1,7})([1-9][0-9]{0,9})(?::([A-Z]{1,7})([1-9][0-9]{0,9}))?\z/u
 
     case Regex.run(pattern, String.trim(value), capture: :all_but_first) do
       [quoted, title, column, row | rest] ->
@@ -44,7 +46,8 @@ defmodule Jido.Connect.Google.Sheets.Range do
         first_row = String.to_integer(row) - 1
         end_row = String.to_integer(last_row)
 
-        if first_column < end_column and first_row < end_row do
+        if first_column < end_column and first_row < end_row and
+             end_column <= @max_grid_index and end_row <= @max_grid_index do
           new(%{
             a1: String.trim(value),
             sheet: if(quoted == "", do: title, else: String.replace(quoted, "''", "'")),

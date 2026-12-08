@@ -63,7 +63,10 @@ defmodule Jido.Connect.Google.Sheets.FormattingPropertiesTest do
 
       metadata = %{
         spreadsheet_id: "s1",
-        sheets: [%{title: "S", sheet_id: source_id}, %{title: "D", sheet_id: destination_id}]
+        sheets: [
+          %{title: "S", sheet_id: source_id, row_count: 1500, column_count: 29},
+          %{title: "D", sheet_id: destination_id, row_count: 500, column_count: 3}
+        ]
       }
 
       assert {:ok, prepared} = Formatting.prepare(params)
@@ -101,7 +104,12 @@ defmodule Jido.Connect.Google.Sheets.FormattingPropertiesTest do
           ) do
       format = Map.take(%{bold: bold, italic: italic, font_size: size}, keys)
       params = %{spreadsheet_id: "s1", range: "S!B4", format: format}
-      metadata = %{spreadsheet_id: "s1", sheets: [%{title: "S", sheet_id: 0}]}
+
+      metadata = %{
+        spreadsheet_id: "s1",
+        sheets: [%{title: "S", sheet_id: 0, row_count: 4, column_count: 2}]
+      }
+
       assert {:ok, prepared} = Formatting.prepare(params)
       assert {:ok, ^prepared} = Formatting.prepare(Jason.decode!(Jason.encode!(params)))
       assert {:ok, ^prepared} = Formatting.prepare(params)

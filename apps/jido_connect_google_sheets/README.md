@@ -85,12 +85,11 @@ Provide a finite, sheet-qualified destination `range` and exactly one of:
 - `source_range`: an equally sized finite range in the same spreadsheet. For example,
   `%{spreadsheet_id: "s1", range: "'sheet 1 copied'!A1:G1", source_range: "Sheet1!A1:G1"}`.
 
-`Sheets.Formatting.format_schema/0` is the authoritative nested Zoi style schema.
-Baseline-compatible Spark fields describe `format` as a map; the handler enforces
-its nested constraints before provider access. Hosts can reuse the richer Zoi schema.
-`Formatting.prepare/1` retains each parsed range, and `Formatting.requests/2` resolves
-exact tab IDs from normalized metadata. A successful operation makes one metadata
-read without grid data and one batch write through the existing client.
+`Sheets.Formatting.format_schema/0` supplies the nested style schema for the
+catalog, generated Action, and handler. `Formatting.prepare/1` retains each parsed
+range, and `Formatting.requests/2` checks the range against the grid dimensions
+for its exact tab title. A successful operation makes one metadata read without
+grid data and one batch write through the existing client.
 
 Explicit masks preserve omitted styles and meaningful `false` values. Border `NONE`
 clears only its named edge. Copying uses `PASTE_FORMAT`, which excludes data validation

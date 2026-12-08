@@ -125,7 +125,8 @@ defmodule Jido.Connect.Google.Sheets.FormattingTest do
           %{borders: %{top: %{style: "SOLID", width: 2}}},
           %{requests: []},
           %{bold: true, userEnteredValue: "overwrite"},
-          %{"bold" => true, bold: false}
+          %{"bold" => true, bold: false},
+          %{borders: %{top: %{"style" => "DOTTED", style: "SOLID"}}}
         ] do
       assert {:error, %ValidationError{}} = Formatting.prepare(%{@params | format: format}),
              inspect(format)
@@ -243,8 +244,8 @@ defmodule Jido.Connect.Google.Sheets.FormattingTest do
       spreadsheet_id: id,
       sheets: [
         %{sheet_id: 3, title: "Other"},
-        %{sheet_id: 0, title: "Destination !"},
-        %{sheet_id: 9, title: "Jad's !"}
+        %{sheet_id: 0, title: "Destination !", row_count: 1500, column_count: 50},
+        %{sheet_id: 9, title: "Jad's !", row_count: 1500, column_count: 50}
       ]
     })
   end

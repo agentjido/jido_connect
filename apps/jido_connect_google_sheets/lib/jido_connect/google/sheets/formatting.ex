@@ -43,8 +43,10 @@ defmodule Jido.Connect.Google.Sheets.Formatting do
                 ),
               color: @color |> Zoi.optional()
             },
+            coerce: true,
             unrecognized_keys: :error
           )
+          |> Zoi.refine({__MODULE__, :validate_distinct_fields, []})
   @borders Zoi.object(
              %{
                top: @border |> Zoi.optional(),
@@ -54,8 +56,10 @@ defmodule Jido.Connect.Google.Sheets.Formatting do
                inner_horizontal: @border |> Zoi.optional(),
                inner_vertical: @border |> Zoi.optional()
              },
+             coerce: true,
              unrecognized_keys: :error
            )
+           |> Zoi.refine({__MODULE__, :validate_distinct_fields, []})
            |> Zoi.refine({__MODULE__, :validate_nonempty_format, []})
   @number_format Zoi.object(
                    %{
@@ -68,8 +72,10 @@ defmodule Jido.Connect.Google.Sheets.Formatting do
                        )
                        |> Zoi.optional()
                    },
+                   coerce: true,
                    unrecognized_keys: :error
                  )
+                 |> Zoi.refine({__MODULE__, :validate_distinct_fields, []})
   @format Zoi.object(
             %{
               background_color: @color |> Zoi.optional(),
@@ -94,11 +100,13 @@ defmodule Jido.Connect.Google.Sheets.Formatting do
               number_format: @number_format |> Zoi.optional(),
               borders: @borders |> Zoi.optional()
             },
+            coerce: true,
             unrecognized_keys: :error,
             description:
               "Explicit styles; provide only when source_range is omitted. Highlight example: range=Sheet1!B4, format={background_color: '#FFFF00'}. Omitted styles remain unchanged.",
             example: %{background_color: "#FFFF00"}
           )
+          |> Zoi.refine({__MODULE__, :validate_distinct_fields, []})
           |> Zoi.refine({__MODULE__, :validate_nonempty_format, []})
 
   @input_schema Zoi.object(
@@ -120,7 +128,6 @@ defmodule Jido.Connect.Google.Sheets.Formatting do
   def prepare(input) do
     with {:ok, params} <-
            canonical_object(input, [:spreadsheet_id, :range, :format, :source_range]),
-         {:ok, params} <- normalize_format(params),
          {:ok, params} <- Zoi.parse(@input_schema, params),
          :ok <- validate_mode(params),
          {:ok, destination} <- Range.parse_a1(Data.get(params, :range)),
@@ -144,8 +151,8 @@ defmodule Jido.Connect.Google.Sheets.Formatting do
   def requests(prepared, metadata) do
     with true <- Data.get(metadata, :spreadsheet_id) == prepared.spreadsheet_id,
          sheets when is_list(sheets) <- Data.get(metadata, :sheets),
-         {:ok, destination_id} <- sheet_id(sheets, prepared.destination.sheet),
-         {:ok, source_id} <- source_sheet_id(sheets, prepared.source) do
+         {:ok, destination_id} <- sheet_id_for_range(sheets, prepared.destination),
+         {:ok, source_id} <- sheet_id_for_range(sheets, prepared.source) do
       {:ok, build_requests(prepared, destination_id, source_id)}
     else
       {:error, _} = error ->
@@ -157,6 +164,13 @@ defmodule Jido.Connect.Google.Sheets.Formatting do
           :invalid_sheet_metadata
         )
     end
+  end
+
+  @doc false
+  def validate_distinct_fields(parsed, ctx: %Zoi.Context{input: input}) do
+    if map_size(parsed) == map_size(input),
+      do: :ok,
+      else: {:error, "formatting fields must occur only once"}
   end
 
   @doc "Rejects empty style objects; omitted styles never become reset operations."
@@ -190,44 +204,6 @@ defmodule Jido.Connect.Google.Sheets.Formatting do
         )
   end
 
-  defp normalize_format(params) do
-    case Map.fetch(params, :format) do
-      :error ->
-        {:ok, params}
-
-      {:ok, format} ->
-        with {:ok, format} <-
-               canonical_object(format, Map.keys(@cell_paths) ++ [:number_format, :borders]),
-             {:ok, format} <- normalize_nested_styles(format) do
-          {:ok, Map.put(params, :format, format)}
-        end
-    end
-  end
-
-  defp normalize_nested_styles(format) do
-    Enum.reduce_while(format, {:ok, %{}}, fn {key, value}, {:ok, normalized} ->
-      case normalize_style(key, value) do
-        {:ok, value} -> {:cont, {:ok, Map.put(normalized, key, value)}}
-        {:error, _} = error -> {:halt, error}
-      end
-    end)
-  end
-
-  defp normalize_style(:number_format, value), do: canonical_object(value, [:type, :pattern])
-
-  defp normalize_style(:borders, value) do
-    with {:ok, borders} <- canonical_object(value, Map.keys(@border_edges)) do
-      Enum.reduce_while(borders, {:ok, %{}}, fn {edge, border}, {:ok, normalized} ->
-        case canonical_object(border, [:style, :color]) do
-          {:ok, border} -> {:cont, {:ok, Map.put(normalized, edge, border)}}
-          {:error, _} = error -> {:halt, error}
-        end
-      end)
-    end
-  end
-
-  defp normalize_style(_key, value), do: {:ok, value}
-
   defp canonical_object(value, keys) when is_map(value) and not is_struct(value) do
     Enum.reduce_while(value, {:ok, %{}}, fn {key, entry}, {:ok, normalized} ->
       canonical = Enum.find(keys, &(key == &1 or key == Atom.to_string(&1)))
@@ -243,22 +219,38 @@ defmodule Jido.Connect.Google.Sheets.Formatting do
   defp canonical_object(_, _),
     do: invalid("Formatting fields must be objects", :invalid_sheet_format)
 
-  defp source_sheet_id(_sheets, nil), do: {:ok, nil}
-  defp source_sheet_id(sheets, source), do: sheet_id(sheets, source.sheet)
+  defp sheet_id_for_range(_sheets, nil), do: {:ok, nil}
 
-  defp sheet_id(sheets, title) do
-    case Enum.filter(sheets, &(Data.get(&1, :title) == title)) do
+  defp sheet_id_for_range(sheets, range) do
+    case Enum.filter(sheets, &(Data.get(&1, :title) == range.sheet)) do
       [sheet] ->
-        case Data.get(sheet, :sheet_id) do
-          id when is_integer(id) and id >= 0 -> {:ok, id}
-          _ -> invalid("The requested tab has an invalid ID", :invalid_sheet_id)
-        end
+        validate_sheet_range(sheet, range)
 
       [] ->
         invalid("The requested tab was not found", :sheet_not_found)
 
       _ ->
         invalid("The requested tab title is ambiguous", :ambiguous_sheet_title)
+    end
+  end
+
+  defp validate_sheet_range(sheet, range) do
+    id = Data.get(sheet, :sheet_id)
+    rows = Data.get(sheet, :row_count)
+    columns = Data.get(sheet, :column_count)
+
+    cond do
+      not (is_integer(id) and id >= 0) ->
+        invalid("The requested tab has an invalid ID", :invalid_sheet_id)
+
+      not (is_integer(rows) and rows > 0 and is_integer(columns) and columns > 0) ->
+        invalid("The requested tab has no valid grid dimensions", :invalid_sheet_metadata)
+
+      range.end_row > rows or range.end_column > columns ->
+        invalid("The requested range exceeds the tab grid", :sheet_range_out_of_bounds)
+
+      true ->
+        {:ok, id}
     end
   end
 

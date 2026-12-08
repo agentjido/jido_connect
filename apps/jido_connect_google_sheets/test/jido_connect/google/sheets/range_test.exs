@@ -27,6 +27,8 @@ defmodule Jido.Connect.Google.Sheets.RangeTest do
           "S!A1:B",
           "S!A0",
           "S!A01",
+          "S!A2147483648",
+          "S!ZZZZZZZ1",
           "S!B2:A3",
           "S!A3:B2",
           "!A1",
