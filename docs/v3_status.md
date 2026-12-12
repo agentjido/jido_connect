@@ -6,6 +6,27 @@ change with each deliberate upstream update.
 
 ## Dependency record
 
+Selected on 2026-12-12 for the Connect and Trello MCP clients.
+
+| Package | Requirement | Source |
+| --- | --- | --- |
+| `arbor_mcp` | `== 2.0.0-rc.10` | Hex |
+| `jsv` | `~> 0.28.1` | Hex |
+
+Arbor MCP accepts JSV 0.28.1 or later in the 0.28 series. Both clients can
+use the same requirement without an override. The lock selects JSV 0.28.3 and Arbor RPC 1.0.0-rc.5.
+The shared lock also updates YAML Elixir, Phoenix and LiveView to versions
+that pass the Hex audit.
+
+On Elixir 1.19.5 and OTP 28.3, `mix quality` passed. The demo passed the
+format check, compilation with warnings as errors and all 28 tests.
+`mix hex.audit` reported no advisories or retired packages.
+
+On OTP 29, the capture check failed for eight fixtures. JSON decoding and
+encoding alone changed their bytes but preserved the decoded values. OTP 28
+preserved the bytes of all 51 captured bodies. Keep the original signatures
+and run the capture checks on the CI toolchain.
+
 Selected on 2026-11-23 for CVE-2026-117678:
 
 | Package | Requirement | Source |
