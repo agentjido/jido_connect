@@ -33,8 +33,8 @@ defmodule JidoConnectTrello.MixProject do
   defp deps do
     [
       jido_connect_dep(),
-      {:arbor_mcp, "== 2.0.0-rc.7"},
-      {:jsv, "~> 0.28.0", override: true},
+      {:arbor_mcp, "== 2.0.0-rc.10"},
+      {:jsv, "~> 0.28.1"},
       {:jason, "~> 1.4"}
     ]
   end
