@@ -1,6 +1,7 @@
 defmodule Jido.Connect.GitLab.AppManifest do
   @moduledoc """
-  Builds local-demo GitLab OAuth application settings.
+  Builds GitLab OAuth application settings for a host that implements the
+  callback and webhook routes. The bundled demo does not serve these routes.
 
   GitLab has no manifest-based app registration flow like GitHub or Slack.
   This module describes the OAuth application (name, redirect URI, scopes)
@@ -8,8 +9,7 @@ defmodule Jido.Connect.GitLab.AppManifest do
   `POST /api/v4/applications` admin endpoint.
   """
 
-  @default_base_url "https://gitlab.com"
-  @default_scopes ["api", "read_api", "read_user", "read_repository", "write_repository"]
+  @default_scopes ["read_api"]
 
   @spec build(String.t(), keyword()) :: map()
   def build(public_url, opts \\ []) when is_binary(public_url) and is_list(opts) do
@@ -37,9 +37,6 @@ defmodule Jido.Connect.GitLab.AppManifest do
 
   @spec default_scopes() :: [String.t()]
   def default_scopes, do: @default_scopes
-
-  @spec default_base_url() :: String.t()
-  def default_base_url, do: @default_base_url
 
   @spec default_app_name() :: String.t()
   def default_app_name do

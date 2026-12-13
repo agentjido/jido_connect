@@ -14,7 +14,7 @@ defmodule Jido.Connect.GitLab.AppManifestTest do
 
     assert manifest.webhook_url == "https://demo.ngrok-free.app/integrations/gitlab/webhook"
     assert manifest.confidential
-    assert "api" in manifest.scopes
+    assert manifest.scopes == ["read_api"]
 
     assert {"scopes", scopes} = List.keyfind(AppManifest.api_fields(manifest), "scopes", 0)
     assert scopes == Enum.join(manifest.scopes, " ")
@@ -34,5 +34,7 @@ defmodule Jido.Connect.GitLab.AppManifestTest do
 
     assert File.read!(path) ==
              "FOO=1\nGITLAB_CLIENT_ID=new\n\n# GitLab OAuth application\nGITLAB_CLIENT_SECRET=s\n"
+
+    assert Bitwise.band(File.stat!(path).mode, 0o777) == 0o600
   end
 end

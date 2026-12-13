@@ -1,13 +1,15 @@
 defmodule Mix.Tasks.Jido.Connect.Gitlab.App.Manifest do
   @moduledoc """
-  Generates GitLab OAuth application settings for local demos.
+  Generates GitLab OAuth application settings for your host application.
+  Implement the callback and webhook in your host. The dev/demo app
+  does not serve these routes.
 
       mix jido.connect.gitlab.app.manifest
       mix jido.connect.gitlab.app.manifest --url https://example.ngrok-free.app --open
       mix jido.connect.gitlab.app.manifest --gitlab-url https://gitlab.example.com
 
   GitLab has no manifest registration flow, so this writes the settings to
-  `.secrets/gitlab-app.json` and prints the values to paste into the GitLab
+  `.secrets/gitlab-app-manifest.json` and prints the values to paste into the GitLab
   "Applications" page. Admins of a self-managed instance can instead run
   `mix jido.connect.gitlab.app.create` to create the app through the API.
 
@@ -19,7 +21,7 @@ defmodule Mix.Tasks.Jido.Connect.Gitlab.App.Manifest do
   use Mix.Task
 
   alias Jido.Connect.Dev.PublicUrl
-  alias Jido.Connect.GitLab.AppManifest
+  alias Jido.Connect.GitLab.{AppManifest, Instance}
 
   @shortdoc "Generates GitLab OAuth application settings"
 
@@ -42,10 +44,10 @@ defmodule Mix.Tasks.Jido.Connect.Gitlab.App.Manifest do
     end
 
     base_url = PublicUrl.resolve!(opts, ["JIDO_GITLAB_PUBLIC_URL", "JIDO_PUBLIC_URL"])
-    gitlab_url = gitlab_url(opts)
+    gitlab_url = Instance.base_url!(opts[:gitlab_url])
     manifest = AppManifest.build(base_url, manifest_opts(opts))
     settings_url = AppManifest.settings_url(gitlab_url)
-    output = Keyword.get(opts, :output, ".secrets/gitlab-app.json")
+    output = Keyword.get(opts, :output, ".secrets/gitlab-app-manifest.json")
 
     File.mkdir_p!(Path.dirname(output))
     File.write!(output, Jason.encode!(manifest, pretty: true))
@@ -53,6 +55,7 @@ defmodule Mix.Tasks.Jido.Connect.Gitlab.App.Manifest do
     Mix.shell().info("""
     Wrote #{output}
 
+    Implement the example routes in your host. The dev/demo app does not serve them.
     GitLab OAuth application:
     Name:          #{manifest.name}
     Public URL:    #{base_url}
@@ -65,21 +68,35 @@ defmodule Mix.Tasks.Jido.Connect.Gitlab.App.Manifest do
     #{settings_url}
 
     Then copy these into .env:
+    GITLAB_BASE_URL=#{gitlab_url}
     GITLAB_CLIENT_ID=
     GITLAB_CLIENT_SECRET=
 
-    Instance admins can create it via the API instead:
-    mix jido.connect.gitlab.app.create --url #{base_url}
+    #{admin_hint(base_url, gitlab_url, manifest)}
     """)
 
     if Keyword.get(opts, :open, false), do: System.cmd("open", [settings_url])
     :ok
   end
 
-  @doc false
-  def gitlab_url(opts) do
-    (opts[:gitlab_url] || System.get_env("GITLAB_BASE_URL") || AppManifest.default_base_url())
-    |> String.trim_trailing("/")
+  defp admin_hint(base_url, gitlab_url, manifest) do
+    if Instance.glab_host(gitlab_url) do
+      args = [
+        {"--url", base_url},
+        {"--gitlab-url", gitlab_url},
+        {"--name", manifest.name},
+        {"--scopes", Enum.join(manifest.scopes, ",")}
+      ]
+
+      flags =
+        Enum.map_join(args, " ", fn {flag, value} ->
+          flag <> " '" <> String.replace(value, "'", "'\\''") <> "'"
+        end)
+
+      "Instance admins can also run:\nmix jido.connect.gitlab.app.create " <> flags
+    else
+      "Use the GitLab Applications page for this instance."
+    end
   end
 
   @doc false

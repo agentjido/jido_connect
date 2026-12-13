@@ -1,6 +1,7 @@
 defmodule Mix.Tasks.Jido.Connect.Gitlab.Ngrok do
   @moduledoc """
-  Starts an ngrok tunnel for the local demo host and prints GitLab URLs.
+  Starts an ngrok tunnel and prints example GitLab URLs for your host.
+  The dev/demo app does not serve these routes.
 
       mix jido.connect.gitlab.ngrok
       mix jido.connect.gitlab.ngrok --port 4001

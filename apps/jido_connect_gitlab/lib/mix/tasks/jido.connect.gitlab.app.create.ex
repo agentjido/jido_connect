@@ -16,7 +16,7 @@ defmodule Mix.Tasks.Jido.Connect.Gitlab.App.Create do
   use Mix.Task
 
   alias Jido.Connect.Dev.PublicUrl
-  alias Jido.Connect.GitLab.AppManifest
+  alias Jido.Connect.GitLab.{AppManifest, Instance}
   alias Mix.Tasks.Jido.Connect.Gitlab.App.Manifest, as: ManifestTask
 
   @shortdoc "Creates a GitLab OAuth application via glab and writes .env credentials"
@@ -44,7 +44,7 @@ defmodule Mix.Tasks.Jido.Connect.Gitlab.App.Create do
     end
 
     base_url = PublicUrl.resolve!(opts, ["JIDO_GITLAB_PUBLIC_URL", "JIDO_PUBLIC_URL"])
-    gitlab_url = ManifestTask.gitlab_url(opts)
+    gitlab_url = Instance.base_url!(opts[:gitlab_url])
     env_path = Keyword.get(opts, :env, ".env")
     secrets_dir = Keyword.get(opts, :secrets_dir, ".secrets")
     manifest = AppManifest.build(base_url, ManifestTask.manifest_opts(opts))
@@ -53,8 +53,7 @@ defmodule Mix.Tasks.Jido.Connect.Gitlab.App.Create do
 
     File.mkdir_p!(secrets_dir)
     json_path = Path.join(secrets_dir, "gitlab-app.json")
-    File.write!(json_path, Jason.encode!(app, pretty: true))
-    File.chmod!(json_path, 0o600)
+    write_private!(json_path, Jason.encode!(app, pretty: true))
 
     upsert_env!(env_path, %{
       "GITLAB_BASE_URL" => gitlab_url,
@@ -70,21 +69,30 @@ defmodule Mix.Tasks.Jido.Connect.Gitlab.App.Create do
     Redirect URI:  #{manifest.redirect_uri}
     Webhook URL:   #{manifest.webhook_url}
 
-    Next:
-    set -a && source #{env_path} && set +a
+    Load the environment file in your host application.
+    Implement the example routes in your host. The dev/demo app does not serve them.
     """)
   end
 
   defp create_application!(gitlab_url, manifest) do
+    host =
+      Instance.glab_host(gitlab_url) ||
+        Mix.raise(
+          "Use `mix jido.connect.gitlab.app.manifest` for GitLab.com or an instance with a path or custom port."
+        )
+
     fields =
       manifest
       |> AppManifest.api_fields()
-      |> Enum.flat_map(fn {key, value} -> ["--raw-field", "#{key}=#{value}"] end)
+      |> Enum.flat_map(fn
+        {"confidential", value} -> ["--field", "confidential=#{value}"]
+        {key, value} -> ["--raw-field", "#{key}=#{value}"]
+      end)
 
     args = [
       "api",
       "--hostname",
-      URI.parse(gitlab_url).host,
+      host,
       "-X",
       "POST",
       "applications" | fields
@@ -92,12 +100,20 @@ defmodule Mix.Tasks.Jido.Connect.Gitlab.App.Create do
 
     case System.cmd("glab", args, stderr_to_stdout: true) do
       {output, 0} ->
-        Jason.decode!(output)
+        case Jason.decode(output) do
+          {:ok, %{"application_id" => id, "secret" => secret} = app}
+          when is_binary(id) and id != "" and is_binary(secret) and secret != "" ->
+            app
 
-      {output, status} ->
+          _ ->
+            Mix.raise(
+              "Invalid glab response. Check the instance for a new application before you retry."
+            )
+        end
+
+      {_output, status} ->
         Mix.raise("""
-        glab api failed with status #{status}:
-        #{output}
+        glab api failed with status #{status}.
         Creating applications via the API requires an instance admin token.
         Use `mix jido.connect.gitlab.app.manifest` to create one in the UI instead.
         """)
@@ -119,8 +135,11 @@ defmodule Mix.Tasks.Jido.Connect.Gitlab.App.Create do
       |> String.split("\n", trim: false)
       |> Enum.map(fn line ->
         case String.split(line, "=", parts: 2) do
-          [key, _value] when is_map_key(updates, key) -> "#{key}=#{Map.fetch!(updates, key)}"
-          _other -> line
+          [key, _value] when is_map_key(updates, key) ->
+            "#{key}=#{env_value(Map.fetch!(updates, key))}"
+
+          _other ->
+            line
         end
       end)
 
@@ -128,11 +147,41 @@ defmodule Mix.Tasks.Jido.Connect.Gitlab.App.Create do
       MapSet.new(lines, fn line -> line |> String.split("=", parts: 2) |> hd() end)
 
     missing =
-      for {key, value} <- updates, not MapSet.member?(present, key), do: "#{key}=#{value}"
+      for {key, value} <- updates,
+          not MapSet.member?(present, key),
+          do: "#{key}=#{env_value(value)}"
 
     lines =
       if missing == [], do: lines, else: lines ++ ["", "# GitLab OAuth application"] ++ missing
 
-    File.write!(env_path, (lines |> Enum.join("\n") |> String.trim_trailing()) <> "\n")
+    write_private!(env_path, (lines |> Enum.join("\n") |> String.trim_trailing()) <> "\n")
+  end
+
+  defp env_value(value) do
+    if Regex.match?(~r/\A[A-Za-z0-9._:\/-]+\z/, value) do
+      value
+    else
+      "'" <> String.replace(value, "'", "'\\''") <> "'"
+    end
+  end
+
+  # Stage the file in a private directory on the same filesystem. Readers
+  # see the complete replacement only after its permissions are set.
+  defp write_private!(path, contents) do
+    suffix = :crypto.strong_rand_bytes(12) |> Base.url_encode64(padding: false)
+    dir = Path.join(Path.dirname(path), ".gitlab-#{suffix}")
+    tmp = Path.join(dir, ".env")
+    File.mkdir!(dir)
+
+    try do
+      File.chmod!(dir, 0o700)
+      File.touch!(tmp)
+      File.chmod!(tmp, 0o600)
+      File.write!(tmp, contents)
+      File.rename!(tmp, path)
+    after
+      File.rm(tmp)
+      File.rmdir(dir)
+    end
   end
 end

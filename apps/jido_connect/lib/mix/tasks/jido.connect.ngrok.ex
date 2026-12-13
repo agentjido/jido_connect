@@ -237,12 +237,13 @@ defmodule Mix.Tasks.Jido.Connect.Ngrok do
     webhook_url = public_url <> "/integrations/gitlab/webhook"
 
     Mix.shell().info("""
-    GitLab OAuth application URLs:
+    Example GitLab URLs for your host application:
+    Implement these routes in your host. The dev/demo app does not serve them.
     Redirect URI:     #{callback_url}
     Webhook URL:      #{webhook_url}
 
     Local env keys:
-    GITLAB_BASE_URL=
+    GITLAB_BASE_URL=https://gitlab.com
     GITLAB_CLIENT_ID=
     GITLAB_CLIENT_SECRET=
     GITLAB_WEBHOOK_SECRET=
