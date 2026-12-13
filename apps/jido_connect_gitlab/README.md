@@ -49,10 +49,46 @@ Read scopes are included in both default scope sets. The `api` and
 `write_repository` scopes are optional for the OAuth2 profile and should
 be requested only when mutation actions are needed.
 
+## Register a GitLab OAuth application
+
+Your host must handle `GET /integrations/gitlab/oauth/callback`. If you
+use webhooks, implement `POST /integrations/gitlab/webhook` and configure
+the webhook separately. The bundled `dev/demo` app does not implement
+these routes. The tasks print example URLs for your host.
+
+From the umbrella root, start a tunnel to your host if you need a public URL.
+
+```sh
+mix jido.connect.gitlab.ngrok --port 4000
+```
+
+In another terminal, generate the application settings. Set `--url` to the
+public URL of your host, or omit it to use the active HTTPS tunnel.
+
+```sh
+mix jido.connect.gitlab.app.manifest --url https://demo.example.com
+```
+
+The task saves the settings in `.secrets/gitlab-app-manifest.json`. Open
+the printed Applications page, register the application and save the
+instance URL, client ID and secret in a private `.env` file. The default
+scope is `read_api`. Use `--scopes` with a comma-separated list to change it.
+
+For a self-managed instance, add `--gitlab-url https://gitlab.example.com`.
+An instance administrator with an authenticated `glab` session can also
+run the printed `mix jido.connect.gitlab.app.create` command. It uses the
+same name, scopes and URLs. It saves the API response in
+`.secrets/gitlab-app.json` and updates `.env`. Both files use mode `0600`.
+For GitLab.com or an instance with a path prefix or custom port, use the
+Applications page.
+
 ## Self-Hosted GitLab
 
-The OAuth helpers support self-hosted GitLab instances. Override the
-default URLs via options:
+Set `GITLAB_BASE_URL` to your HTTPS instance URL before you start the host.
+The OAuth helpers use that URL for authorization, code exchange, refresh
+and revocation. If unset, it defaults to `https://gitlab.com`. The `:base_url`
+option overrides the environment. An explicit `:authorize_url`, `:token_url`
+or `:revoke_url` takes precedence for that endpoint.
 
 ```elixir
 OAuth.authorize_url(

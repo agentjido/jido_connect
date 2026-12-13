@@ -6,6 +6,7 @@ defmodule Mix.Tasks.Jido.Connect.Ngrok do
       mix jido.connect.ngrok --port 4001
       mix jido.connect.ngrok --provider github
       mix jido.connect.ngrok --provider slack
+      mix jido.connect.ngrok --provider gitlab
 
   The task runs until interrupted. It assumes `ngrok` is installed and available
   on `PATH`.
@@ -186,6 +187,10 @@ defmodule Mix.Tasks.Jido.Connect.Ngrok do
     if provider == "slack" do
       print_slack_urls(public_url)
     end
+
+    if provider == "gitlab" do
+      print_gitlab_urls(public_url)
+    end
   end
 
   defp print_github_urls(public_url) do
@@ -224,6 +229,24 @@ defmodule Mix.Tasks.Jido.Connect.Ngrok do
     SLACK_CLIENT_SECRET=
     SLACK_SIGNING_SECRET=
     SLACK_BOT_TOKEN=
+    """)
+  end
+
+  defp print_gitlab_urls(public_url) do
+    callback_url = public_url <> "/integrations/gitlab/oauth/callback"
+    webhook_url = public_url <> "/integrations/gitlab/webhook"
+
+    Mix.shell().info("""
+    Example GitLab URLs for your host application:
+    Implement these routes in your host. The dev/demo app does not serve them.
+    Redirect URI:     #{callback_url}
+    Webhook URL:      #{webhook_url}
+
+    Local env keys:
+    GITLAB_BASE_URL=https://gitlab.com
+    GITLAB_CLIENT_ID=
+    GITLAB_CLIENT_SECRET=
+    GITLAB_WEBHOOK_SECRET=
     """)
   end
 
