@@ -43,3 +43,52 @@ mix jido.connect.gen.provider google_sheets
 - `Jido.Connect.Catalog` derives host-facing catalog metadata from integration
   specs and generated projections.
 
+## Optional File Storage Contract
+
+File-storage providers can opt into `Jido.Connect.FileStorage` per action.
+Set `resource(:file_storage)` and `metadata(FileStorage.metadata(operation))`
+for `:list_items`, `:get_item`, or `:move_item`. Use the shared request fields
+and output schemas while translating provider-specific behavior inside the
+provider package. Advertise only the operations the provider implements.
+
+Hosts can discover candidates with `Catalog.tools(resource: :file_storage,
+type: :action)`, call `Catalog.describe_tool/2`, and select by
+`descriptor.metadata.contract == "file_storage.v1"` and
+`descriptor.metadata.operation` (`"list_items"`, `"get_item"`, or
+`"move_item"`). Then use the resolved tool ID with `Catalog.call_tool/3` or its
+generated Action. The provider name and spelling of the tool ID are not part
+of discovery. Metadata keys serialize as `"contract"` and `"operation"`.
+
+The v1 inputs and outputs are:
+
+- **List** (`ListRequest`): optional `parent_id` (direct children; omitted
+  uses the provider's default browse scope), `kind` (`"file"` or `"folder"`;
+  omitted includes both), `page_size` (1–100, default 25), `page_token`,
+  `include_shared` (default `false`), and `include_permissions` (default
+  `false`). Returns a `Page` as `%{items: [item], next_page_token: cursor}`.
+  Use the cursor byte-for-byte with the same filters and connection.
+  Only `nil` means there is no next page. A page may be empty and still have
+  a cursor. Omit optional string fields instead of supplying `null`.
+- **Get** (`GetRequest`): `item_id` and optional `include_permissions`
+  (default `false`). Returns `%{item: item}`.
+- **Move** (`MoveRequest`): `item_id` and `destination_parent_id`. Replaces
+  all parents with the destination folder and returns `%{item: item}`. A
+  move to the sole current parent is a successful no-op. Move does not
+  request ACLs.
+
+An `Item` is a metadata object with `id`, `name`, `kind`, `parent_ids`,
+`mime_type`, `web_url`, `size_bytes`, `created_at`, `modified_at`, `shared`,
+`trashed`, and `permissions`. IDs are non-empty, opaque, connection-scoped
+strings. `parent_ids` is `[]` when the provider reports no parents. Nullable
+metadata fields may be unavailable; timestamps, when supplied, are RFC 3339.
+
+An ACL projection is a list of `Permission` objects with `id`,
+`principal_type` (`user`, `group`, `domain`, `anyone`, `unknown`), `role`
+(`owner`, `manager`, `editor`, `commenter`, `viewer`, `unknown`), `email`,
+`domain`, `display_name`, `discoverable`, `deleted`, and `expires_at`.
+`permissions: nil` means unrequested or unavailable, and `permissions: []`
+means the provider explicitly returned an empty projection. The projection
+does not attest to effective access, group membership, link possession, or
+the identity of the host's actor. Providers continue to enforce their own
+access rules, and hosts make their own actor authorization decisions.
+

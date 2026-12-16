@@ -1,16 +1,32 @@
 defmodule Jido.Connect.Google.Drive.Client.Files do
   @moduledoc "Google Drive files API boundary."
 
-  alias Jido.Connect.Google.Drive.Client.{Params, Response, Transport}
+  alias Jido.Connect.Google.Drive.{Client.Params, Client.Response, Client.Transport, Normalizer}
 
   def list_files(params, access_token) when is_map(params) and is_binary(access_token) do
-    access_token
-    |> Transport.request()
-    |> Req.get(url: "/v3/files", params: Params.list_files_params(params))
+    params
+    |> Params.list_files_params()
+    |> fetch_file_list(access_token)
     |> Response.handle_file_list_response()
   end
 
-  def get_file(%{file_id: file_id} = params, access_token)
+  @doc false
+  def list_files(params, access_token, normalizer) do
+    params
+    |> Params.list_files_params(preserve_page_token?: true)
+    |> fetch_file_list(access_token)
+    |> Response.handle_file_list_response(normalizer)
+  end
+
+  defp fetch_file_list(query, access_token) do
+    access_token
+    |> Transport.request()
+    |> Req.get(url: "/v3/files", params: query)
+  end
+
+  def get_file(params, access_token, normalizer \\ &Normalizer.file/1)
+
+  def get_file(%{file_id: file_id} = params, access_token, normalizer)
       when is_binary(file_id) and is_binary(access_token) do
     access_token
     |> Transport.request()
@@ -18,7 +34,7 @@ defmodule Jido.Connect.Google.Drive.Client.Files do
       url: "/v3/files/#{URI.encode(file_id, &URI.char_unreserved?/1)}",
       params: Params.get_file_params(params)
     )
-    |> Response.handle_file_response()
+    |> Response.handle_file_response(normalizer)
   end
 
   def create_file(%{name: name} = params, access_token)
