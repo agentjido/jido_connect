@@ -20,7 +20,7 @@ defmodule Jido.Connect.Google.Drive.Actions.FileStorage do
       metadata(FileStorage.metadata(:list_items))
       data_classification(:personal_data)
       label("List storage items")
-      description("List non-trashed files and folders with optional permissions.")
+      description("List files and folders by trash status, with optional permissions.")
       handler(Actions.ListItems)
       effect(:read)
 
@@ -40,6 +40,12 @@ defmodule Jido.Connect.Google.Drive.Actions.FileStorage do
         )
 
         field(:page_token, :string)
+
+        field(:trashed, :boolean,
+          default: false,
+          description: "List only trashed items when true, or only non-trashed items when false."
+        )
+
         field(:include_shared, :boolean, default: false)
         field(:include_permissions, :boolean, default: false)
       end

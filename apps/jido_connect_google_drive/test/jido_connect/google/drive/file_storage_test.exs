@@ -45,6 +45,9 @@ defmodule Jido.Connect.Google.Drive.FileStorageTest do
                wire["metadata"]
 
       if operation == "list_items" do
+        assert %{"type" => "boolean", "default" => false} =
+                 descriptor.input_json_schema["properties"]["trashed"]
+
         assert %{"properties" => %{"items" => %{"items" => item}}} = descriptor.output_json_schema
         assert item["additionalProperties"] == false
         assert item["properties"]["kind"]["enum"] == ["file", "folder"]
@@ -110,22 +113,27 @@ defmodule Jido.Connect.Google.Drive.FileStorageTest do
              })
   end
 
-  test "nested browsing keeps shared drives enabled independently of shared-with-me visibility" do
-    for {include_shared, query} <- [
-          {false, "'project' in parents and trashed = false"},
-          {true, "('project' in parents or sharedWithMe = true) and trashed = false"}
-        ] do
+  test "nested trash and kind filters apply to the entire shared-with-me query" do
+    for {include_shared, visibility} <- [
+          {false, "'project' in parents"},
+          {true, "('project' in parents or sharedWithMe = true)"}
+        ],
+        trashed <- [false, true] do
       Req.Test.expect(__MODULE__, fn conn ->
-        assert conn.query_params["q"] == query <> " and mimeType = '#{@folder_type}'"
+        assert conn.query_params["q"] ==
+                 "#{visibility} and trashed = #{trashed} and mimeType = '#{@folder_type}'"
+
         assert conn.query_params["supportsAllDrives"] == "true"
         assert conn.query_params["includeItemsFromAllDrives"] == "true"
-        Req.Test.json(conn, %{"files" => [file("folder", @folder_type)]})
+        folder = Map.put(file("folder", @folder_type), "trashed", trashed)
+        Req.Test.json(conn, %{"files" => [folder]})
       end)
 
-      assert {:ok, %{items: [%{id: "folder", kind: "folder"}]}} =
+      assert {:ok, %{items: [%{id: "folder", kind: "folder", trashed: ^trashed}]}} =
                call("list_items", %{
                  parent_id: "project",
                  include_shared: include_shared,
+                 trashed: trashed,
                  kind: "folder"
                })
     end

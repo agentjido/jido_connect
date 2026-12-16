@@ -64,9 +64,11 @@ The v1 inputs and outputs are:
 - **List** (`ListRequest`): optional `parent_id` (scopes the default listing to
   direct children; omitted uses the provider's default browse scope), `kind`
   (`"file"` or `"folder"`; omitted includes both), `page_size` (1–100, default
-  25), `page_token`, `include_shared` (default `false`; can broaden the listing
-  with items shared with the connection), and `include_permissions` (default
-  `false`). Returns a `Page` as `%{items: [item], next_page_token: cursor}`.
+  25), `page_token`, `trashed` (`false` by default, lists only non-trashed
+  items; `true` lists only trashed items), `include_shared` (default `false`;
+  can broaden the listing with items shared with the connection), and
+  `include_permissions` (default `false`). Returns a `Page` as
+  `%{items: [item], next_page_token: cursor}`.
   Use the cursor byte-for-byte with the same filters and connection.
   Only `nil` means there is no next page. A page may be empty and still have
   a cursor. Omit optional string fields instead of supplying `null`.
