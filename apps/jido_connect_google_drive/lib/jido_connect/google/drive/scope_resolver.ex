@@ -16,6 +16,7 @@ defmodule Jido.Connect.Google.Drive.ScopeResolver do
     "google.drive.folder.create",
     "google.drive.file.copy",
     "google.drive.file.update",
+    "google.drive.storage.item.move",
     "google.drive.file.delete",
     "google.drive.permission.create",
     "google.drive.permission.update",

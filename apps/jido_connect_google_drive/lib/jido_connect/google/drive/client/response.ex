@@ -4,42 +4,50 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
   alias Jido.Connect.Data
   alias Jido.Connect.Google.Drive.{Client.Transport, Normalizer}
 
-  def handle_file_list_response({:ok, %{status: status, body: body}})
+  def handle_file_list_response(response) do
+    with {:ok, result} <- handle_file_list_response(response, &Normalizer.file/1) do
+      {:ok, Data.compact(result)}
+    end
+  end
+
+  def handle_file_list_response({:ok, %{status: status, body: body}}, normalizer)
       when status in 200..299 and is_map(body) do
     with {:ok, files} <-
            normalize_items(
              body,
              "files",
-             &Normalizer.file/1,
+             normalizer,
              "Google Drive file list response was invalid"
            ) do
       {:ok,
        %{
          files: files,
          next_page_token: Data.get(body, "nextPageToken")
-       }
-       |> Data.compact()}
+       }}
     end
   end
 
-  def handle_file_list_response({:ok, %{status: status, body: body}})
+  def handle_file_list_response({:ok, %{status: status, body: body}}, _normalizer)
       when status in 200..299 do
     Transport.invalid_success_response("Google Drive file list response was invalid", body)
   end
 
-  def handle_file_list_response(response), do: Transport.handle_error_response(response)
+  def handle_file_list_response(response, _normalizer),
+    do: Transport.handle_error_response(response)
 
-  def handle_file_response({:ok, %{status: status, body: body}})
+  def handle_file_response(response, normalizer \\ &Normalizer.file/1)
+
+  def handle_file_response({:ok, %{status: status, body: body}}, normalizer)
       when status in 200..299 and is_map(body) do
-    normalize_one(body, &Normalizer.file/1, "Google Drive file response was invalid")
+    normalize_one(body, normalizer, "Google Drive file response was invalid")
   end
 
-  def handle_file_response({:ok, %{status: status, body: body}})
+  def handle_file_response({:ok, %{status: status, body: body}}, _normalizer)
       when status in 200..299 do
     Transport.invalid_success_response("Google Drive file response was invalid", body)
   end
 
-  def handle_file_response(response), do: Transport.handle_error_response(response)
+  def handle_file_response(response, _normalizer), do: Transport.handle_error_response(response)
 
   def handle_about_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
