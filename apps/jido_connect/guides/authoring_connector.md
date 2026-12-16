@@ -61,10 +61,11 @@ of discovery. Metadata keys serialize as `"contract"` and `"operation"`.
 
 The v1 inputs and outputs are:
 
-- **List** (`ListRequest`): optional `parent_id` (direct children; omitted
-  uses the provider's default browse scope), `kind` (`"file"` or `"folder"`;
-  omitted includes both), `page_size` (1–100, default 25), `page_token`,
-  `include_shared` (default `false`), and `include_permissions` (default
+- **List** (`ListRequest`): optional `parent_id` (scopes the default listing to
+  direct children; omitted uses the provider's default browse scope), `kind`
+  (`"file"` or `"folder"`; omitted includes both), `page_size` (1–100, default
+  25), `page_token`, `include_shared` (default `false`; can broaden the listing
+  with items shared with the connection), and `include_permissions` (default
   `false`). Returns a `Page` as `%{items: [item], next_page_token: cursor}`.
   Use the cursor byte-for-byte with the same filters and connection.
   Only `nil` means there is no next page. A page may be empty and still have
@@ -77,10 +78,16 @@ The v1 inputs and outputs are:
   request ACLs.
 
 An `Item` is a metadata object with `id`, `name`, `kind`, `parent_ids`,
-`mime_type`, `web_url`, `size_bytes`, `created_at`, `modified_at`, `shared`,
-`trashed`, and `permissions`. IDs are non-empty, opaque, connection-scoped
-strings. `parent_ids` is `[]` when the provider reports no parents. Nullable
-metadata fields may be unavailable; timestamps, when supplied, are RFC 3339.
+`mime_type`, `web_url`, `icon_url`, `description`, `owners`, `size_bytes`,
+`created_at`, `modified_at`, `shared`, `trashed`, and `permissions`. Item and
+parent IDs are non-empty, opaque, connection-scoped strings. `parent_ids` is
+`[]` when the provider reports no parents. Nullable metadata fields may be
+unavailable; timestamps, when supplied, are RFC 3339.
+
+`owners` is a list of provider-reported owner summaries with optional `id`,
+`display_name`, `email`, and `avatar_url`. The owner ID, when present, is
+opaque and provider-scoped. An empty list means no owners were reported.
+These summaries are display metadata and do not establish effective access.
 
 An ACL projection is a list of `Permission` objects with `id`,
 `principal_type` (`user`, `group`, `domain`, `anyone`, `unknown`), `role`

@@ -1,9 +1,10 @@
 defmodule Jido.Connect.FileStorage.ListRequest do
   @moduledoc """
-  Request for one page of accessible items. Pass a `parent_id` to list only
-  its direct children. Without one the provider selects its default browse
-  scope. `include_shared` opts in to shared storage beyond that default where
-  supported. Omit `kind` to return both file and folder items.
+  Request for one page of accessible items. A `parent_id` scopes the default
+  listing to its direct children. Without one the provider selects its
+  default browse scope. `include_shared` opts in to items shared with the
+  connection beyond the current browse scope where supported. Omit `kind`
+  to return both file and folder items.
   """
 
   alias Jido.Connect.FileStorage.Item

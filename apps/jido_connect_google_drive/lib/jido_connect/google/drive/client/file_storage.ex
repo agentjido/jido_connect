@@ -9,15 +9,18 @@ defmodule Jido.Connect.Google.Drive.Client.FileStorage do
   @folder_type "application/vnd.google-apps.folder"
 
   def list_items(input, token) do
+    parent_id = Map.get(input, :parent_id)
+    all_drives? = not is_nil(parent_id) or input.include_shared
+
     params =
       input
       |> Map.take([:page_size, :page_token])
       |> Map.merge(%{
-        query: list_query(input),
+        query: list_query(parent_id, input),
         spaces: "drive",
         corpora: "user",
-        supports_all_drives: input.include_shared,
-        include_items_from_all_drives: input.include_shared,
+        supports_all_drives: all_drives?,
+        include_items_from_all_drives: all_drives?,
         fields: preset(Fields.file_list_presets(), input.include_permissions)
       })
 
@@ -52,14 +55,14 @@ defmodule Jido.Connect.Google.Drive.Client.FileStorage do
         permissions_available? =
           include_permissions? and is_list(Data.get(payload, "permissions"))
 
-        {:ok, Projection.item(file, permissions_available?)}
+        {:ok, Projection.read_item(file, permissions_available?)}
       end
     end
   end
 
-  defp list_query(input) do
+  defp list_query(parent_id, input) do
     [
-      parent_query(Map.get(input, :parent_id), input.include_shared),
+      parent_query(parent_id, input.include_shared),
       "trashed = false",
       kind_query(Map.get(input, :kind))
     ]
@@ -67,10 +70,13 @@ defmodule Jido.Connect.Google.Drive.Client.FileStorage do
     |> Enum.join(" and ")
   end
 
-  defp parent_query(nil, false), do: parent_query("root", false)
+  defp parent_query(nil, false), do: parent_term("root")
   defp parent_query(nil, true), do: nil
+  defp parent_query(parent_id, false), do: parent_term(parent_id)
 
-  defp parent_query(parent_id, _include_shared?) do
+  defp parent_query(parent_id, true), do: "(#{parent_term(parent_id)} or sharedWithMe = true)"
+
+  defp parent_term(parent_id) do
     escaped =
       parent_id
       |> String.replace("\\", "\\\\")

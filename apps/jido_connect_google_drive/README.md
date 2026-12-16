@@ -204,19 +204,25 @@ Drive offers the optional `file_storage.v1` actions beside its native file
 actions. The [core authoring guide](../jido_connect/guides/authoring_connector.md#optional-file-storage-contract)
 describes the discovery keys and shared request and response shapes.
 
-- With no `parent_id`, `list_items` lists children of My Drive's root by
-  default. With `include_shared: true` and no parent, it lists accessible
-  items in the user's Drive corpus, including shared-with-me and shared drive
-  items, across folder levels. Supplying a parent always restricts the result
-  to its direct children; set `include_shared: true` for shared drive folders.
-  All list requests exclude trash. A folder is classified by Drive's folder
-  MIME type; shortcuts and other non-folder items have `kind: "file"`.
+- With no `parent_id`, `list_items` defaults to My Drive root children with
+  shared drive support disabled. With `include_shared: true` and no parent,
+  it enables shared drive support and lists accessible items in the user's
+  Drive corpus, including shared-with-me and shared drive items, across
+  folder levels. With a `parent_id`, the default lists only its direct
+  children; `include_shared: true` also includes items shared with the caller,
+  even outside that folder. Both nested modes enable Drive's shared drive flags.
+  Trash and item kind filters apply to the entire result. A folder is
+  classified by Drive's folder MIME type; shortcuts and other non-folder
+  items have `kind: "file"`.
 - `get_item` and `move_item` accept item IDs from either My Drive or shared
   drives. `get_item` reports the provider's trash status. `shared` is `nil`
   on shared drive items because Drive does not report that flag there.
 - List and get use the advertised `default` or `with_permissions` field
-  preset. If Drive omits embedded permissions, as it can for restricted items
-  or items in shared drives, the result has `permissions: nil` even when
+  preset. Both expose any description, icon URL, and owner summaries
+  already returned by that preset. Owner summaries contain only opaque ID,
+  display name, email and avatar URL when available; move does not return
+  owner summaries. If Drive omits embedded permissions, as it can for
+  restricted items or items in shared drives, the result has `permissions: nil` even when
   requested. Drive user, group, domain and link ACLs are reported only as
   returned by Drive; the adapter does not infer extra grants or fetch each
   item's ACL separately. Drive content managers map to `editor`; organizers
