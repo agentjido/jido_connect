@@ -4,7 +4,8 @@ defmodule Jido.Connect.FileStorage.ListRequest do
   listing to its direct children. Without one the provider selects its
   default browse scope. `include_shared` opts in to items shared with the
   connection beyond the current browse scope where supported. Omit `kind`
-  to return both file and folder items.
+  to return both file and folder items. `trashed` defaults to `false` (only
+  non-trashed items); set it to `true` to list only trashed items.
   """
 
   alias Jido.Connect.FileStorage.Item
@@ -22,6 +23,7 @@ defmodule Jido.Connect.FileStorage.ListRequest do
                 |> Zoi.max(@max_page_size)
                 |> Zoi.default(@default_page_size),
               page_token: Zoi.string() |> Zoi.optional(),
+              trashed: Zoi.boolean() |> Zoi.default(false),
               include_shared: Zoi.boolean() |> Zoi.default(false),
               include_permissions: Zoi.boolean() |> Zoi.default(false)
             },

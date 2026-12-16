@@ -211,7 +211,9 @@ describes the discovery keys and shared request and response shapes.
   folder levels. With a `parent_id`, the default lists only its direct
   children; `include_shared: true` also includes items shared with the caller,
   even outside that folder. Both nested modes enable Drive's shared drive flags.
-  Trash and item kind filters apply to the entire result. A folder is
+  `trashed: false` (the default) lists only non-trashed items; `trashed: true`
+  lists only trashed items. The trash and kind filters apply to the entire
+  result, including items shared with the caller. A folder is
   classified by Drive's folder MIME type; shortcuts and other non-folder
   items have `kind: "file"`.
 - `get_item` and `move_item` accept item IDs from either My Drive or shared

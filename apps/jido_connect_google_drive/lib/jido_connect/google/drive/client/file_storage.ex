@@ -63,7 +63,7 @@ defmodule Jido.Connect.Google.Drive.Client.FileStorage do
   defp list_query(parent_id, input) do
     [
       parent_query(parent_id, input.include_shared),
-      "trashed = false",
+      "trashed = #{input.trashed}",
       kind_query(Map.get(input, :kind))
     ]
     |> Enum.reject(&is_nil/1)

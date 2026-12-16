@@ -27,16 +27,24 @@ defmodule Jido.Connect.FileStorageTest do
   end
 
   test "request constructors validate identifiers, defaults, kinds and page bounds" do
-    assert {:ok, %ListRequest{page_size: 25, include_shared: false, include_permissions: false}} =
+    assert {:ok,
+            %ListRequest{
+              page_size: 25,
+              include_shared: false,
+              include_permissions: false,
+              trashed: false
+            }} =
              ListRequest.new(%{})
 
     token = " \t+/%=雪 "
 
-    assert {:ok, %ListRequest{kind: "folder", page_token: ^token, parent_id: "parent"}} =
+    assert {:ok,
+            %ListRequest{kind: "folder", page_token: ^token, parent_id: "parent", trashed: true}} =
              ListRequest.new(%{
                "kind" => "folder",
                "page_token" => token,
-               "parent_id" => "parent"
+               "parent_id" => "parent",
+               "trashed" => true
              })
 
     for input <- [%{parent_id: ""}, %{kind: "shortcut"}, %{page_size: 0}, %{page_size: 101}] do
