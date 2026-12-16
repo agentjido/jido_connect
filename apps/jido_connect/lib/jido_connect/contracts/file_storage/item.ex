@@ -6,11 +6,24 @@ defmodule Jido.Connect.FileStorage.Item do
 
   `permissions` is `nil` when ACLs were not requested or the provider did not
   return them, and `[]` for an explicitly returned empty ACL projection.
+  `owners` contains provider-reported owner summaries, or `[]` when no
+  owners are reported. An owner's optional `id` is opaque and provider-scoped.
   """
 
   alias Jido.Connect.FileStorage.Permission
 
   @kinds ["file", "folder"]
+  @owner_schema Zoi.object(
+                  %{
+                    id: Zoi.string() |> Zoi.nullish(),
+                    display_name: Zoi.string() |> Zoi.nullish(),
+                    email: Zoi.string() |> Zoi.nullish(),
+                    avatar_url: Zoi.string() |> Zoi.nullish()
+                  },
+                  coerce: true,
+                  unrecognized_keys: :error
+                )
+
   @fields %{
     id: Zoi.string() |> Zoi.min(1),
     name: Zoi.string(),
@@ -18,6 +31,9 @@ defmodule Jido.Connect.FileStorage.Item do
     mime_type: Zoi.string() |> Zoi.nullish(),
     parent_ids: Zoi.list(Zoi.string()) |> Zoi.default([]),
     web_url: Zoi.string() |> Zoi.nullish(),
+    icon_url: Zoi.string() |> Zoi.nullish(),
+    description: Zoi.string() |> Zoi.nullish(),
+    owners: Zoi.list(@owner_schema) |> Zoi.default([]),
     size_bytes: Zoi.integer() |> Zoi.min(0) |> Zoi.nullish(),
     created_at: Zoi.string() |> Zoi.nullish(),
     modified_at: Zoi.string() |> Zoi.nullish(),

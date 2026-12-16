@@ -69,6 +69,9 @@ defmodule Jido.Connect.FileStorageTest do
         name: "Notes",
         kind: "file",
         parent_ids: ["folder"],
+        description: "Meeting notes",
+        icon_url: "https://example.test/icon",
+        owners: [%{id: "user-1", display_name: "Owner Example"}],
         permissions: [Map.from_struct(permission)]
       })
 
@@ -77,7 +80,15 @@ defmodule Jido.Connect.FileStorageTest do
     wire = page |> Map.from_struct() |> Jason.encode!() |> Jason.decode!()
 
     assert {:ok, ^page} = Page.new(wire)
-    assert [%{"permissions" => [%{"role" => "editor"}]}] = wire["items"]
+
+    assert [
+             %{
+               "description" => "Meeting notes",
+               "icon_url" => "https://example.test/icon",
+               "owners" => [%{"id" => "user-1", "display_name" => "Owner Example"}],
+               "permissions" => [%{"role" => "editor"}]
+             }
+           ] = wire["items"]
 
     for token <- [nil, "", cursor] do
       assert %Page{items: [], next_page_token: ^token} =

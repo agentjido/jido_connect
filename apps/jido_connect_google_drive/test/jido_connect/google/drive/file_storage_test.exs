@@ -110,6 +110,70 @@ defmodule Jido.Connect.Google.Drive.FileStorageTest do
              })
   end
 
+  test "nested browsing keeps shared drives enabled independently of shared-with-me visibility" do
+    for {include_shared, query} <- [
+          {false, "'project' in parents and trashed = false"},
+          {true, "('project' in parents or sharedWithMe = true) and trashed = false"}
+        ] do
+      Req.Test.expect(__MODULE__, fn conn ->
+        assert conn.query_params["q"] == query <> " and mimeType = '#{@folder_type}'"
+        assert conn.query_params["supportsAllDrives"] == "true"
+        assert conn.query_params["includeItemsFromAllDrives"] == "true"
+        Req.Test.json(conn, %{"files" => [file("folder", @folder_type)]})
+      end)
+
+      assert {:ok, %{items: [%{id: "folder", kind: "folder"}]}} =
+               call("list_items", %{
+                 parent_id: "project",
+                 include_shared: include_shared,
+                 kind: "folder"
+               })
+    end
+  end
+
+  test "list projects optional descriptions, icons and neutral owner summaries" do
+    Req.Test.expect(__MODULE__, fn conn ->
+      assert conn.query_params["fields"] == Fields.file_list_presets().default
+
+      item =
+        Map.merge(file("summary"), %{
+          "description" => "Meeting notes",
+          "iconLink" => "https://drive.test/icon",
+          "owners" => [
+            %{
+              "permissionId" => "owner-id",
+              "displayName" => "Owner Example",
+              "emailAddress" => "owner@example.test",
+              "photoLink" => "https://drive.test/avatar",
+              "kind" => "drive#user",
+              "me" => true
+            }
+          ]
+        })
+
+      Req.Test.json(conn, %{"files" => [item, file("plain")]})
+    end)
+
+    assert {:ok,
+            %{
+              items: [
+                %{
+                  description: "Meeting notes",
+                  icon_url: "https://drive.test/icon",
+                  owners: [owner]
+                },
+                %{description: nil, icon_url: nil, owners: []}
+              ]
+            }} = call("list_items", %{})
+
+    assert owner == %{
+             id: "owner-id",
+             display_name: "Owner Example",
+             email: "owner@example.test",
+             avatar_url: "https://drive.test/avatar"
+           }
+  end
+
   test "quotes stay inside the parent literal, including adjacent backslashes" do
     # Exhaustively check short combinations around both Drive escape characters.
     alphabet = ["a", "'", "\\", " "]
@@ -120,14 +184,22 @@ defmodule Jido.Connect.Google.Drive.FileStorageTest do
       Req.Test.expect(__MODULE__, fn conn ->
         query = conn.query_params["q"]
         assert conn.query_params["pageToken"] == ""
-        [_, literal] = Regex.run(~r/^'((?:\\.|[^'\\])*)' in parents /, query)
+
+        [_, literal] =
+          Regex.run(~r/^\('((?:\\.|[^'\\])*)' in parents or sharedWithMe = true\)/, query)
+
         assert Regex.replace(~r/\\(['\\])/, literal, "\\1") == parent
         assert String.ends_with?(query, " and trashed = false and mimeType != '#{@folder_type}'")
         Req.Test.json(conn, %{"files" => [], "nextPageToken" => ""})
       end)
 
       assert {:ok, %{items: [], next_page_token: ""}} =
-               call("list_items", %{parent_id: parent, kind: "file", page_token: ""})
+               call("list_items", %{
+                 parent_id: parent,
+                 kind: "file",
+                 page_token: "",
+                 include_shared: true
+               })
     end
   end
 
@@ -217,10 +289,16 @@ defmodule Jido.Connect.Google.Drive.FileStorageTest do
   end
 
   test "same effective parent is a read-only no-op" do
-    expect_get("file", Map.put(file("file"), "parents", ["folder"]))
+    source =
+      Map.merge(file("file"), %{
+        "parents" => ["folder"],
+        "owners" => [%{"emailAddress" => "owner@example.test"}]
+      })
+
+    expect_get("file", source)
     expect_get("folder", file("folder", @folder_type))
 
-    assert {:ok, %{item: %{parent_ids: ["folder"]}}} = move("folder")
+    assert {:ok, %{item: %{parent_ids: ["folder"], owners: []}}} = move("folder")
   end
 
   test "move rejects non-folder and trashed destinations before patching" do
