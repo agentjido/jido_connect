@@ -13,11 +13,15 @@ schemas, normalized structs, and tests in this package.
 - `google.drive.file.get`
 - `google.drive.file.create`
 - `google.drive.folder.create`
+- `google.drive.file.upload`
 - `google.drive.file.copy`
 - `google.drive.file.update`
 - `google.drive.file.export`
 - `google.drive.file.download`
 - `google.drive.file.delete`
+- `google.drive.storage.items.list`
+- `google.drive.storage.item.get`
+- `google.drive.storage.item.move`
 - `google.drive.permissions.list`
 - `google.drive.permission.create`
 - `google.drive.permission.get`
@@ -194,3 +198,43 @@ length above the limit is rejected early. Pass `declared_size:` when Drive
 metadata provides a size to reject it before opening a request. Retrying stops
 once a chunk has been delivered. The original buffered APIs are unchanged. See
 `Jido.Connect.Google.Drive.Client.Stream` for the full contract.
+## Provider-neutral file storage
+
+Drive offers the optional `file_storage.v1` actions beside its native file
+actions. The [core authoring guide](../jido_connect/guides/authoring_connector.md#optional-file-storage-contract)
+describes the discovery keys and shared request and response shapes.
+
+- With no `parent_id`, `list_items` defaults to My Drive root children with
+  shared drive support disabled. With `include_shared: true` and no parent,
+  it enables shared drive support and lists accessible items in the user's
+  Drive corpus, including shared-with-me and shared drive items, across
+  folder levels. With a `parent_id`, the default lists only its direct
+  children; `include_shared: true` also includes items shared with the caller,
+  even outside that folder. Both nested modes enable Drive's shared drive flags.
+  `trashed: false` (the default) lists only non-trashed items; `trashed: true`
+  lists only trashed items. The trash and kind filters apply to the entire
+  result, including items shared with the caller. A folder is
+  classified by Drive's folder MIME type; shortcuts and other non-folder
+  items have `kind: "file"`.
+- `get_item` and `move_item` accept item IDs from either My Drive or shared
+  drives. `get_item` reports the provider's trash status. `shared` is `nil`
+  on shared drive items because Drive does not report that flag there.
+- List and get use the advertised `default` or `with_permissions` field
+  preset. Both expose any description, icon URL, and owner summaries
+  already returned by that preset. Owner summaries contain only opaque ID,
+  display name, email and avatar URL when available; move does not return
+  owner summaries. If Drive omits embedded permissions, as it can for
+  restricted items or items in shared drives, the result has `permissions: nil` even when
+  requested. Drive user, group, domain and link ACLs are reported only as
+  returned by Drive; the adapter does not infer extra grants or fetch each
+  item's ACL separately. Drive content managers map to `editor`; organizers
+  map to `manager`.
+- `move_item` reads the item and destination before replacing parents in a
+  single Drive update. A non-folder, trashed destination, or the item itself
+  returns a validation error with reason `:invalid_destination_parent`. A
+  lookup or update failure returns the normalized Google provider error
+  (including its HTTP status, when received). Drive still decides whether
+  a move is allowed, including moves involving shared drives. The action
+  uses the native file update's `drive.file` (or `drive`) scope and
+  `required_for_ai` confirmation metadata. Metadata-only grants cannot move
+  items.
