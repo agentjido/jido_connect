@@ -42,7 +42,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   def default_change_fields, do: Enum.join(@default_change_fields, ",")
 
   @doc "Builds query params for `files.list`."
-  def list_files_params(params, opts \\ []) do
+  def list_files_params(params) do
     %{
       q: Data.get(params, :query),
       pageSize: Data.get(params, :page_size, 25),
@@ -57,17 +57,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
       supportsAllDrives: Data.get(params, :supports_all_drives)
     }
     |> Data.compact()
-    |> preserve_file_page_token(params, opts)
   end
-
-  defp preserve_file_page_token(query, params, preserve_page_token?: true) do
-    case Map.fetch(params, :page_token) do
-      {:ok, token} when is_binary(token) -> Map.put(query, :pageToken, token)
-      _ -> query
-    end
-  end
-
-  defp preserve_file_page_token(query, _params, _opts), do: query
 
   @doc "Builds query params for `files.get`."
   def get_file_params(params) do

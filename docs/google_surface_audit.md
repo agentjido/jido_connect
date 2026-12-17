@@ -224,9 +224,6 @@ Auth profiles: `user`, `service_account`,
 | --- | --- | --- | --- | --- | --- |
 | `google.drive.files.list` | read | `workspace_metadata` | `drive.metadata.readonly` | none | `files`, `next_page_token` |
 | `google.drive.file.get` | read | `workspace_metadata` | `drive.metadata.readonly` | `file_id` | `file` |
-| `google.drive.storage.items.list` | read | `personal_data` | `drive.metadata.readonly` | none | `items`, `next_page_token` |
-| `google.drive.storage.item.get` | read | `personal_data` | `drive.metadata.readonly` | `item_id` | `item` |
-| `google.drive.storage.item.move` | write | `workspace_metadata` | `drive.file` | `item_id`, `destination_parent_id` | `item` |
 | `google.drive.file.create` | write | `workspace_metadata` | `drive.file` | `name` | `file` |
 | `google.drive.folder.create` | write | `workspace_metadata` | `drive.file` | `name` | `folder` |
 | `google.drive.file.copy` | write | `workspace_metadata` | `drive.file` | `file_id` | `file` |

@@ -16,15 +16,6 @@ defmodule Jido.Connect.Google.Drive.PrivacyAuditTest do
         action("google.drive.file.get", :workspace_metadata, :read, :none,
           text_includes: ["metadata"]
         ),
-        action("google.drive.storage.items.list", :personal_data, :read, :none,
-          text_includes: ["permissions"]
-        ),
-        action("google.drive.storage.item.get", :personal_data, :read, :none,
-          text_includes: ["permissions"]
-        ),
-        action("google.drive.storage.item.move", :workspace_metadata, :write, :required_for_ai,
-          text_includes: ["parents", "folder"]
-        ),
         action("google.drive.file.create", :workspace_metadata, :write, :required_for_ai,
           text_includes: ["metadata"]
         ),
