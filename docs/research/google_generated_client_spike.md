@@ -125,4 +125,4 @@ Which backend should this product package use first?
 - Product connector tasks use the selected backend without reopening the
   decision for every action.
 
-See `docs/adr/google-product-client-backend.md` for the first decision.
+See the [accepted client backend decision](../adr/google-product-client-backend.md).

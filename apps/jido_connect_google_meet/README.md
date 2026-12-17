@@ -53,8 +53,8 @@ recording media, Google Docs transcript content, or transcript entry text.
 ## Workspace Events Spike
 
 Meet trigger subscriptions should be backed by Google Workspace Events and
-host-owned durable state. The design spike for that work lives in
-`../../docs/google_meet_workspace_events_spike.md`.
+host-owned durable state. See the
+[Meet event study](https://github.com/agentjido/jido_connect/blob/main/docs/research/google_meet_workspace_events_spike.md).
 
 ## Catalog Packs
 

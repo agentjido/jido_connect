@@ -79,7 +79,7 @@ The additive v3 slice can proceed once authorized. Removal of the outer map, a t
 
 - [Agent composition](https://github.com/agentjido/jido_connect/blob/22772cbf9d87c78aedaf143b5f73d6908074755f/docs/architecture.md#agent-composition)
 - [Prior Agent binding plan](2026-11-23-1104-connect-agent-bindings-plan.md)
-- [Host-owned storage and lease rules](../host_owned_storage.md)
+- [Host-owned storage and lease rules](../reference/host_owned_storage.md)
 
 ## Planning Contract
 
@@ -148,7 +148,7 @@ Jido.AgentServer.call(server, signal, context: %{connect: %{source: source}})
 
 - **Outcome** The signed webhook and shared-credential examples show the direct Context call. The generated module guide and host-storage guide explain precedence and compatibility.
 - **Requirements and dependencies** R4 and integration proof of R1–R3. Depends on U2.
-- **Affected surfaces** Lessons `00_04_credential_leases` and `00_05_github_webhook`, `docs/generated_jido_modules.md`, and `docs/host_owned_storage.md`.
+- **Affected surfaces** Lessons `00_04_credential_leases` and `00_05_github_webhook`, `docs/guides/generated_jido_modules.md`, and `docs/reference/host_owned_storage.md`.
 - **Implementation direction** Use the binding resolver in the rotation example and a Context resolver in the webhook example. Keep the existing Fixture clients and the same Agent routes. Leave the other examples available to exercise older callers and runtime options.
 - **Proof and completion** A signed request performs one read. Bad signatures, duplicate deliveries, and a denied repository cause zero lease requests. Rotation and revocation take effect on subsequent calls. Agent state contains the Flow result. The full verification gate passes.
 

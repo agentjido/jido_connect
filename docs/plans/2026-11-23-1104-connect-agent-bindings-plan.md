@@ -75,7 +75,7 @@ The local fixture is sufficient for this slice. Each production host can select 
 
 - [Hex idna advisory](https://hex.pm/packages/idna/advisories)
 - [JSV 0.28 dependencies](https://hex.pm/packages/jsv/0.28.0/dependencies)
-- [Architecture](../architecture.md) and [Generated modules](../generated_jido_modules.md)
+- [Architecture](../reference/architecture.md) and [Generated modules](../guides/generated_jido_modules.md)
 
 ## Planning Contract
 
@@ -157,7 +157,7 @@ The audit passes, the signed delivery reaches the standard Action via the declar
 - [Core Plugin](https://github.com/agentjido/jido_connect/blob/22772cbf9d87c78aedaf143b5f73d6908074755f/apps/jido_connect/lib/jido_connect/jido/plugin.ex)
 - [Generated Action runtime](../../apps/jido_connect/lib/jido_connect/jido/action_runtime.ex)
 - [GitHub webhook verification](../../apps/jido_connect_github/lib/jido_connect/github/webhook/verification.ex)
-- [Branch support and verification](../branch_support.md)
+- [Branch support and verification](../releases/branch_support.md)
 
 ## Adapter Results
 

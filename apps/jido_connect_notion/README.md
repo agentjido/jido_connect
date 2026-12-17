@@ -140,8 +140,8 @@ changes to pages, databases, and blocks, use polling:
 4. **Poll interval**: Balance freshness against API rate limits. Notion
    recommends staying within 3 requests per second for integration tokens.
 
-See `docs/notion_scope_matrix.md` for the full scope/capability matrix and
-least-privilege guidance.
+Use the [Notion scope matrix](https://github.com/agentjido/jido_connect/blob/main/docs/providers/notion_scope_matrix.md)
+to select the minimum scopes for each action.
 
 ## API Boundaries
 

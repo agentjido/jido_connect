@@ -3,7 +3,7 @@
 > **Choose a compatibility branch before you start.**
 > `release/2.0` supports Jido v2. `release/3.0` is maintainer development for
 > Jido v3 and uses prerelease dependencies. Do not use the v3 line in a new
-> external application. See [Branch support](docs/branch_support.md).
+> external application. See [Branch support](docs/releases/branch_support.md).
 
 Jido Connect is an integration framework for Elixir and Jido. It turns service
 APIs into typed Jido actions, sensors, plugins, and catalog tools.
@@ -16,6 +16,10 @@ can install only the connectors that it needs.
 > The packages are not yet published on Hex. Use local path dependencies for
 > development and evaluation. Release and Hex publishing automation are not yet
 > part of this repository.
+
+Find setup instructions, provider guides, design records and V3 examples
+in the [documentation index](https://github.com/agentjido/jido_connect/tree/main/docs)
+or open `docs/README.md` in this checkout.
 
 ## What Jido Connect Provides
 
@@ -57,9 +61,9 @@ Every connector uses the same main flow:
 5. The provider handler calls the service API.
 6. The connector returns normalized data or a `Jido.Connect.Error`.
 
-For more detail, see [Architecture](docs/architecture.md),
-[Connector Authoring](docs/authoring_integrations.md), and
-[Generated Modules](docs/generated_jido_modules.md).
+For more detail, see [Architecture](docs/reference/architecture.md),
+[Connector Authoring](docs/guides/authoring_integrations.md), and
+[Generated Modules](docs/guides/generated_jido_modules.md).
 
 ## Packages
 
@@ -232,7 +236,7 @@ event, or public payload. Use `Jido.Connect.CredentialLease` for short-lived
 credential material. Use `Jido.Connect.Sanitizer` before data leaves a private
 runtime boundary.
 
-See [Host-owned Storage](docs/host_owned_storage.md) for the full boundary.
+See [Host-owned Storage](docs/reference/host_owned_storage.md) for the full boundary.
 
 ## Generated Jido Modules
 
@@ -249,10 +253,10 @@ logic remains in capability-focused clients and handlers.
 
 Start with the authoring guide:
 
-- [Authoring Integrations](docs/authoring_integrations.md)
+- [Authoring Integrations](docs/guides/authoring_integrations.md)
 - [Connector Authoring Guide](apps/jido_connect/guides/authoring_connector.md)
-- [Generated Jido Modules](docs/generated_jido_modules.md)
-- [Google Connector Conventions](docs/google_connector_conventions.md)
+- [Generated Jido Modules](docs/guides/generated_jido_modules.md)
+- [Google Connector Conventions](docs/providers/google/google_connector_conventions.md)
 
 A connector normally defines:
 
@@ -316,7 +320,7 @@ It opens grouped update pull requests against `main`. Security alerts and
 security update pull requests are enabled for the repository.
 
 Before a release candidate, review dependency advisories and run all quality
-gates. See [Release Checklist](docs/release_checklist.md).
+gates. See [Release Checklist](docs/releases/release_checklist.md).
 
 ## Repository Layout
 
@@ -324,7 +328,7 @@ gates. See [Release Checklist](docs/release_checklist.md).
 apps/                   Core, foundation, bridge, and connector packages
 config/                 Umbrella configuration
 dev/demo/               Local Phoenix host
-docs/                   Architecture and operation guides
+docs/                   Documentation index, guides, examples and plans
 pi-connector-factory/   Beadwork-driven connector build helper
 ```
 

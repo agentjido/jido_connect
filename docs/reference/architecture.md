@@ -53,6 +53,18 @@ Generated modules carry projection metadata and delegate to core runtimes. They
 do not contain provider business logic, read raw credentials, or become a second
 authoring surface.
 
+See [Generated Jido modules](../guides/generated_jido_modules.md) for the
+V2 interface and [host storage](host_owned_storage.md) for the data that the
+host must keep.
+
+### Proposed shared services on V3
+
+On V3, install `Jido.Connect.Plugin` once per agent. Bind the generated
+actions and declare each route. A provider's generated `.Plugin` supplies
+discovery metadata. The [V3 proposal](https://github.com/agentjido/jido_connect/blob/main/docs/README.md#shared-services-on-v3)
+shows how two providers could share a file read or a calendar read. It links
+to the agent examples, service contracts and implementation plan.
+
 ## Authorization Flow
 
 Action and sensor execution use one shared authorization path:
@@ -116,6 +128,9 @@ policy callback before provider handlers run, but it intentionally does not ship
 storage behaviours, Ecto schemas, migrations, or permission policy.
 
 ## Catalog
+
+See the [connector catalog](https://github.com/agentjido/jido_connect/blob/main/docs/reference/connector-catalog.md)
+for the V2 and V3 provider lists and the proposed service groups.
 
 `Jido.Connect.Catalog` turns provider modules into discoverable entries with
 auth profiles, tools, generated modules, tags, resource metadata, policy

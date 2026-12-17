@@ -1,5 +1,7 @@
 # Branch support
 
+[Documentation index](https://github.com/agentjido/jido_connect/blob/main/docs/README.md) · [V2 and V3 connector inventory](https://github.com/agentjido/jido_connect/blob/main/docs/reference/connector-catalog.md#all-registered-connectors)
+
 Jido Connect has two compatibility lines. These branch names identify the
 Jido major version. They do not declare a Connect 2.0 or 3.0 package release.
 Each package version remains in its `mix.exs` file.
@@ -33,8 +35,9 @@ sync with the selected upstream versions. Do not keep a v2 shim in this line.
 Keep Connect authorization, credential leases, policy, schema checks, and
 uncertain-write handling in Connect.
 
-Before an upstream update, record the selected versions in
-`docs/v3_status.md`. After the update, record its checks and any remaining gap.
+Before an upstream update, record the selected versions in the
+[V3 dependency record](https://github.com/agentjido/jido_connect/blob/release/3.0/docs/v3_status.md)
+on `release/3.0`. After the update, record its checks and any remaining gap.
 Creating a release branch does not publish a package or announce a release.
 
 ## Fixes across both lines
@@ -65,10 +68,13 @@ flowchart LR
     D --> E[Review release readiness]
 ```
 
-PR #75 supplies the initial catalog and MCP migration. Its last commit also
-adopts an early Action v3 API. The v3 line must replace its temporary dependency
-pins and update the generated adapters before it is ready. SharePoint PR #66
-needs verification against the selected line before it lands.
+The [V3 branch record](https://github.com/agentjido/jido_connect/blob/d69c98f0383655d4b6172efc9c231238d2f9e143/docs/branch_support.md#current-work-order)
+includes the catalog and MCP migration from PR #75, the Action V3 adapters
+and SharePoint from PR #66. Use the
+[V3 release plan](https://github.com/agentjido/jido_connect/blob/release/3.0/docs/v3_release_plan.md)
+for release checks. The
+[shared service plan](https://github.com/agentjido/jido_connect/blob/main/docs/plans/2026-12-17-service-contracts.md)
+is a separate proposal.
 
 The old migration plan and PR descriptions that require Action v2 apply to the
 historical implementation. This branch policy governs new v3 work. Jido MCP's
