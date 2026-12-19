@@ -37,6 +37,10 @@ for individual setup and API details.
 
 ## Shared services on V3
 
+**Start with the [connector verification plan](plans/2026-12-17-connector-verification.md).**
+Use Plumbline 0.7 to check Google and Microsoft Calendar reads. Verify
+approval and recovery before testing writes on private calendars.
+
 **Proposed for review.** The first two services are file storage and
 calendars. An agent uses one `Jido.Connect.Plugin` and declares its
 actions in named bindings. The host supplies an authorized account for
@@ -49,7 +53,7 @@ each binding.
 3. [Bind services to an agent](guides/agent-service-bindings.md) and
    [run the three local examples](examples/service-contracts/README.md)
    to compare native reads with the proposed agent interface.
-4. [Follow the implementation plan](plans/2026-12-17-service-contracts.md#v3-implementation-sequence)
+4. [Follow the shared read plan](plans/2026-12-17-service-contracts.md#v3-implementation-sequence)
    for the first three fixes, provider work, acceptance checks and rollback.
 
 ## Decisions and research

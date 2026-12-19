@@ -14,6 +14,11 @@ product_contract_source: direct-request
 
 **Proposed for review** · Target `release/3.0` · Implementation has not started.
 
+The [verification roadmap](2026-12-17-connector-verification.md) starts with
+native Google and Microsoft Calendar actions and reuses U1 and U3 below.
+Keep the order below for the two shared read APIs. The separate live
+write trial does not add writes to these contracts.
+
 ## Goal Capsule
 
 Give an agent one way to read a file and one way to read a calendar event.
