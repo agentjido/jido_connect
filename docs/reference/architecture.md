@@ -90,8 +90,18 @@ sequenceDiagram
     GitHub-->>Agent: Return Action result through Flow
 ```
 
-See the [signed webhook lesson](../examples/00_start_here/00_05_github_webhook/README.md)
-and [credential lease lesson](../examples/00_start_here/00_04_credential_leases/README.md).
+See the [signed webhook lesson](../../examples/00_start_here/00_05_github_webhook/README.md)
+and [credential lease lesson](../../examples/00_start_here/00_04_credential_leases/README.md).
+
+See [Generated Jido modules](../guides/generated_jido_modules.md) for the
+generated interface and [host storage](host_owned_storage.md) for the data that
+the host must keep.
+
+### Proposed shared services
+
+The [shared service proposal](../README.md#shared-services-on-v3) shows how two
+providers could share a file read or a calendar read. It links to the agent
+examples, service contracts and implementation plan.
 
 ## Authorization Flow
 
@@ -156,6 +166,9 @@ policy callback before provider handlers run, but it intentionally does not ship
 storage behaviours, Ecto schemas, migrations, or permission policy.
 
 ## Catalog
+
+See the [connector catalog](https://github.com/agentjido/jido_connect/blob/main/docs/reference/connector-catalog.md)
+for the V2 and V3 provider lists and the proposed service groups.
 
 `Jido.Connect.Catalog` turns provider modules into discoverable entries with
 auth profiles, tools, generated modules, tags, resource metadata, policy

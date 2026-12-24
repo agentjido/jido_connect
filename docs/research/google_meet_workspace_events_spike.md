@@ -126,8 +126,7 @@ Minimum future storage fields:
 - Renewal deadline and last renewal attempt.
 - Last Pub/Sub message id or CloudEvent id for deduplication.
 
-This aligns with the existing host-owned storage direction in
-`docs/host_owned_storage.md`.
+See [host-owned storage](../reference/host_owned_storage.md) for the host responsibilities.
 
 ## Event Normalization
 

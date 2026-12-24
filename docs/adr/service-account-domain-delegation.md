@@ -191,11 +191,11 @@ not attempt to automate them.
 
 ## References
 
-- `docs/host_owned_storage.md` — host-owned storage principle.
-- `docs/architecture.md` — package layers and core contracts.
-- `docs/google_connector_conventions.md` — product package conventions.
-- `docs/google_extension_patterns.md` — action and trigger extension guide.
-- `docs/google_watch_checkpoint_persistence.md` — watch/checkpoint design.
+- [Host-owned storage](../reference/host_owned_storage.md) — host-owned storage principle.
+- [Architecture](../reference/architecture.md) — package layers and core contracts.
+- [Google connector conventions](../providers/google/google_connector_conventions.md) — product package conventions.
+- [Google extension patterns](../providers/google/google_extension_patterns.md) — action and trigger extension guide.
+- [Watch and checkpoint persistence](../research/google_watch_checkpoint_persistence.md) — watch/checkpoint design.
 - `apps/jido_connect_google/lib/jido_connect/google/service_account.ex` —
   service-account JWT bearer runtime.
 - `apps/jido_connect_google/lib/jido_connect/google/connections.ex` —

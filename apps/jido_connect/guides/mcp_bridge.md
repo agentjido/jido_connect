@@ -2,7 +2,7 @@
 
 Core `jido_connect` requires ArborMCP `2.0.0-rc.10` for the MCP client protocol
 and transports.
-The `release/3.0` branch is for maintainer development with Action v3.
+The `main` branch is for maintainer development on Jido v3.
 
 | Generated action | Required capability scope | Extra input |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ approval records, and audit records.
 
 ## Install
 
-Check out `release/3.0`. In the host application's `mix.exs`, add the core app
+Check out `main`. In the host application's `mix.exs`, add the core app
 as a path dependency. Adjust the path to match your checkout.
 
 ```elixir

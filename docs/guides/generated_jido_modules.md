@@ -1,6 +1,6 @@
 # Generated Jido Modules
 
-This document describes `release/3.0`. Use `release/2.0` for the old Jido v2
+This document describes the Jido v3 line on `main`. Use `v2.x` for the old Jido v2
 Plugin and Sensor contracts.
 
 Each provider compiles to:

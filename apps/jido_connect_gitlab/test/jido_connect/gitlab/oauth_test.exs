@@ -13,13 +13,97 @@ defmodule Jido.Connect.GitLab.OAuthTest do
   setup {Req.Test, :verify_on_exit!}
 
   setup do
+    original_url = System.get_env("GITLAB_BASE_URL")
+    System.delete_env("GITLAB_BASE_URL")
+
     Application.put_env(:jido_connect_gitlab, :gitlab_oauth_req_options,
       plug: {Req.Test, __MODULE__}
     )
 
     on_exit(fn ->
+      if original_url,
+        do: System.put_env("GITLAB_BASE_URL", original_url),
+        else: System.delete_env("GITLAB_BASE_URL")
+
       Application.delete_env(:jido_connect_gitlab, :gitlab_oauth_req_options)
     end)
+  end
+
+  test "all OAuth steps use the configured instance, port and path prefix" do
+    System.put_env("GITLAB_BASE_URL", "https://gitlab.example.test:8443/token-host/")
+
+    opts = [
+      client_id: "client",
+      client_secret: "secret",
+      redirect_uri: "https://demo.test/callback",
+      state: "state"
+    ]
+
+    assert OAuth.authorize_url(opts) =~
+             "https://gitlab.example.test:8443/token-host/oauth/authorize?"
+
+    Req.Test.expect(__MODULE__, 3, fn conn ->
+      assert {conn.scheme, conn.host, conn.port} == {:https, "gitlab.example.test", 8443}
+      send(self(), {:path, conn.request_path})
+      Req.Test.json(conn, %{access_token: "mock"})
+    end)
+
+    assert {:ok, _} = OAuth.exchange_code("code", opts)
+    assert_received {:path, "/token-host/oauth/token"}
+    assert {:ok, _} = OAuth.refresh_token("rt", opts)
+    assert_received {:path, "/token-host/oauth/token"}
+    assert :ok = OAuth.revoke_token("at", opts)
+    assert_received {:path, "/token-host/oauth/revoke"}
+  end
+
+  test "explicit endpoints take precedence over base_url and the environment" do
+    System.put_env("GITLAB_BASE_URL", "https://other.test")
+
+    opts = [
+      base_url: "https://instance.test",
+      client_id: "client",
+      client_secret: "secret",
+      redirect_uri: "https://demo.test/callback",
+      state: "state"
+    ]
+
+    assert OAuth.authorize_url(opts) =~ "https://instance.test/oauth/authorize?"
+
+    assert OAuth.authorize_url([authorize_url: "https://override.test/start"] ++ opts) =~
+             "https://override.test/start?"
+
+    Req.Test.expect(__MODULE__, fn conn ->
+      assert {conn.host, conn.request_path} == {"override.test", "/auth/revoke"}
+      Plug.Conn.resp(conn, 200, "")
+    end)
+
+    assert :ok = OAuth.revoke_token("at", [token_url: "https://override.test/auth/token"] ++ opts)
+  end
+
+  test "a token request does not forward the body on a redirect" do
+    Req.Test.expect(__MODULE__, fn conn ->
+      conn
+      |> Plug.Conn.put_resp_header("location", "https://other.test/oauth/token")
+      |> Plug.Conn.resp(307, "")
+    end)
+
+    assert {:error, %Error.ProviderError{status: 307}} =
+             OAuth.refresh_token("rt", client_id: "client", client_secret: "secret")
+  end
+
+  test "invalid instance URLs fail before sending credentials" do
+    for url <- [
+          "gitlab.test",
+          "http://gitlab.test",
+          "https://user@gitlab.test",
+          "https://gitlab.test?q=1"
+        ] do
+      System.put_env("GITLAB_BASE_URL", url)
+
+      assert_raise Error.ConfigError, fn ->
+        OAuth.refresh_token("rt", client_id: "client", client_secret: "secret")
+      end
+    end
   end
 
   describe "authorize_url/1" do

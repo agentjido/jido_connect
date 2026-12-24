@@ -154,7 +154,7 @@ trigger.
 
 Google Meet has no sync token for conference records or transcripts, so the
 checkpoint is synthetic. This deviates from
-`../../docs/google_polling_checkpoints.md`, which expects the newest provider
+`../../docs/providers/google/google_polling_checkpoints.md`, which expects the newest provider
 checkpoint. The checkpoint is a JSON string that hosts store as they get it:
 
 ```json
@@ -272,8 +272,8 @@ have been pending at first.
 ## Workspace Events Spike
 
 Meet trigger subscriptions should be backed by Google Workspace Events and
-host-owned durable state. The design spike for that work lives in
-`../../docs/google_meet_workspace_events_spike.md`.
+host-owned durable state. See the
+[Meet event study](https://github.com/agentjido/jido_connect/blob/main/docs/research/google_meet_workspace_events_spike.md).
 
 ## Catalog Packs
 

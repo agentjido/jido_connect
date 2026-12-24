@@ -1,7 +1,7 @@
 # Jido Connect Ecosystem Migration
 
 > Historical migration record. The current branch policy is in
-> [branch support](branch_support.md). Current dependencies, checks, and gaps
+> [branch support](releases/branch_support.md). Current dependencies, checks, and gaps
 > are in [v3 status](v3_status.md). The August dependency pins and verification
 > results below are historical evidence, not the current release baseline.
 

@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - v2.x
       - release/2.0
       - release/3.0
 
@@ -29,7 +30,9 @@ jobs:
           path: |
             deps
             _build
-          key: ${{ runner.os }}-mix-${{ hashFiles('mix.lock') }}
+            dev/demo/deps
+            dev/demo/_build
+          key: ${{ runner.os }}-mix-${{ hashFiles('mix.lock', 'dev/demo/mix.lock') }}
           restore-keys: |
             ${{ runner.os }}-mix-
 

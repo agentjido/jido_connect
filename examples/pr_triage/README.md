@@ -1,6 +1,6 @@
 # GitHub and Slack PR triage agent
 
-Run this example from the `release/3.0` umbrella root.
+Run this example from the umbrella root on `main`.
 
 ```sh
 mix deps.get

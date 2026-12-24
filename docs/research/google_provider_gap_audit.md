@@ -2,8 +2,8 @@
 
 This document compares the current Google connector packages against the
 official Google REST API surfaces as of May 14, 2026. It builds on
-`docs/google_surface_audit.md` and records the post-expansion state after the
-high-value gaps were converted into roadmap tickets and implemented.
+the [Google surface audit](google_surface_audit.md) and records the post-expansion state after the
+high-value gaps were converted into Beadwork tickets and implemented.
 
 The goal is connector-specific expansion, not a provider-neutral query DSL in
 `jido_connect`. Filtering, field masks, search syntax, data filters, and

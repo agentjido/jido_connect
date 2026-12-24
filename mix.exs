@@ -60,24 +60,31 @@ defmodule JidoConnect.MixProject do
         "apps/jido_connect/usage-rules.md",
         "apps/jido_connect/guides/authoring_connector.md",
         "apps/jido_connect/guides/mcp_bridge.md",
-        "docs/architecture.md",
-        "docs/authoring_integrations.md",
         "docs/catalog_packs.md",
-        "docs/generated_jido_modules.md",
-        "docs/google_connector_conventions.md",
-        "docs/google_extension_patterns.md",
-        "docs/google_polling_checkpoints.md",
-        "docs/google_scope_audit.md",
-        "docs/host_owned_storage.md",
         "docs/jido_connect_ecosystem_migration.md",
-        "docs/github_auth.md",
-        "docs/github_webhooks.md",
-        "docs/github_end_to_end.md",
-        "docs/slack_auth.md",
-        "docs/release_checklist.md"
+        "docs/guides/authoring_integrations.md",
+        "docs/guides/generated_jido_modules.md",
+        "docs/reference/architecture.md",
+        "docs/reference/host_owned_storage.md",
+        "docs/providers/atlassian_trello_x_action_contracts.md",
+        "docs/providers/github/github_auth.md",
+        "docs/providers/github/github_webhooks.md",
+        "docs/providers/github/github_end_to_end.md",
+        "docs/providers/google/google_connector_conventions.md",
+        "docs/providers/google/google_extension_patterns.md",
+        "docs/providers/google/google_polling_checkpoints.md",
+        "docs/providers/google/google_scope_audit.md",
+        "docs/providers/notion_scope_matrix.md",
+        "docs/providers/slack_auth.md",
+        "docs/providers/zendesk_scope_matrix.md",
+        "docs/releases/branch_support.md",
+        "docs/releases/release_checklist.md"
       ],
       groups_for_extras: [
-        Guides: ~r/docs\/.*/
+        Guides: ~r"/guides/",
+        Reference: ~r"docs/reference/",
+        Providers: ~r"docs/providers/",
+        Releases: ~r"docs/releases/"
       ]
     ]
   end

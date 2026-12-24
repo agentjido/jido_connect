@@ -5,10 +5,7 @@ defmodule Jido.Connect.Demo.MixProject do
     [
       app: :jido_connect_demo,
       version: "0.8.0",
-      build_path: "../../_build",
       config_path: "config/config.exs",
-      deps_path: "../../deps",
-      lockfile: "../../mix.lock",
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
@@ -45,7 +42,7 @@ defmodule Jido.Connect.Demo.MixProject do
   defp deps do
     [
       {:phoenix, "~> 1.8.9"},
-      {:phoenix_html, "~> 4.3"},
+      {:phoenix_html, "~> 4.4"},
       {:phoenix_live_reload, "~> 1.6", only: :dev},
       {:phoenix_live_view, "~> 1.2"},
       {:lazy_html, "~> 0.1", only: :test},
@@ -61,8 +58,8 @@ defmodule Jido.Connect.Demo.MixProject do
       {:telemetry_metrics, "~> 1.1"},
       {:telemetry_poller, "~> 1.3"},
       {:jason, "~> 1.4"},
-      {:dns_cluster, "~> 0.2.0"},
-      {:bandit, "~> 1.12"},
+      {:dns_cluster, "~> 0.3"},
+      {:bandit, "~> 1.14 and >= 1.14.1"},
       {:jido_connect, path: "../../apps/jido_connect"},
       {:jido_connect_github, path: "../../apps/jido_connect_github"},
       {:jido_connect_google, path: "../../apps/jido_connect_google"},

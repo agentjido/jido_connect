@@ -175,7 +175,7 @@ defmodule JidoConnectCore.MixProject do
           ~r/^Mix\.Tasks\./
         ]
       ],
-      source_ref: "release/3.0"
+      source_ref: "main"
     ]
   end
 

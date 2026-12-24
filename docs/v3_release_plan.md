@@ -1,6 +1,6 @@
 # Connect v3 release candidate
 
-Scope: the `release/3.0` compatibility line. Keep `release/2.0` for v2 fixes.
+Scope: the Jido v3 compatibility line on `main`. Keep `v2.x` for v2 fixes.
 Use the exact Action source revision. ArborMCP owns MCP protocol and transports.
 The core package has no `jido_mcp` dependency. Do not publish packages as part
 of this work.

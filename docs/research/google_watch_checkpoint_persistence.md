@@ -323,10 +323,10 @@ When the persistence milestone is ready:
 
 ## References
 
-- `docs/google_polling_checkpoints.md` — current polling checkpoint contract.
-- `docs/google_meet_workspace_events_spike.md` — Meet Workspace Events spike.
-- `docs/host_owned_storage.md` — host-owned storage principle.
-- `docs/google_extension_patterns.md` — trigger and action extension guide.
+- [Google polling checkpoints](../providers/google/google_polling_checkpoints.md) — current polling checkpoint contract.
+- [Meet event study](google_meet_workspace_events_spike.md) — Meet Workspace Events spike.
+- [Host-owned storage](../reference/host_owned_storage.md) — host-owned storage principle.
+- [Google extension patterns](../providers/google/google_extension_patterns.md) — trigger and action extension guide.
 - `apps/jido_connect_google/lib/jido_connect/google/checkpoint.ex` — shared
   checkpoint error helpers.
 - `apps/jido_connect_google_drive/lib/jido_connect/google/drive/channel.ex` —

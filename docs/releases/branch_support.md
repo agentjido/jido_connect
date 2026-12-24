@@ -1,30 +1,33 @@
 # Branch support
 
-Jido Connect has two compatibility lines. These branch names identify the
-Jido major version. They do not declare a Connect 2.0 or 3.0 package release.
-Each package version remains in its `mix.exs` file.
+Jido Connect has two compatibility lines and follows the Jido branch pattern:
+the Jido v3 line lives on `main`, and the Jido v2 line lives on `v2.x`. Branch
+names identify the Jido major version. They do not declare a Connect package
+release. Each package version remains in its `mix.exs` file.
 
 | Branch | Dependencies | Purpose |
 | --- | --- | --- |
-| `release/2.0` | Jido v2, Action v2, Signal v2 | Maintenance for existing v2 users |
-| `release/3.0` | Jido v3, Action v3, Signal v3 | Active maintainer development |
-| `main` | Existing v2 line until a separate default-branch decision | Repository entry point; select a release branch for work |
+| `main` | Jido v3 (the single `jido` package) | Active development |
+| `v2.x` | Jido v2, Action v2, Signal v2 | Maintenance for existing v2 users |
+
+`release/3.0` and `release/2.0` held the two lines before `main` moved to v3.
+They are kept for history; start new work from `main` or `v2.x`.
 
 ## Version 2
 
-Start v2 fixes from `release/2.0`. Keep existing public contracts. Prefer bug,
+Start v2 fixes from `v2.x`. Keep existing public contracts. Prefer bug,
 security, and compatibility fixes. New provider work needs an explicit v2
 target. Do not add Action v3 overrides or v3 compatibility shims to this line.
 
 ## Version 3
 
-Start new v3 work from `release/3.0`. This line is for the maintainer who also
-owns Jido Action. Its APIs can change with upstream prereleases. It is not
+Start new v3 work from `main`. This line is for the maintainer who also
+owns Jido. Its APIs can change with upstream prereleases. It is not
 ready for external adoption and has no cross-prerelease compatibility promise.
 
 Alpha and beta Hex dependencies are allowed. Prefer an exact prerelease
 requirement during development so that an upstream update is deliberate.
-Commit the shared lockfile used by the umbrella and the demo. An upstream package that
+Commit the umbrella lockfile and the demo's own lockfile in `dev/demo`. An upstream package that
 is not yet on Hex can use an exact Git commit. Do not use floating branches or
 machine-specific paths as the normal dependency contract.
 
@@ -34,7 +37,7 @@ Keep Connect authorization, credential leases, policy, schema checks, and
 uncertain-write handling in Connect.
 
 Before an upstream update, record the selected versions in
-`docs/v3_status.md`. After the update, record its checks and any remaining gap.
+the [V3 dependency record](../v3_status.md). After the update, record its checks and any remaining gap.
 Creating a release branch does not publish a package or announce a release.
 
 ## Fixes across both lines
@@ -53,7 +56,7 @@ target. Rebase or merge current changes from the same line before final checks.
 Run `mix quality` from the umbrella root. Run formatting, compilation with
 warnings as errors, and tests in `dev/demo`. Run focused core coverage and
 dependency audits for dependency or runtime changes. CI runs on PRs and pushes
-to both release branches.
+to `main` and `v2.x`.
 
 ## Current work order
 
@@ -67,7 +70,7 @@ flowchart LR
 
 The v3 line includes the catalog and MCP migration from PR #75, current
 Action v3 adapters, and SharePoint from PR #66. Both PRs are closed. The
-[release plan](v3_release_plan.md) records the current client work and checks.
+[release plan](../v3_release_plan.md) records the current client work and checks.
 
 The old migration plan and PR descriptions that require Action v2 apply to the
 historical implementation. This branch policy governs new v3 work. Jido MCP's

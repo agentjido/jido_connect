@@ -5,6 +5,9 @@ defmodule Mix.Tasks.Jido.Connect.Ngrok do
       mix jido.connect.ngrok
       mix jido.connect.ngrok --port 4001
       mix jido.connect.ngrok --api-url http://127.0.0.1:4041/api/tunnels
+      mix jido.connect.ngrok --provider github
+      mix jido.connect.ngrok --provider slack
+      mix jido.connect.ngrok --provider gitlab
 
   The task runs until interrupted. It assumes `ngrok` is installed and available
   on `PATH`.
@@ -26,7 +29,8 @@ defmodule Mix.Tasks.Jido.Connect.Ngrok do
           port: :integer,
           host_header: :string,
           pooling_enabled: :boolean,
-          api_url: :string
+          api_url: :string,
+          provider: :string
         ]
       )
 
@@ -60,7 +64,7 @@ defmodule Mix.Tasks.Jido.Connect.Ngrok do
 
     port_ref
     |> await_tunnel_url(port, opts)
-    |> print_urls(port)
+    |> print_urls(port, Keyword.get(opts, :provider))
 
     stream_ngrok(port_ref)
   end
@@ -152,13 +156,84 @@ defmodule Mix.Tasks.Jido.Connect.Ngrok do
     end
   end
 
-  defp print_urls(public_url, local_port) do
+  defp print_urls(public_url, local_port, provider) do
     Mix.shell().info("""
 
     Jido Connect local tunnel is ready.
 
     Local host:       http://localhost:#{local_port}
     Public base URL:  #{public_url}
+    Health check:     #{public_url}/health
+    Integrations:     #{public_url}/integrations
+    """)
+
+    if provider == "github" do
+      print_github_urls(public_url)
+    end
+
+    if provider == "slack" do
+      print_slack_urls(public_url)
+    end
+
+    if provider == "gitlab" do
+      print_gitlab_urls(public_url)
+    end
+  end
+
+  defp print_github_urls(public_url) do
+    callback_url = public_url <> "/integrations/github/oauth/callback"
+    webhook_url = public_url <> "/integrations/github/webhook"
+    setup_url = public_url <> "/integrations/github/setup"
+
+    Mix.shell().info("""
+    GitHub App URLs:
+    Callback URL:     #{callback_url}
+    Webhook URL:      #{webhook_url}
+    Setup URL:        #{setup_url}
+
+    Local env keys:
+    GITHUB_APP_ID=
+    GITHUB_CLIENT_ID=
+    GITHUB_CLIENT_SECRET=
+    GITHUB_WEBHOOK_SECRET=
+    GITHUB_PRIVATE_KEY_PATH=
+    """)
+  end
+
+  defp print_slack_urls(public_url) do
+    callback_url = public_url <> "/integrations/slack/oauth/callback"
+    events_url = public_url <> "/integrations/slack/events"
+    interactivity_url = public_url <> "/integrations/slack/interactivity"
+
+    Mix.shell().info("""
+    Slack App URLs:
+    OAuth Redirect URL:      #{callback_url}
+    Events Request URL:      #{events_url}
+    Interactivity Request URL: #{interactivity_url}
+
+    Local env keys:
+    SLACK_CLIENT_ID=
+    SLACK_CLIENT_SECRET=
+    SLACK_SIGNING_SECRET=
+    SLACK_BOT_TOKEN=
+    """)
+  end
+
+  defp print_gitlab_urls(public_url) do
+    callback_url = public_url <> "/integrations/gitlab/oauth/callback"
+    webhook_url = public_url <> "/integrations/gitlab/webhook"
+
+    Mix.shell().info("""
+    Example GitLab URLs for your host application:
+    Implement these routes in your host. The dev/demo app does not serve them.
+    Redirect URI:     #{callback_url}
+    Webhook URL:      #{webhook_url}
+
+    Local env keys:
+    GITLAB_BASE_URL=https://gitlab.com
+    GITLAB_CLIENT_ID=
+    GITLAB_CLIENT_SECRET=
+    GITLAB_WEBHOOK_SECRET=
     """)
   end
 

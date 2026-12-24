@@ -5,13 +5,12 @@ defmodule Jido.Connect.GitLab.OAuth do
   Hosts own callback state, durable connection storage, and credential storage.
   This module only builds OAuth URLs and exchanges/revokes tokens.
 
-  Supports GitLab.com and self-hosted GitLab instances by overriding
-  `:base_url` in opts.
+  Set `:base_url` or `GITLAB_BASE_URL` for a self-managed instance.
+  Explicit endpoint options take precedence. The default is GitLab.com.
   """
 
-  @default_authorize_url "https://gitlab.com/oauth/authorize"
-  @default_token_url "https://gitlab.com/oauth/token"
   alias Jido.Connect.{Data, Error, Scope}
+  alias Jido.Connect.GitLab.Instance
   alias Jido.Connect.OAuth, as: CoreOAuth
 
   @doc "Builds the GitLab authorization URL for the OAuth2 code flow."
@@ -21,7 +20,8 @@ defmodule Jido.Connect.GitLab.OAuth do
     state = Keyword.fetch!(opts, :state)
     scope = opts |> Keyword.get(:scope, ["read_api"]) |> Scope.encode(separator: " ")
 
-    authorize_url = Keyword.get(opts, :authorize_url, @default_authorize_url)
+    authorize_url =
+      opts[:authorize_url] || Instance.base_url!(opts[:base_url]) <> "/oauth/authorize"
 
     CoreOAuth.authorize_url(authorize_url, %{
       client_id: client_id,
@@ -37,13 +37,8 @@ defmodule Jido.Connect.GitLab.OAuth do
     client_id = CoreOAuth.fetch_required!(opts, :client_id, "GITLAB_CLIENT_ID")
     client_secret = CoreOAuth.fetch_required!(opts, :client_secret, "GITLAB_CLIENT_SECRET")
     redirect_uri = Keyword.fetch!(opts, :redirect_uri)
-    token_url = Keyword.get(opts, :token_url, @default_token_url)
 
-    CoreOAuth.req(
-      base_url: token_url,
-      headers: [{"accept", "application/json"}]
-    )
-    |> Req.merge(Application.get_env(:jido_connect_gitlab, :gitlab_oauth_req_options, []))
+    token_request(token_url(opts))
     |> Req.post(
       json: %{
         grant_type: "authorization_code",
@@ -61,13 +56,8 @@ defmodule Jido.Connect.GitLab.OAuth do
       when is_binary(refresh_token) and is_list(opts) do
     client_id = CoreOAuth.fetch_required!(opts, :client_id, "GITLAB_CLIENT_ID")
     client_secret = CoreOAuth.fetch_required!(opts, :client_secret, "GITLAB_CLIENT_SECRET")
-    token_url = Keyword.get(opts, :token_url, @default_token_url)
 
-    CoreOAuth.req(
-      base_url: token_url,
-      headers: [{"accept", "application/json"}]
-    )
-    |> Req.merge(Application.get_env(:jido_connect_gitlab, :gitlab_oauth_req_options, []))
+    token_request(token_url(opts))
     |> Req.post(
       json: %{
         grant_type: "refresh_token",
@@ -88,13 +78,9 @@ defmodule Jido.Connect.GitLab.OAuth do
       when is_binary(access_token) and is_list(opts) do
     client_id = CoreOAuth.fetch_required!(opts, :client_id, "GITLAB_CLIENT_ID")
     client_secret = CoreOAuth.fetch_required!(opts, :client_secret, "GITLAB_CLIENT_SECRET")
-    token_url = Keyword.get(opts, :token_url, @default_token_url)
+    revoke_url = opts[:revoke_url] || String.replace_suffix(token_url(opts), "/token", "/revoke")
 
-    CoreOAuth.req(
-      base_url: String.replace(token_url, "/token", "/revoke"),
-      headers: [{"accept", "application/json"}]
-    )
-    |> Req.merge(Application.get_env(:jido_connect_gitlab, :gitlab_oauth_req_options, []))
+    token_request(revoke_url)
     |> Req.post(
       json: %{
         client_id: client_id,
@@ -103,6 +89,15 @@ defmodule Jido.Connect.GitLab.OAuth do
       }
     )
     |> handle_revoke_response()
+  end
+
+  defp token_url(opts),
+    do: opts[:token_url] || Instance.base_url!(opts[:base_url]) <> "/oauth/token"
+
+  defp token_request(url) do
+    CoreOAuth.req(base_url: url)
+    |> Req.merge(Application.get_env(:jido_connect_gitlab, :gitlab_oauth_req_options, []))
+    |> Req.merge(redirect: false)
   end
 
   defp handle_token_response({:ok, %{status: status, body: body}}) when status in 200..299 do

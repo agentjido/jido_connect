@@ -1,7 +1,7 @@
 # Release Checklist
 
 Use this checklist before a release candidate. Select the compatibility line
-from [branch support](branch_support.md). See [v3 status](v3_status.md) for the
+from [branch support](branch_support.md). See [v3 status](../v3_status.md) for the
 current prerelease dependencies and remaining findings. Hex publishing
 automation is not part of this repository.
 
@@ -18,7 +18,7 @@ automation is not part of this repository.
 
    ```sh
    git diff --check
-   git diff --stat origin/release/3.0...
+   git diff --stat origin/main...
    ```
 
 3. Confirm that the existing `v0.8.0` safeguard tag is present. Do not create a

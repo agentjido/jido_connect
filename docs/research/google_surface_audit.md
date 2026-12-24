@@ -4,7 +4,7 @@ This document captures the current Google connector surface from the compiled
 integration specs as of May 14, 2026, summarizes the provider API gaps, and
 records the implementation sequence for the next Google connector work.
 
-Detailed provider comparison lives in `docs/google_provider_gap_audit.md`.
+See the [provider gap audit](google_provider_gap_audit.md) for the full comparison.
 This document is the G13 roll-up: current coverage, gap recommendations,
 live-test readiness, and roadmap sequencing.
 
@@ -22,8 +22,8 @@ live-test readiness, and roadmap sequencing.
 
 | Artifact | Purpose |
 | --- | --- |
-| `docs/google_surface_audit.md` | Roll-up document for current surface, recommendations, readiness, and sequencing. |
-| `docs/google_provider_gap_audit.md` | Detailed comparison against official Google REST resources. |
+| This surface audit | Roll-up document for current surface, recommendations, readiness, and sequencing. |
+| [Provider gap audit](google_provider_gap_audit.md) | Detailed comparison against official Google REST resources. |
 | `jido_con-5zt` | Existing-package expansion epic generated from the provider gap audit. |
 
 ## Current Packages
