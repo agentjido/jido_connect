@@ -2,7 +2,7 @@ defmodule Jido.Connect.MCP.ClientSource do
   @moduledoc false
 
   alias Jido.Connect.{CredentialLease, Error}
-  alias Jido.Connect.MCP.{Endpoint, ArborMCPClient}
+  alias Jido.Connect.MCP.{ArborMCPClient, Endpoint}
 
   @enforce_keys [:module, :ownership]
   defstruct [:module, :ref, :endpoint, :ownership]
@@ -26,9 +26,8 @@ defmodule Jido.Connect.MCP.ClientSource do
     ref = CredentialLease.get_field(lease, :mcp_client_ref, :missing)
     endpoint = endpoint_from_lease(endpoint_id, lease)
 
-    with :ok <- validate_module(module),
-         {:ok, source} <- build(module, ref, endpoint) do
-      {:ok, source}
+    with :ok <- validate_module(module) do
+      build(module, ref, endpoint)
     end
   end
 
@@ -150,7 +149,6 @@ defmodule Jido.Connect.MCP.ClientSource do
      )}
   end
 
-  defp safe_reason(reason) when is_atom(reason), do: reason
   defp safe_reason(reason) when is_tuple(reason) and tuple_size(reason) > 0, do: elem(reason, 0)
   defp safe_reason(_reason), do: :invalid_endpoint
 

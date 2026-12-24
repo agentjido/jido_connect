@@ -4,6 +4,12 @@ defmodule Jido.Connect.Dev.PublicUrl do
   alias Jido.Connect.Dev.Ngrok
   alias Jido.Connect.Error
 
+  @doc """
+  Returns a public base URL without a trailing slash.
+
+  Uses `opts[:url]`, then the first set environment variable in `env_keys`, then
+  the ngrok tunnel for port 4000. Returns a config error for an invalid URL.
+  """
   @spec resolve(keyword(), [String.t()]) :: {:ok, String.t()} | {:error, Error.error()}
   def resolve(opts \\ [], env_keys \\ []) do
     case explicit_url(opts, env_keys) do
@@ -15,6 +21,7 @@ defmodule Jido.Connect.Dev.PublicUrl do
     end
   end
 
+  @doc "Same as `resolve/2`, but raises the error."
   @spec resolve!(keyword(), [String.t()]) :: String.t()
   def resolve!(opts \\ [], env_keys \\ []) do
     case resolve(opts, env_keys) do

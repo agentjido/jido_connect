@@ -1,6 +1,8 @@
 defmodule Jido.Connect.MCP.Tool do
   @moduledoc "Normalized MCP tool metadata exposed by the bridge."
 
+  alias Jido.Connect.Data
+
   @schema Zoi.struct(
             __MODULE__,
             %{
@@ -18,10 +20,20 @@ defmodule Jido.Connect.MCP.Tool do
   @enforce_keys Zoi.Struct.enforce_keys(@schema)
   defstruct Zoi.Struct.struct_fields(@schema)
 
+  @doc "Returns the Zoi schema for this struct."
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
+
+  @doc "Builds the struct from attributes. Raises on invalid input."
+  @spec new!(map()) :: t()
   def new!(attrs), do: Zoi.parse!(@schema, attrs)
+
+  @doc "Builds the struct from attributes."
+  @spec new(map()) :: {:ok, t()} | {:error, [Zoi.Error.t()]}
   def new(attrs), do: Zoi.parse(@schema, attrs)
 
+  @doc "Builds a tool from a raw MCP tool map and hashes its input schema. Raises on invalid input."
+  @spec from_mcp(map()) :: t()
   def from_mcp(%{} = tool) do
     input_schema = get(tool, "inputSchema", %{})
 
@@ -35,6 +47,8 @@ defmodule Jido.Connect.MCP.Tool do
     })
   end
 
+  @doc "Returns the tool as a plain map with atom keys."
+  @spec to_map(t()) :: map()
   def to_map(%__MODULE__{} = tool) do
     %{
       name: tool.name,
@@ -55,5 +69,5 @@ defmodule Jido.Connect.MCP.Tool do
     |> Base.encode16(case: :lower)
   end
 
-  defp get(map, key, default \\ nil), do: Jido.Connect.Data.get(map, key, default)
+  defp get(map, key, default \\ nil), do: Data.get(map, key, default)
 end

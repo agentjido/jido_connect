@@ -3,7 +3,18 @@ defmodule Jido.Connect.Dsl.OperationRules do
 
   alias Jido.Connect.Dsl
   alias Jido.Connect.OperationChecks
+  alias Spark.Dsl.Entity
+  alias Spark.Error.DslError
 
+  @typedoc "One DSL rule violation, turned into a `Spark.Error.DslError` by `dsl_error/1`."
+  @type violation :: %{
+          module: module(),
+          path: [atom()],
+          entity: Dsl.Action.t() | Dsl.Trigger.t(),
+          message: String.t()
+        }
+
+  @spec violations(Spark.Dsl.t(), module()) :: [violation()]
   def violations(dsl_state, accessor) do
     module = accessor.get_persisted(dsl_state, :module)
     auth_ids = dsl_state |> accessor.get_entities([:auth]) |> MapSet.new(& &1.id)
@@ -24,12 +35,13 @@ defmodule Jido.Connect.Dsl.OperationRules do
     action_violations ++ trigger_violations
   end
 
+  @spec dsl_error(violation()) :: DslError.t()
   def dsl_error(%{module: module, path: path, entity: entity, message: message}) do
-    Spark.Error.DslError.exception(
+    DslError.exception(
       module: module,
       path: path,
       message: message,
-      location: Spark.Dsl.Entity.anno(entity)
+      location: Entity.anno(entity)
     )
   end
 

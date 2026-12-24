@@ -48,13 +48,14 @@ defmodule Jido.Connect.Authorization do
          :ok <- require_supported_profile(operation, connection),
          :ok <- CredentialLease.validate_connection_binding(lease, connection),
          :ok <- authorize_policy(operation, input, context, connection, opts),
-         {:ok, required_scopes} <- required_scopes(operation, input, connection),
-         :ok <- require_effective_scopes(connection, lease, required_scopes) do
-      :ok
+         {:ok, required_scopes} <- required_scopes(operation, input, connection) do
+      require_effective_scopes(connection, lease, required_scopes)
     end
   end
 
   @doc false
+  @spec resolve_lease(operation(), map(), Context.t(), term(), keyword() | map()) ::
+          {:ok, CredentialLease.t()} | {:error, Error.error()}
   def resolve_lease(operation, input, %Context{} = context, resolver, opts) do
     with {:ok, connection} <- fetch_connection(context, operation),
          :ok <- require_matching_tenant(context, connection, operation),
@@ -111,7 +112,6 @@ defmodule Jido.Connect.Authorization do
       {:error, %Error.AuthError{reason: :policy_denied}} -> :disabled_by_policy
       {:error, %Error.AuthError{}} -> :connection_required
       {:error, %_{} = error} -> {:configuration_error, error}
-      _other -> :connection_required
     end
   end
 

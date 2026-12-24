@@ -65,7 +65,7 @@ defmodule Jido.Connect.AI.CatalogToolSource do
          {:ok, item} <- find_current_item(items, snapshot),
          :ok <- verify_fingerprint(snapshot, item),
          :ok <- verify_action_module(item) do
-      apply(item.module, :run, [arguments, context])
+      item.module.run(arguments, context)
     end
   end
 

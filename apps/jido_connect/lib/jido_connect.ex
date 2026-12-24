@@ -34,13 +34,14 @@ defmodule Jido.Connect do
   @typedoc "Trigger transport supported by generated sensors."
   @type trigger_kind :: :webhook | :poll
   @typedoc "Provider module implementing `integration/0` or an already compiled spec."
-  @type integration_ref :: module() | Spec.t()
+  @type integration_ref :: module() | Jido.Connect.Spec.t()
   @typedoc "Runtime options accepted by `invoke/4` and `poll/4`."
   @type runtime_opts :: keyword() | map()
 
   alias Jido.Connect.{
     ActionSpec,
     Error,
+    Field,
     PreparedAction,
     Provider,
     Runtime,
@@ -48,6 +49,8 @@ defmodule Jido.Connect do
     Spec,
     TriggerSpec
   }
+
+  alias Jido.Connect.Spec.Validator
 
   use Spark.Dsl,
     default_extensions: [extensions: Jido.Connect.Dsl.Extension]
@@ -258,9 +261,10 @@ defmodule Jido.Connect do
 
   @doc "Validates a compiled integration spec and raises on structural errors."
   @spec validate_spec!(Spec.t()) :: Spec.t()
-  def validate_spec!(%Spec{} = spec), do: Jido.Connect.Spec.Validator.validate!(spec)
+  def validate_spec!(%Spec{} = spec), do: Validator.validate!(spec)
 
   @doc false
+  @spec zoi_schema_from_fields([Field.t()]) :: Zoi.schema()
   def zoi_schema_from_fields(fields), do: Schema.zoi_schema_from_fields(fields)
 
   defp type_name(value) when is_map(value), do: :map

@@ -54,7 +54,7 @@ defmodule Jido.Connect.Jido.RuntimeTest do
 
   defmodule CaptureOptionsIntegration do
     def integration do
-      Jido.Connect.RuntimeFixtures.spec(%{
+      RuntimeFixtures.spec(%{
         action: %{handler: Jido.Connect.Jido.RuntimeTest.CaptureOptionsHandler}
       })
     end

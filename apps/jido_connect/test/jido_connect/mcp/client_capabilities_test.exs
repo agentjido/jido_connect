@@ -1,7 +1,8 @@
 defmodule Jido.Connect.MCP.ClientCapabilitiesTest do
   use ExUnit.Case, async: false
+  alias Arbor.MCP.Server, as: MCPServer
   alias Jido.Connect
-  alias Jido.Connect.MCP.{EndpointLeaseManager, ArborMCPClient, Session}
+  alias Jido.Connect.MCP.{ArborMCPClient, EndpointLeaseManager, Runtime, Session, Tool}
 
   defmodule Policy do
     def authorize(_, _, _, _), do: :ok
@@ -208,7 +209,7 @@ defmodule Jido.Connect.MCP.ClientCapabilitiesTest do
              )
 
     assert %{endpoint_id: "test", status: :active} = Session.status(session)
-    assert :ok = Arbor.MCP.Server.notify_resource_update(state.server, "test://document")
+    assert :ok = MCPServer.notify_resource_update(state.server, "test://document")
 
     assert_receive {:jido_connect, :mcp, ^session, "notifications/resources/updated",
                     %{"uri" => "test://document"}},
@@ -345,12 +346,12 @@ defmodule Jido.Connect.MCP.ClientCapabilitiesTest do
     opts = [context: state.context, credential_lease: lease]
 
     assert {:ok, _} =
-             Jido.Connect.MCP.Runtime.call_typed_tool(
+             Runtime.call_typed_tool(
                %{
                  endpoint_id: "test",
                  tool_name: "read",
                  arguments: %{},
-                 expected_schema_hash: Jido.Connect.MCP.Tool.schema_hash(%{"type" => "object"})
+                 expected_schema_hash: Tool.schema_hash(%{"type" => "object"})
                },
                opts,
                mutation?: false
@@ -361,7 +362,7 @@ defmodule Jido.Connect.MCP.ClientCapabilitiesTest do
     assert_receive :tool_called
 
     assert {:error, %Connect.Error.ProviderError{reason: :invalid_response}} =
-             Jido.Connect.MCP.Runtime.read_operation(
+             Runtime.read_operation(
                :list_resources,
                %{endpoint_id: "test"},
                opts

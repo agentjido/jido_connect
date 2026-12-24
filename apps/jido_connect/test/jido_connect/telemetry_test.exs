@@ -110,6 +110,26 @@ defmodule Jido.Connect.TelemetryTest do
     refute inspect(metadata) =~ secret
   end
 
+  test "start telemetry reads plain context maps with string actor keys" do
+    attach_telemetry([:invoke])
+
+    context = %{
+      tenant_id: "tenant_raw",
+      actor: %{"type" => "agent"},
+      connection: %{id: "conn_raw", profile: :bot}
+    }
+
+    assert {:error, %Connect.Error.ValidationError{reason: :context}} =
+             Connect.invoke(spec(), "demo.action", %{}, context: context)
+
+    assert_receive {:telemetry, [:jido, :connect, :invoke, :start], _measurements, metadata}
+
+    assert metadata.tenant_id == "tenant_raw"
+    assert metadata.actor_type == "agent"
+    assert metadata.connection_id == "conn_raw"
+    assert metadata.auth_profile == :bot
+  end
+
   defp fetch_missing(credentials), do: Map.fetch!(credentials, :missing_key)
 
   defp attach_telemetry(operations) do

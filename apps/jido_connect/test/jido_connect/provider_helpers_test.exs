@@ -2,7 +2,16 @@ defmodule Jido.Connect.ProviderHelpersTest do
   use ExUnit.Case, async: false
 
   alias Jido.Connect
-  alias Jido.Connect.{Http, OAuth, Polling, ProviderResponse, Webhook, WebhookDelivery}
+
+  alias Jido.Connect.{
+    Http,
+    OAuth,
+    Polling,
+    ProviderResponse,
+    RuntimeFixtures,
+    Webhook,
+    WebhookDelivery
+  }
 
   test "OAuth helpers build URLs and require configured secrets" do
     url =
@@ -177,7 +186,7 @@ defmodule Jido.Connect.ProviderHelpersTest do
           {true, true, :retry_with_idempotency}
         ] do
       action =
-        Jido.Connect.RuntimeFixtures.spec(%{
+        RuntimeFixtures.spec(%{
           action: %{
             mutation?: mutation?,
             risk: if(mutation?, do: :write, else: :read),
@@ -323,5 +332,70 @@ defmodule Jido.Connect.ProviderHelpersTest do
            ) == "2026-04-24T21:00:00Z"
 
     assert Polling.latest_checkpoint([], :updated_at, "fallback") == "fallback"
+  end
+
+  test "webhook verification reports missing signatures and prefix mismatches" do
+    body = ~s({"ok":true})
+    signature = Connect.Security.hmac_sha256_hex("secret", body)
+
+    assert :ok = Webhook.verify_hmac_sha256(body, signature, "secret")
+
+    assert {:error, %Connect.Error.AuthError{reason: :no_signature, message: "Sign it"}} =
+             Webhook.verify_hmac_sha256(body, "", "secret",
+               missing_signature_reason: :no_signature,
+               missing_signature_message: "Sign it"
+             )
+
+    assert {:error, %Connect.Error.AuthError{reason: :invalid_signature}} =
+             Webhook.verify_hmac_sha256(body, signature, "secret", prefix: "sha256=")
+  end
+
+  test "webhook verification declarations need a real kind" do
+    assert Connect.WebhookVerification.declared?(%{"kind" => "hmac_sha256"})
+    refute Connect.WebhookVerification.declared?(%{kind: :none})
+    refute Connect.WebhookVerification.declared?(%{header: "x-signature"})
+    refute Connect.WebhookVerification.declared?(:hmac_sha256)
+  end
+
+  test "verified webhook deliveries accept attribute maps" do
+    received_at = ~U[2026-01-02 03:04:05Z]
+
+    assert {:ok,
+            %WebhookDelivery{
+              provider: :github,
+              event: "push",
+              signature_state: :verified,
+              received_at: ^received_at
+            }} = WebhookDelivery.verified(:github, %{event: "push", received_at: received_at})
+  end
+
+  test "OAuth requests and required settings fail loudly when unset" do
+    assert_raise KeyError, fn -> OAuth.req() end
+
+    error =
+      assert_raise Connect.Error.ConfigError, fn ->
+        OAuth.fetch_required!([], :client_secret, "JIDO_CONNECT_UNSET_TEST_SECRET")
+      end
+
+    assert error.key == "JIDO_CONNECT_UNSET_TEST_SECRET"
+    assert error.message =~ "client_secret or JIDO_CONNECT_UNSET_TEST_SECRET is required"
+  end
+
+  test "latest checkpoint falls back when no item has the field" do
+    assert Polling.latest_checkpoint([%{id: 1}, %{"id" => 2}], :updated_at, "fallback") ==
+             "fallback"
+
+    assert Polling.latest_checkpoint(
+             [%{"updated_at" => "b"}, %{updated_at: "c"}],
+             :updated_at,
+             nil
+           ) ==
+             "c"
+  end
+
+  test "scope encoding uses a space separator by default" do
+    assert Connect.Scope.encode(["repo", "read:org"]) == "repo read:org"
+    assert Connect.Scope.encode(["repo", "read:org"], separator: ",") == "repo,read:org"
+    assert Connect.Scope.encode("repo") == "repo"
   end
 end

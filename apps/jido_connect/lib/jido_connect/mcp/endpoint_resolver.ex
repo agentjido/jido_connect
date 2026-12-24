@@ -11,6 +11,7 @@ defmodule Jido.Connect.MCP.EndpointResolver do
   Static configurations can name host-supervised clients. Connect does not
   keep a general endpoint pool.
   """
+  @spec resolve(term(), keyword() | map()) :: {:ok, atom() | String.t()} | {:error, Error.error()}
   def resolve(endpoint_id, opts \\ [])
 
   def resolve(endpoint_id, opts) when is_atom(endpoint_id),
@@ -25,19 +26,8 @@ defmodule Jido.Connect.MCP.EndpointResolver do
         :ok = EndpointLeaseManager.release(token)
         {:ok, resolved}
 
-      {:ok, resolved} ->
-        {:ok, resolved}
-
-      {:error, %_module{} = error} ->
+      {:error, error} ->
         {:error, error}
-
-      {:error, reason} ->
-        {:error,
-         Error.validation("Unknown MCP endpoint",
-           reason: :unknown_mcp_endpoint,
-           subject: endpoint_id,
-           details: %{mcp_reason: reason}
-         )}
     end
   end
 
@@ -52,7 +42,14 @@ defmodule Jido.Connect.MCP.EndpointResolver do
 
   @doc false
   @spec resolve_lease(atom() | String.t(), keyword() | map()) ::
-          {:ok, EndpointLeaseManager.token() | %{endpoint_id: atom() | String.t(), legacy?: true}}
+          {:ok,
+           EndpointLeaseManager.token()
+           | %{
+               endpoint_id: atom() | String.t(),
+               client_module: module(),
+               client_ref: term(),
+               legacy?: true
+             }}
           | {:error, Error.error()}
   def resolve_lease(endpoint_id, opts \\ [])
 
@@ -123,21 +120,21 @@ defmodule Jido.Connect.MCP.EndpointResolver do
   defp resolve_static(endpoint_id) do
     trimmed = String.trim(endpoint_id)
 
-    cond do
-      trimmed == "" ->
-        {:error, :invalid_endpoint_id}
+    if trimmed == "" do
+      {:error, :invalid_endpoint_id}
+    else
+      resolve_static_client(static_clients(), trimmed)
+    end
+  end
 
-      true ->
-        clients = static_clients()
+  defp resolve_static_client(clients, trimmed) do
+    case Enum.find(Map.keys(clients), &(endpoint_key(&1) == trimmed)) do
+      nil ->
+        {:error, :unknown_endpoint}
 
-        case Enum.find(Map.keys(clients), &(endpoint_key(&1) == trimmed)) do
-          nil ->
-            {:error, :unknown_endpoint}
-
-          id ->
-            with {:ok, source} <- ClientSource.static(Map.fetch!(clients, id), trimmed) do
-              {:ok, id, source}
-            end
+      id ->
+        with {:ok, source} <- ClientSource.static(Map.fetch!(clients, id), trimmed) do
+          {:ok, id, source}
         end
     end
   end

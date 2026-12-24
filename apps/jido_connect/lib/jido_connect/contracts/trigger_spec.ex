@@ -39,8 +39,12 @@ defmodule Jido.Connect.TriggerSpec do
   @enforce_keys Zoi.Struct.enforce_keys(@schema)
   defstruct Zoi.Struct.struct_fields(@schema)
 
+  @doc "Returns the Zoi schema for this struct."
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
 
+  @doc "Builds the struct from attributes. Raises on invalid input."
+  @spec new!(map()) :: t()
   def new!(attrs) do
     trigger = Zoi.parse!(@schema, attrs)
     Schema.validate_unique_fields!(trigger.config)
@@ -48,6 +52,8 @@ defmodule Jido.Connect.TriggerSpec do
     trigger
   end
 
+  @doc "Builds the struct from attributes, returning the raised error on invalid input."
+  @spec new(map()) :: {:ok, t()} | {:error, Exception.t()}
   def new(attrs) do
     {:ok, new!(attrs)}
   rescue

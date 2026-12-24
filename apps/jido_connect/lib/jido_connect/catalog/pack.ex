@@ -67,9 +67,11 @@ defmodule Jido.Connect.Catalog.Pack do
   defstruct Zoi.Struct.struct_fields(@schema)
 
   @doc "Returns the Zoi schema for a catalog pack."
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
 
   @doc "Builds a catalog pack or returns a validation error."
+  @spec new(map()) :: {:ok, t()} | {:error, [Zoi.Error.t()] | Error.error()}
   def new(attrs) do
     with {:ok, pack} <- Zoi.parse(@schema, attrs),
          :ok <- validate_filter_keys(pack.filters) do
@@ -78,6 +80,7 @@ defmodule Jido.Connect.Catalog.Pack do
   end
 
   @doc "Builds a catalog pack or raises on invalid data."
+  @spec new!(map()) :: t()
   def new!(attrs) do
     pack = Zoi.parse!(@schema, attrs)
     validate_filter_keys!(pack.filters)
@@ -196,6 +199,7 @@ defmodule Jido.Connect.Catalog.Pack do
   end
 
   @doc false
+  @spec resolve(term(), keyword()) :: {:ok, t() | nil} | {:error, Error.error()}
   def resolve(nil, _opts), do: {:ok, nil}
   def resolve("", _opts), do: {:ok, nil}
 
@@ -238,6 +242,7 @@ defmodule Jido.Connect.Catalog.Pack do
   end
 
   @doc false
+  @spec apply_filters(keyword(), t() | nil) :: keyword()
   def apply_filters(opts, nil), do: opts
 
   def apply_filters(opts, %__MODULE__{} = pack) do
@@ -247,6 +252,7 @@ defmodule Jido.Connect.Catalog.Pack do
   end
 
   @doc false
+  @spec filter_tools([ToolEntry.t()], t() | nil) :: [ToolEntry.t()]
   def filter_tools(tools, nil), do: tools
 
   def filter_tools(tools, %__MODULE__{} = pack) do
@@ -254,6 +260,7 @@ defmodule Jido.Connect.Catalog.Pack do
   end
 
   @doc false
+  @spec filter_items([Item.t()], t() | nil) :: [Item.t()]
   def filter_items(items, nil), do: items
 
   def filter_items(items, %__MODULE__{} = pack) do
@@ -261,6 +268,8 @@ defmodule Jido.Connect.Catalog.Pack do
   end
 
   @doc false
+  @spec filter_search_results([ItemSearchResult.t() | ToolSearchResult.t()], t() | nil) ::
+          [ItemSearchResult.t() | ToolSearchResult.t()]
   def filter_search_results(results, nil), do: results
 
   def filter_search_results(results, %__MODULE__{} = pack) do
@@ -268,6 +277,7 @@ defmodule Jido.Connect.Catalog.Pack do
   end
 
   @doc false
+  @spec require_tool_allowed(t() | nil, ToolEntry.t()) :: :ok | {:error, Error.error()}
   def require_tool_allowed(nil, %ToolEntry{}), do: :ok
 
   def require_tool_allowed(%__MODULE__{} = pack, %ToolEntry{} = tool) do
@@ -284,6 +294,7 @@ defmodule Jido.Connect.Catalog.Pack do
   end
 
   @doc false
+  @spec require_item_allowed(t() | nil, Item.t()) :: :ok | {:error, Error.error()}
   def require_item_allowed(nil, %Item{}), do: :ok
 
   def require_item_allowed(%__MODULE__{} = pack, %Item{} = item) do

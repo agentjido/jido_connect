@@ -1,7 +1,9 @@
 defmodule Jido.Connect.Dev.ProviderScaffoldTest do
   use ExUnit.Case, async: false
 
+  alias Jido.Connect.Catalog
   alias Jido.Connect.Dev.ProviderScaffold
+  alias Mix.Tasks.Jido.Connect.Gen.Provider
 
   test "provider scaffold returns conventional package files" do
     files = ProviderScaffold.files("google_sheets")
@@ -93,7 +95,7 @@ defmodule Jido.Connect.Dev.ProviderScaffoldTest do
              )
 
     on_exit(fn -> :application.unload(app) end)
-    assert provider in Jido.Connect.Catalog.registered_modules()
+    assert provider in Catalog.registered_modules()
   end
 
   test "a conflict on the last path prevents every scaffold write" do
@@ -143,19 +145,19 @@ defmodule Jido.Connect.Dev.ProviderScaffoldTest do
     File.mkdir_p!(root)
 
     File.cd!(root, fn ->
-      Mix.Tasks.Jido.Connect.Gen.Provider.run(["acme"])
+      Provider.run(["acme"])
       target = Path.join(["apps", "jido_connect_acme", "mix.exs"])
       File.write!(target, "hand-edited mix file")
 
       assert_raise ArgumentError, ~r/scaffold files cannot be written/, fn ->
-        Mix.Tasks.Jido.Connect.Gen.Provider.run(["acme"])
+        Provider.run(["acme"])
       end
 
       assert File.read!(target) == "hand-edited mix file"
-      Mix.Tasks.Jido.Connect.Gen.Provider.run(["acme", "--force"])
+      Provider.run(["acme", "--force"])
       refute File.read!(target) == "hand-edited mix file"
 
-      Mix.Tasks.Jido.Connect.Gen.Provider.run([
+      Provider.run([
         "acme",
         "--force",
         "--local-path",

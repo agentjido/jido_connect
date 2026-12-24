@@ -7,8 +7,17 @@ defmodule Jido.Connect.MCP.ScopeResolver do
   scopes `mcp:endpoint:*` and `mcp:tool:*`.
   """
 
-  alias Jido.Connect.Connection
+  alias Jido.Connect.{Connection, Data, Error}
 
+  @doc """
+  Returns the static operation scopes plus endpoint, tool, resource, and prompt
+  scopes derived from the input.
+
+  A wildcard scope is returned instead of the specific one when the connection
+  already grants it. Completion input is validated first.
+  """
+  @spec required_scopes(map(), map(), Connection.t() | nil) ::
+          {:ok, [String.t()]} | {:error, Error.error()}
   def required_scopes(operation, input, connection) do
     granted_scopes =
       case connection do
@@ -29,19 +38,19 @@ defmodule Jido.Connect.MCP.ScopeResolver do
   defp validate_completion("mcp.completion.complete", %{ref: ref, argument: argument})
        when is_map(ref) and is_map(argument) do
     target =
-      case Jido.Connect.Data.get(ref, :type) do
-        "ref/prompt" -> Jido.Connect.Data.get(ref, :name)
-        "ref/resource" -> Jido.Connect.Data.get(ref, :uri)
+      case Data.get(ref, :type) do
+        "ref/prompt" -> Data.get(ref, :name)
+        "ref/resource" -> Data.get(ref, :uri)
         _ -> nil
       end
 
     if is_binary(target) and byte_size(target) in 1..4096 and
-         is_binary(Jido.Connect.Data.get(argument, :name)) and
-         is_binary(Jido.Connect.Data.get(argument, :value)) do
+         is_binary(Data.get(argument, :name)) and
+         is_binary(Data.get(argument, :value)) do
       :ok
     else
       {:error,
-       Jido.Connect.Error.validation("Invalid MCP completion reference or argument",
+       Error.validation("Invalid MCP completion reference or argument",
          reason: :invalid_mcp_completion
        )}
     end
@@ -50,7 +59,7 @@ defmodule Jido.Connect.MCP.ScopeResolver do
   defp validate_completion("mcp.completion.complete", _),
     do:
       {:error,
-       Jido.Connect.Error.validation("Invalid MCP completion input",
+       Error.validation("Invalid MCP completion input",
          reason: :invalid_mcp_completion
        )}
 
@@ -63,9 +72,9 @@ defmodule Jido.Connect.MCP.ScopeResolver do
   end
 
   defp completion_scopes(ref, granted) when is_map(ref) do
-    case Jido.Connect.Data.get(ref, :type) do
-      "ref/prompt" -> resource_scope("mcp:prompt", Jido.Connect.Data.get(ref, :name), granted)
-      "ref/resource" -> resource_scope("mcp:resource", Jido.Connect.Data.get(ref, :uri), granted)
+    case Data.get(ref, :type) do
+      "ref/prompt" -> resource_scope("mcp:prompt", Data.get(ref, :name), granted)
+      "ref/resource" -> resource_scope("mcp:resource", Data.get(ref, :uri), granted)
       _ -> []
     end
   end

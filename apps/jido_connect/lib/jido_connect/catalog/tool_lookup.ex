@@ -65,7 +65,12 @@ defmodule Jido.Connect.Catalog.ToolLookup do
      )}
   end
 
+  @spec key(ToolEntry.t()) :: {String.t(), String.t()}
   def key(%ToolEntry{} = tool), do: {provider_key(tool.provider), tool.id}
+
+  @spec provider_key(String.Chars.t()) :: String.t()
   def provider_key(provider), do: provider |> to_string() |> String.trim()
+
+  @spec tool_id_key(String.Chars.t()) :: String.t()
   def tool_id_key(tool_id), do: tool_id |> to_string() |> String.trim()
 end

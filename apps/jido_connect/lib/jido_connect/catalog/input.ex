@@ -31,6 +31,8 @@ defmodule Jido.Connect.Catalog.Input do
   ]
 
   @doc false
+  @spec search_params(term(), term()) ::
+          {:ok, term(), keyword(), non_neg_integer() | nil} | {:error, Error.error()}
   def search_params(params, action_context) do
     with {:ok, params} <- require_map(params, :search_params),
          {:ok, opts} <- catalog_opts(params, action_context),
@@ -40,6 +42,8 @@ defmodule Jido.Connect.Catalog.Input do
   end
 
   @doc false
+  @spec describe_params(term(), term()) ::
+          {:ok, term() | {term(), term()}, keyword()} | {:error, Error.error()}
   def describe_params(params, action_context) do
     with {:ok, params} <- require_map(params, :describe_params),
          {:ok, tool_ref} <- tool_ref(params),
@@ -49,6 +53,8 @@ defmodule Jido.Connect.Catalog.Input do
   end
 
   @doc false
+  @spec call_params(term(), term()) ::
+          {:ok, term() | {term(), term()}, map(), keyword()} | {:error, Error.error()}
   def call_params(params, action_context) do
     with {:ok, params} <- require_map(params, :call_params),
          {:ok, tool_ref} <- tool_ref(params),

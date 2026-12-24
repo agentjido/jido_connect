@@ -4,8 +4,9 @@ defmodule Jido.Connect.JidoPluginRuntime do
   alias Jido.Connect
   alias Jido.Connect.Authorization
   alias Jido.Connect.ConnectionSelector
-  alias Jido.Connect.Jido.{PluginProjection, ToolAvailability}
+  alias Jido.Connect.Jido.{ActionProjection, PluginProjection, SensorProjection, ToolAvailability}
 
+  @spec filtered_actions(PluginProjection.t(), map()) :: [ActionProjection.t()]
   def filtered_actions(%PluginProjection{} = projection, config) do
     allowed = allowed_set(config, :allowed_actions)
 
@@ -14,6 +15,7 @@ defmodule Jido.Connect.JidoPluginRuntime do
     end)
   end
 
+  @spec filtered_sensors(PluginProjection.t(), map()) :: [SensorProjection.t()]
   def filtered_sensors(%PluginProjection{} = projection, config) do
     allowed = allowed_set(config, :allowed_triggers)
 
@@ -22,6 +24,7 @@ defmodule Jido.Connect.JidoPluginRuntime do
     end)
   end
 
+  @spec subscriptions(PluginProjection.t(), map(), term()) :: [{module(), term()}]
   def subscriptions(%PluginProjection{} = projection, config, _context) do
     projection
     |> filtered_sensors(config)
@@ -31,6 +34,7 @@ defmodule Jido.Connect.JidoPluginRuntime do
     end)
   end
 
+  @spec tool_availability(PluginProjection.t(), map()) :: [ToolAvailability.t()]
   def tool_availability(%PluginProjection{} = projection, config) do
     action_tools =
       Enum.map(projection.actions, fn action ->
@@ -48,6 +52,15 @@ defmodule Jido.Connect.JidoPluginRuntime do
   defp availability(operation, config, allowed_key) do
     tool = operation_id(operation)
     allowed = allowed_set(config, allowed_key)
+
+    if allowed && not MapSet.member?(allowed, tool) do
+      ToolAvailability.new!(%{tool: tool, state: :disabled_by_policy})
+    else
+      connection_tool_availability(operation, tool, config)
+    end
+  end
+
+  defp connection_tool_availability(operation, tool, config) do
     connection = Map.get(config, :connection)
     connection_id = Map.get(config, :connection_id)
     raw_connection_selector = Map.get(config, :connection_selector)
@@ -55,57 +68,54 @@ defmodule Jido.Connect.JidoPluginRuntime do
     connection_resolver = Map.get(config, :connection_resolver)
 
     cond do
-      allowed && not MapSet.member?(allowed, tool) ->
-        ToolAvailability.new!(%{tool: tool, state: :disabled_by_policy})
-
       match?(%Connect.Connection{}, connection) ->
         connection_availability(operation, connection, config)
 
-      is_binary(connection_id) and not is_nil(connection_resolver) ->
-        case ConnectionSelector.resolve(connection_id, connection_resolver, operation, config) do
-          {:ok, %Connect.Connection{} = resolved_connection} ->
-            connection_availability(operation, resolved_connection, config)
+      is_nil(connection_resolver) ->
+        unresolved_availability(tool, connection_id, connection_selector, raw_connection_selector)
 
-          {:error, %Connect.Error.AuthError{} = error} ->
-            connection_required(tool, connection_id, error)
+      is_binary(connection_id) ->
+        resolved_availability(operation, tool, connection_id, connection_resolver, config)
 
-          {:error, %_{} = error} ->
-            configuration_unavailable(tool, connection_id, error)
-
-          _other ->
-            connection_required(tool, connection_id)
-        end
-
-      not is_nil(raw_connection_selector) and not is_nil(connection_resolver) ->
+      not is_nil(raw_connection_selector) ->
         selector = connection_selector || raw_connection_selector
-
-        case ConnectionSelector.resolve(selector, connection_resolver, operation, config) do
-          {:ok, %Connect.Connection{} = resolved_connection} ->
-            if connection_selector_matches?(selector, resolved_connection) do
-              connection_availability(operation, resolved_connection, config)
-            else
-              connection_required(tool, selector)
-            end
-
-          {:error, %Connect.Error.AuthError{} = error} ->
-            connection_required(tool, selector, error)
-
-          {:error, %_{} = error} ->
-            configuration_unavailable(tool, selector, error)
-
-          _other ->
-            connection_required(tool, selector)
-        end
-
-      is_binary(connection_id) or not is_nil(raw_connection_selector) ->
-        connection_required(tool, connection_id || connection_selector || raw_connection_selector)
+        resolved_availability(operation, tool, selector, connection_resolver, config)
 
       true ->
-        ToolAvailability.new!(%{
-          tool: tool,
-          state: :connection_required
-        })
+        unresolved_availability(tool, connection_id, connection_selector, raw_connection_selector)
     end
+  end
+
+  defp resolved_availability(operation, tool, selector, connection_resolver, config) do
+    case ConnectionSelector.resolve(selector, connection_resolver, operation, config) do
+      {:ok, %Connect.Connection{} = resolved_connection} ->
+        if connection_selector_matches?(selector, resolved_connection) do
+          connection_availability(operation, resolved_connection, config)
+        else
+          connection_required(tool, selector)
+        end
+
+      {:error, %Connect.Error.AuthError{} = error} ->
+        connection_required(tool, selector, error)
+
+      {:error, %_{} = error} ->
+        configuration_unavailable(tool, selector, error)
+
+      _other ->
+        connection_required(tool, selector)
+    end
+  end
+
+  defp unresolved_availability(tool, connection_id, connection_selector, raw_connection_selector)
+       when is_binary(connection_id) or not is_nil(raw_connection_selector) do
+    connection_required(tool, connection_id || connection_selector || raw_connection_selector)
+  end
+
+  defp unresolved_availability(tool, _connection_id, _connection_selector, _raw_selector) do
+    ToolAvailability.new!(%{
+      tool: tool,
+      state: :connection_required
+    })
   end
 
   defp connection_required(tool, connection_id, error) when is_binary(connection_id) do

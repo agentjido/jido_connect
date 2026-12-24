@@ -222,4 +222,81 @@ defmodule Jido.Connect.ContractsTest do
     assert Connect.WebhookDelivery.schema()
     assert Connect.ConnectorCapability.schema()
   end
+
+  test "taxonomy rejects nil verbs and classifications and knows pack risks" do
+    refute Connect.Taxonomy.known_verb?(nil)
+    refute Connect.Taxonomy.known_data_classification?(nil)
+
+    assert Connect.Taxonomy.pack_risks() == Connect.Taxonomy.risks() ++ [:privileged, :mixed]
+    assert Connect.Taxonomy.known_pack_risk?(:mixed)
+    refute Connect.Taxonomy.known_risk?(:mixed)
+    refute Connect.Taxonomy.known_pack_risk?(:unknown)
+  end
+
+  test "policy requirements, auth profiles, and named schemas expose constructors" do
+    assert Connect.PolicyRequirement.schema()
+
+    assert {:ok, %Connect.PolicyRequirement{id: :admin_access, decision: :allow_operation}} =
+             Connect.PolicyRequirement.new(%{id: :admin_access})
+
+    assert {:error, [_ | _]} = Connect.PolicyRequirement.new(%{id: "not an atom"})
+
+    assert {:ok, %Connect.AuthProfile{id: :bot, kind: :api_key}} =
+             Connect.AuthProfile.new(%{id: :bot, kind: :api_key, owner: :tenant, subject: :bot})
+
+    assert Connect.NamedSchema.schema()
+  end
+
+  test "spec new returns the validation error instead of raising" do
+    assert {:error, %Connect.Error.ValidationError{reason: :unknown_auth_profile}} =
+             Connect.Spec.new(%{
+               id: :demo,
+               name: "Demo",
+               auth_profiles: [],
+               actions: [
+                 Connect.ActionSpec.new!(Connect.RuntimeFixtures.action_attrs())
+               ]
+             })
+  end
+
+  test "data get returns the default for non-map containers" do
+    assert Connect.Data.get(nil, :key, :default) == :default
+    assert Connect.Data.get([key: 1], :key, :default) == :default
+  end
+
+  test "safe stacktraces keep arity and drop arguments and malformed frames" do
+    formatted =
+      Connect.SafeStacktrace.format([
+        {String, :upcase, ["secret-arg"]},
+        {Enum, :map, :bad_args, [file: ~c"lib/enum.ex", line: 1]},
+        :not_a_frame
+      ])
+
+    assert formatted =~ "String.upcase/1"
+    assert formatted =~ "Enum.map/0"
+    refute formatted =~ "secret-arg"
+    refute formatted =~ "not_a_frame"
+  end
+
+  test "telemetry spans report unknown status for untagged results" do
+    handler_id = "contracts-test-#{System.unique_integer([:positive])}"
+
+    :ok =
+      :telemetry.attach(
+        handler_id,
+        [:jido, :connect, :invoke, :stop],
+        &__MODULE__.handle_stop/4,
+        self()
+      )
+
+    on_exit(fn -> :telemetry.detach(handler_id) end)
+
+    assert :raw =
+             Connect.Telemetry.span(:invoke, %{operation_id: "contracts.raw"}, fn -> :raw end)
+
+    assert_receive {:stop, %{operation_id: "contracts.raw", status: :unknown}}
+  end
+
+  def handle_stop(_event, _measurements, metadata, test_pid),
+    do: send(test_pid, {:stop, metadata})
 end

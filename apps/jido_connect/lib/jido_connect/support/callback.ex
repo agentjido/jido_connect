@@ -1,7 +1,7 @@
 defmodule Jido.Connect.Callback do
   @moduledoc false
 
-  alias Jido.Connect.{Error, SafeStacktrace}
+  alias Jido.Connect.{Error, SafeStacktrace, Sanitizer}
 
   @spec call(module(), atom(), [term()], keyword()) :: {:ok, term()} | {:error, Error.error()}
   def call(module, function, args, opts \\ [])
@@ -38,7 +38,7 @@ defmodule Jido.Connect.Callback do
            Keyword.get(opts, :details, %{})
            |> Map.merge(%{
              kind: kind,
-             reason: Jido.Connect.Sanitizer.sanitize(reason, :transport)
+             reason: Sanitizer.sanitize(reason, :transport)
            })
        )}
   end

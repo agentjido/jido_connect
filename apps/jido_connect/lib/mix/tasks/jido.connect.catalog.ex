@@ -98,8 +98,6 @@ defmodule Mix.Tasks.Jido.Connect.Catalog do
   end
 
   defp auth_modes(entry) do
-    entry.auth_profiles
-    |> Enum.map(&"#{&1.id}:#{&1.kind}")
-    |> Enum.join(", ")
+    Enum.map_join(entry.auth_profiles, ", ", &"#{&1.id}:#{&1.kind}")
   end
 end

@@ -1,7 +1,7 @@
 defmodule Jido.Connect.MCP.Runtime do
   @moduledoc false
 
-  alias Jido.Connect.Error
+  alias Jido.Connect.{Data, Error}
 
   alias Jido.Connect.MCP.{
     EndpointLeaseManager,
@@ -11,6 +11,7 @@ defmodule Jido.Connect.MCP.Runtime do
     ToolResult
   }
 
+  @spec list_tools(map(), map()) :: {:ok, map()} | {:error, Error.error()}
   def list_tools(input, opts) do
     with {:ok, token} <- EndpointResolver.resolve_lease(input.endpoint_id, opts) do
       try do
@@ -27,7 +28,7 @@ defmodule Jido.Connect.MCP.Runtime do
 
           {:ok,
            %{endpoint_id: input.endpoint_id, tools: tools}
-           |> maybe_put(:next_cursor, Jido.Connect.Data.get(data, :nextCursor))}
+           |> maybe_put(:next_cursor, Data.get(data, :nextCursor))}
         end
       after
         release(token)
@@ -36,6 +37,7 @@ defmodule Jido.Connect.MCP.Runtime do
   end
 
   # Operations that cannot initiate a remote tool write share the same lease fence.
+  @spec read_operation(atom(), map(), map()) :: {:ok, map()} | {:error, Error.error()}
   def read_operation(operation, input, opts) do
     with {:ok, token} <- EndpointResolver.resolve_lease(input.endpoint_id, opts) do
       try do
@@ -67,6 +69,7 @@ defmodule Jido.Connect.MCP.Runtime do
 
   defp request_options(input), do: input |> Map.take([:timeout, :cursor]) |> Map.to_list()
 
+  @spec call_tool(map(), map()) :: {:ok, map()} | {:error, Error.error()}
   def call_tool(input, opts) do
     call_typed_tool(input, opts, mutation?: true)
   end
@@ -155,12 +158,11 @@ defmodule Jido.Connect.MCP.Runtime do
   end
 
   defp verify_live_schema(input, _opts, token, expected_hash, required_schema) do
-    with {:ok, tool} <- find_live_tool(token, input, nil, MapSet.new()),
+    with {:ok, tool} <- find_live_tool(token, input, nil, %{}),
          observed = Tool.from_mcp(tool),
          :ok <- require_schema_hash(input.tool_name, expected_hash, observed.schema_hash),
-         :ok <- require_compatible_schema(input.tool_name, required_schema, observed.input_schema),
-         :ok <- bind_schema(token, input.tool_name, observed.schema_hash) do
-      :ok
+         :ok <- require_compatible_schema(input.tool_name, required_schema, observed.input_schema) do
+      bind_schema(token, input.tool_name, observed.schema_hash)
     end
   end
 
@@ -175,19 +177,23 @@ defmodule Jido.Connect.MCP.Runtime do
           {:ok, tool}
 
         error ->
-          next = Jido.Connect.Data.get(data, :nextCursor)
-
-          cond do
-            is_nil(next) ->
-              error
-
-            not is_binary(next) or MapSet.member?(seen, next) or MapSet.size(seen) >= 100 ->
-              {:error, invalid_response(data)}
-
-            true ->
-              find_live_tool(token, input, next, MapSet.put(seen, next))
-          end
+          find_live_tool_next_page(token, input, data, seen, error)
       end
+    end
+  end
+
+  defp find_live_tool_next_page(token, input, data, seen, error) do
+    next = Data.get(data, :nextCursor)
+
+    cond do
+      is_nil(next) ->
+        error
+
+      not is_binary(next) or Map.has_key?(seen, next) or map_size(seen) >= 100 ->
+        {:error, invalid_response(data)}
+
+      true ->
+        find_live_tool(token, input, next, Map.put(seen, next, true))
     end
   end
 
@@ -195,7 +201,7 @@ defmodule Jido.Connect.MCP.Runtime do
     tool =
       data
       |> Map.get("tools", Map.get(data, :tools, []))
-      |> Enum.find(&(Jido.Connect.Data.get(&1, "name") == tool_name))
+      |> Enum.find(&(Data.get(&1, "name") == tool_name))
 
     case tool do
       %{} ->
@@ -296,22 +302,11 @@ defmodule Jido.Connect.MCP.Runtime do
   end
 
   defp normalize_response({:ok, data}, operation) when is_map(data) do
-    key =
-      case operation do
-        :list_tools -> :tools
-        :list_resources -> :resources
-        :list_resource_templates -> :resourceTemplates
-        :read_resource -> :contents
-        :list_prompts -> :prompts
-        :get_prompt -> :messages
-        _ -> nil
-      end
+    key = response_entries_key(operation)
+    entries = if key, do: Data.get(data, key), else: []
+    cursor = Data.get(data, :nextCursor)
 
-    entries = if key, do: Jido.Connect.Data.get(data, key), else: []
-    cursor = Jido.Connect.Data.get(data, :nextCursor)
-
-    if is_list(entries) and Enum.all?(entries, &is_map/1) and
-         (is_nil(cursor) or is_binary(cursor)) do
+    if valid_entries?(entries) and valid_cursor?(cursor) do
       {:ok, data}
     else
       {:error, invalid_response(data)}
@@ -324,6 +319,18 @@ defmodule Jido.Connect.MCP.Runtime do
       response -> {:error, invalid_response(response)}
     end
   end
+
+  defp response_entries_key(:list_tools), do: :tools
+  defp response_entries_key(:list_resources), do: :resources
+  defp response_entries_key(:list_resource_templates), do: :resourceTemplates
+  defp response_entries_key(:read_resource), do: :contents
+  defp response_entries_key(:list_prompts), do: :prompts
+  defp response_entries_key(:get_prompt), do: :messages
+  defp response_entries_key(_operation), do: nil
+
+  defp valid_entries?(entries), do: is_list(entries) and Enum.all?(entries, &is_map/1)
+
+  defp valid_cursor?(cursor), do: is_nil(cursor) or is_binary(cursor)
 
   defp timeout(input), do: Map.get(input, :timeout)
 

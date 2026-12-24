@@ -32,6 +32,7 @@ defmodule Jido.Connect.TestSupport.LiveSmoke do
   an ExUnit skip that names the variable.
   """
 
+  alias Jido.Connect.TestSupport.LiveSmoke
   alias Jido.Connect.TestSupport.LiveSmoke.{Recorder, Sanitize}
 
   @variables %{
@@ -111,7 +112,7 @@ defmodule Jido.Connect.TestSupport.LiveSmoke do
   """
   defmacro env!(names) do
     quote do
-      Jido.Connect.TestSupport.LiveSmoke.env_tags(unquote(names), __ENV__)
+      LiveSmoke.env_tags(unquote(names), __ENV__)
     end
   end
 
@@ -122,7 +123,7 @@ defmodule Jido.Connect.TestSupport.LiveSmoke do
   """
   defmacro write!(provider) do
     quote do
-      Jido.Connect.TestSupport.LiveSmoke.write_tags(unquote(provider), __ENV__)
+      LiveSmoke.write_tags(unquote(provider), __ENV__)
     end
   end
 
@@ -439,7 +440,12 @@ defmodule Jido.Connect.TestSupport.LiveSmoke do
 
   defp patch_req_options!(app, key) do
     previous = Application.fetch_env(app, key)
-    options = with {:ok, options} <- previous, do: options, else: (_error -> [])
+
+    options =
+      case previous do
+        {:ok, options} -> options
+        :error -> []
+      end
 
     if Keyword.has_key?(options, :plug) do
       raise ArgumentError,

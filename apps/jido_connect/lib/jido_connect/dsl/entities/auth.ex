@@ -1,8 +1,11 @@
 defmodule Jido.Connect.Dsl.Entities.Auth do
   @moduledoc false
 
+  @typep entity :: %Spark.Dsl.Entity{}
+
   alias Jido.Connect.Dsl
 
+  @spec auth_profiles() :: entity()
   def auth_profiles do
     %Spark.Dsl.Entity{
       name: :auth_profiles,
@@ -15,6 +18,7 @@ defmodule Jido.Connect.Dsl.Entities.Auth do
     }
   end
 
+  @spec access() :: entity()
   def access do
     %Spark.Dsl.Entity{
       name: :access,
@@ -31,6 +35,7 @@ defmodule Jido.Connect.Dsl.Entities.Auth do
     }
   end
 
+  @spec requirements() :: entity()
   def requirements do
     %Spark.Dsl.Entity{
       name: :requirements,
@@ -42,6 +47,7 @@ defmodule Jido.Connect.Dsl.Entities.Auth do
     }
   end
 
+  @spec oauth2() :: entity()
   def oauth2 do
     %Spark.Dsl.Entity{
       name: :oauth2,
@@ -53,6 +59,7 @@ defmodule Jido.Connect.Dsl.Entities.Auth do
     }
   end
 
+  @spec api_key() :: entity()
   def api_key do
     %Spark.Dsl.Entity{
       name: :api_key,
@@ -64,6 +71,7 @@ defmodule Jido.Connect.Dsl.Entities.Auth do
     }
   end
 
+  @spec app_installation() :: entity()
   def app_installation do
     %Spark.Dsl.Entity{
       name: :app_installation,
@@ -75,6 +83,7 @@ defmodule Jido.Connect.Dsl.Entities.Auth do
     }
   end
 
+  @spec service_account() :: entity()
   def service_account do
     %Spark.Dsl.Entity{
       name: :service_account,
@@ -86,6 +95,7 @@ defmodule Jido.Connect.Dsl.Entities.Auth do
     }
   end
 
+  @spec domain_delegated_service_account() :: entity()
   def domain_delegated_service_account do
     %Spark.Dsl.Entity{
       name: :domain_delegated_service_account,

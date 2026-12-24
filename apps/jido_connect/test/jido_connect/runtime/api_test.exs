@@ -26,6 +26,19 @@ defmodule Jido.Connect.Runtime.ApiTest do
     end
   end
 
+  defmodule StructErrorHandler do
+    def run(_input, _context), do: {:error, %URI{host: "api.example.com"}}
+  end
+
+  defmodule OptionalOutputHandler do
+    def run(%{repo: "string"}, _context), do: {:ok, "not a map"}
+    def run(%{repo: repo}, _context), do: {:ok, %{repo: repo, note: nil}}
+  end
+
+  defmodule ErrorPollHandler do
+    def poll(_config, _context), do: {:error, :rate_limited}
+  end
+
   test "invoke and poll reject a lease that expires during policy authorization" do
     spec =
       RuntimeFixtures.spec(%{
@@ -368,6 +381,99 @@ defmodule Jido.Connect.Runtime.ApiTest do
                %{repo: "org/repo"},
                context: context,
                credential_lease: lease
+             )
+  end
+
+  test "top-level prepare and commit reject malformed arguments" do
+    assert {:error,
+            %Connect.Error.ValidationError{reason: :invalid_preparation, subject: :not_a_string}} =
+             Connect.prepare(RuntimeFixtures.Integration, :not_a_string, %{})
+
+    assert {:error, %Connect.Error.ValidationError{reason: :invalid_commit, subject: %{}}} =
+             Connect.commit(RuntimeFixtures.Integration, %{}, %{})
+  end
+
+  test "prepare reports unknown actions" do
+    assert {:error,
+            %Connect.Error.ValidationError{reason: :unknown_action, subject: "demo.repo.missing"}} =
+             Connect.prepare(RuntimeFixtures.spec(), "demo.repo.missing", %{repo: "a/b"})
+  end
+
+  test "invalid poll arguments report their types" do
+    for {config, opts, details} <- [
+          {%{}, "opts", %{config_type: :map, opts_type: :string}},
+          {1, :opts, %{config_type: :integer, opts_type: :atom}},
+          {1.5, {:opts}, %{config_type: :float, opts_type: :unknown}}
+        ] do
+      assert {:error, %Connect.Error.ValidationError{reason: :invalid_poll, details: ^details}} =
+               Connect.poll(RuntimeFixtures.Integration, "demo.repo.changed", config, opts)
+    end
+  end
+
+  test "validate_spec! returns a valid spec" do
+    spec = RuntimeFixtures.spec()
+    assert Connect.validate_spec!(spec) == spec
+  end
+
+  test "handler error structs that are not Connect errors become execution errors" do
+    spec = RuntimeFixtures.spec(%{action: %{handler: StructErrorHandler}})
+    {context, lease} = RuntimeFixtures.context_and_lease()
+
+    assert {:error,
+            %Connect.Error.ExecutionError{
+              phase: :handler,
+              message: "Provider handler failed",
+              details: %{operation_id: "demo.repo.show", error: error}
+            }} =
+             Connect.invoke(spec, "demo.repo.show", %{repo: "a/b"},
+               context: context,
+               credential_lease: lease
+             )
+
+    assert %{"host" => "api.example.com"} = error
+  end
+
+  test "poll handler errors carry the trigger id" do
+    spec = RuntimeFixtures.spec(%{trigger: %{handler: ErrorPollHandler}})
+    {context, lease} = RuntimeFixtures.context_and_lease()
+
+    assert {:error,
+            %Connect.Error.ExecutionError{
+              phase: :handler,
+              details: %{operation_id: "demo.repo.changed", error: "rate_limited"}
+            }} =
+             Connect.poll(spec, "demo.repo.changed", %{repo: "a/b"},
+               context: context,
+               credential_lease: lease
+             )
+  end
+
+  test "output projection drops nil optional fields and validates non-map output" do
+    optional = Connect.Field.new!(%{name: :note, type: :string, required?: false})
+
+    spec =
+      RuntimeFixtures.spec(%{
+        action: %{
+          handler: OptionalOutputHandler,
+          output: [RuntimeFixtures.field(:repo), optional],
+          output_schema: Zoi.object(%{repo: Zoi.string(), note: Zoi.string() |> Zoi.optional()})
+        }
+      })
+
+    {context, lease} = RuntimeFixtures.context_and_lease()
+    opts = [context: context, credential_lease: lease]
+
+    assert {:ok, output} = Connect.invoke(spec, "demo.repo.show", %{repo: "a/b"}, opts)
+    assert output == %{repo: "a/b"}
+
+    assert {:error, %Connect.Error.ValidationError{reason: :output}} =
+             Connect.invoke(spec, "demo.repo.show", %{repo: "string"}, opts)
+  end
+
+  test "invalid context attribute maps are validation errors" do
+    assert {:error, %Connect.Error.ValidationError{reason: :context}} =
+             Connect.invoke(RuntimeFixtures.spec(), "demo.repo.show", %{repo: "a/b"},
+               context: %{tenant_id: 7}
              )
   end
 end

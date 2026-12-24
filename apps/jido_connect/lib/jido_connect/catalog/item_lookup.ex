@@ -83,7 +83,12 @@ defmodule Jido.Connect.Catalog.ItemLookup do
      )}
   end
 
+  @spec key(Item.t()) :: {String.t(), atom(), String.t()}
   def key(%Item{} = item), do: {provider_key(item.provider), item.type, item.id}
+
+  @spec provider_key(String.Chars.t()) :: String.t()
   def provider_key(provider), do: provider |> to_string() |> String.trim()
+
+  @spec item_id_key(String.Chars.t()) :: String.t()
   def item_id_key(item_id), do: item_id |> to_string() |> String.trim()
 end

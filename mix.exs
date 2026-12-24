@@ -10,7 +10,9 @@ defmodule JidoConnect.MixProject do
       source_url: "https://github.com/agentjido/jido_connect",
       docs: docs(),
       deps: deps(),
-      aliases: aliases()
+      aliases: aliases(),
+      # Umbrella apps share this PLT. Apps that define Mix tasks need :mix.
+      dialyzer: [plt_add_apps: [:mix]]
     ]
   end
 
@@ -55,7 +57,7 @@ defmodule JidoConnect.MixProject do
         "CHANGELOG.md",
         "CONTRIBUTING.md",
         "LICENSE",
-        "usage-rules.md",
+        "apps/jido_connect/usage-rules.md",
         "apps/jido_connect/guides/authoring_connector.md",
         "apps/jido_connect/guides/mcp_bridge.md",
         "docs/architecture.md",

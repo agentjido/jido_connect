@@ -55,8 +55,14 @@ defmodule JidoConnectCore.MixProject do
       {:splode, "~> 0.3.0"},
       {:spark, "~> 2.7"},
       {:telemetry, "~> 1.3"},
-      {:zoi, "~> 0.19.0"}
+      {:zoi, "~> 0.19.0"},
+      {:plumbline, "1.0.0-rc.1", only: plumbline_envs(), runtime: false}
     ]
+  end
+
+  # Plumbline requires Elixir 1.20. Keep the dependency in the lock on older versions.
+  defp plumbline_envs do
+    if Version.match?(System.version(), "~> 1.20"), do: [:dev, :test], else: []
   end
 
   defp aliases do
@@ -81,7 +87,7 @@ defmodule JidoConnectCore.MixProject do
         "GitHub" => "https://github.com/agentjido/jido_connect",
         "Docs" => "https://hexdocs.pm/jido_connect"
       },
-      files: ~w(lib guides mix.exs README.md LICENSE CHANGELOG.md)
+      files: ~w(lib guides mix.exs README.md LICENSE CHANGELOG.md usage-rules.md)
     ]
   end
 
@@ -92,7 +98,82 @@ defmodule JidoConnectCore.MixProject do
         "README.md",
         "guides/mcp_bridge.md",
         "guides/authoring_connector.md",
+        "usage-rules.md",
         "CHANGELOG.md"
+      ],
+      groups_for_extras: [
+        Guides: ~r/guides\/.*/
+      ],
+      groups_for_modules: [
+        "Connector DSL": [
+          Jido.Connect,
+          Jido.Connect.Spec,
+          Jido.Connect.ActionSpec,
+          Jido.Connect.TriggerSpec,
+          Jido.Connect.AuthProfile,
+          Jido.Connect.Field,
+          Jido.Connect.NamedSchema,
+          Jido.Connect.Data,
+          Jido.Connect.Scope,
+          Jido.Connect.ScopeRequirements,
+          Jido.Connect.ConnectorCapability,
+          Jido.Connect.Taxonomy
+        ],
+        Runtime: [
+          Jido.Connect.Run,
+          Jido.Connect.PreparedAction,
+          Jido.Connect.ActionPreview,
+          Jido.Connect.Polling,
+          Jido.Connect.Event,
+          Jido.Connect.Http,
+          Jido.Connect.ProviderResponse,
+          Jido.Connect.Provider,
+          Jido.Connect.Provider.Transport
+        ],
+        "Connections and Credentials": [
+          Jido.Connect.Connection,
+          Jido.Connect.ConnectionSelector,
+          Jido.Connect.Context,
+          Jido.Connect.CredentialLease,
+          Jido.Connect.CredentialResolver,
+          Jido.Connect.OAuth,
+          Jido.Connect.AccountSetup,
+          Jido.Connect.AccountSetup.BrowserFlow,
+          Jido.Connect.AccountSetup.Credential,
+          Jido.Connect.AccountSetup.DeviceFlow
+        ],
+        "Authorization and Policy": [
+          Jido.Connect.Authorization,
+          Jido.Connect.ExecutionAuthorization,
+          Jido.Connect.Policy,
+          Jido.Connect.PolicyRequirement,
+          Jido.Connect.Security,
+          Jido.Connect.Sanitizer
+        ],
+        Webhooks: [
+          Jido.Connect.Webhook,
+          Jido.Connect.WebhookDelivery
+        ],
+        Catalog: [
+          ~r/^Jido\.Connect\.Catalog/,
+          Jido.Connect.AI.CatalogToolSource
+        ],
+        "Jido Integration": [
+          ~r/^Jido\.Connect\.Jido\./,
+          Jido.Connect.Plugin,
+          Jido.Connect.Sensor
+        ],
+        MCP: [
+          ~r/^Jido\.Connect\.MCP/
+        ],
+        "Errors and Telemetry": [
+          ~r/^Jido\.Connect\.Error/,
+          Jido.Connect.Telemetry
+        ],
+        Development: [
+          ~r/^Jido\.Connect\.Dev\./,
+          ~r/^Mix\.Tasks\./
+        ]
       ],
       source_ref: "release/3.0"
     ]

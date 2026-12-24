@@ -1,6 +1,9 @@
 defmodule Jido.Connect.CatalogPacksUmbrellaTest do
   use ExUnit.Case, async: true
 
+  @moduletag :umbrella
+
+  alias Jido.AI.ToolSource
   alias Jido.Connect.AI.CatalogToolSource
   alias Jido.Connect.Catalog
   alias Jido.Connect.Catalog.Pack
@@ -25,9 +28,9 @@ defmodule Jido.Connect.CatalogPacksUmbrellaTest do
       assert function_exported?(integration, :catalog_packs, 0),
              "#{inspect(integration)} must export catalog_packs/0"
 
-      packs = apply(pack_module, :all, [])
+      packs = pack_module.all()
 
-      assert packs == apply(integration, :catalog_packs, [])
+      assert packs == integration.catalog_packs()
 
       assert is_list(packs) and packs != [],
              "#{inspect(pack_module)}.all/0 must return a non-empty pack list"
@@ -61,7 +64,7 @@ defmodule Jido.Connect.CatalogPacksUmbrellaTest do
     if Enum.all?(items, &(&1.risk in [:read, :metadata])) do
       assert pack.metadata.risk in [:read, :metadata]
       assert {:ok, source} = CatalogToolSource.new(integration, pack)
-      assert {:ok, [_ | _]} = Jido.AI.ToolSource.load(%{jido_ai_tool_sources: [source]})
+      assert {:ok, [_ | _]} = ToolSource.load(%{jido_ai_tool_sources: [source]})
     else
       assert pack.metadata.risk in [:write, :privileged, :destructive, :mixed]
 

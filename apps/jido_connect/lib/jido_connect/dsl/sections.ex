@@ -3,6 +3,7 @@ defmodule Jido.Connect.Dsl.Sections do
 
   alias Jido.Connect.Dsl.Entities.{Auth, Catalog, Fields, Operations}
 
+  @spec sections() :: [Spark.Dsl.Section.t()]
   def sections do
     [
       Catalog.integration_section(),

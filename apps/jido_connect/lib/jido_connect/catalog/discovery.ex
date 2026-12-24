@@ -1,7 +1,7 @@
 defmodule Jido.Connect.Catalog.Discovery do
   @moduledoc false
 
-  alias Jido.Connect.{Callback, Provider}
+  alias Jido.Connect.{Callback, Error, Provider}
   alias Jido.Connect.Catalog.{Builder, Diagnostic, DiscoveryResult, Filter, Search}
 
   @provider_env_key :jido_connect_providers
@@ -101,7 +101,7 @@ defmodule Jido.Connect.Catalog.Discovery do
       {:error, %_{} = error} ->
         {:diagnostic,
          diagnostic(module, :entry_failed, "Catalog entry could not be built", %{
-           error: Jido.Connect.Error.to_map(error)
+           error: Error.to_map(error)
          })}
 
       {:error, reason} ->
@@ -161,4 +161,6 @@ defmodule Jido.Connect.Catalog.Discovery do
   rescue
     _error -> nil
   end
+
+  defp normalize_module(_module), do: nil
 end

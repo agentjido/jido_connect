@@ -37,6 +37,12 @@ defmodule Jido.Connect.MCP.Endpoint do
     client_options: []
   ]
 
+  @doc """
+  Validates endpoint attributes and builds an endpoint with the given ID.
+
+  Returns `{:error, reason}` when the ID, transport, client info, protocol
+  version, capabilities, or timeouts are invalid.
+  """
   @spec new(id(), map() | keyword()) :: {:ok, t()} | {:error, term()}
   def new(id, attrs) when (is_atom(id) or is_binary(id)) and is_list(attrs) do
     if Keyword.keyword?(attrs), do: new(id, Map.new(attrs)), else: invalid_id(id)

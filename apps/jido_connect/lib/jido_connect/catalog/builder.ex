@@ -483,14 +483,7 @@ defmodule Jido.Connect.Catalog.Builder do
     |> case do
       nil -> nil
       version when is_list(version) -> List.to_string(version)
-      version -> to_string(version)
     end
-  end
-
-  defp package_version(package) when is_binary(package) do
-    package
-    |> normalize_package()
-    |> package_version()
   end
 
   defp spec_package(%{package: package, metadata: metadata}) do

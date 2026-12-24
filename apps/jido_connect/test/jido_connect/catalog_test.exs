@@ -2,8 +2,9 @@ defmodule Jido.Connect.CatalogTest do
   use ExUnit.Case, async: false
 
   alias Jido.Connect.Catalog
-  alias Jido.Connect.CatalogFixtures
   alias Jido.Connect.Catalog.Actions.{CallTool, DescribeTool, SearchTools}
+  alias Jido.Connect.CatalogFixtures
+  alias Jido.Plugin.Normalizer
 
   defmodule PreferActionRanker do
     def rank(_query, candidates) do
@@ -37,7 +38,7 @@ defmodule Jido.Connect.CatalogTest do
 
     def run(params, %{agent_state: state} = context) do
       with {:ok, %{results: results}} <-
-             Jido.Connect.Catalog.Actions.SearchTools.run(params, context) do
+             SearchTools.run(params, context) do
         {:ok, %{state | catalog_results: results}}
       end
     end
@@ -851,7 +852,7 @@ defmodule Jido.Connect.CatalogTest do
                 manifest: %Jido.Plugin.Manifest{module: Catalog.Plugin, agent: Catalog.Plugin}
               }
             ]} =
-             Jido.Plugin.Normalizer.normalize_all([
+             Normalizer.normalize_all([
                {Catalog.Plugin, modules: [CatalogFixtures.Integration]}
              ])
 

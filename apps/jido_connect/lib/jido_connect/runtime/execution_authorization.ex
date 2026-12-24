@@ -12,8 +12,21 @@ defmodule Jido.Connect.ExecutionAuthorization do
 
   @ai_actor_types [:agent, :ai, :assistant, "agent", "ai", "assistant"]
 
+  @doc """
+  Checks host-issued execution authorization evidence against a prepared action.
+
+  Return `:ok`, `true`, `:allow`, `:allowed`, or `{:ok, value}` to allow the
+  commit. Any other value denies it.
+  """
   @callback validate(term(), PreparedAction.t(), Context.t(), map()) :: term()
 
+  @doc """
+  Returns whether an action needs host execution authorization in this context.
+
+  Destructive actions and actions with `:always` or an unknown confirmation
+  setting always need it. `:required_for_ai` actions need it when the context
+  actor type is an agent, AI, or assistant.
+  """
   @spec confirmation_required?(ActionSpec.t(), Context.t()) :: boolean()
   def confirmation_required?(%ActionSpec{} = action, %Context{} = context) do
     destructive?(action) or
@@ -22,6 +35,13 @@ defmodule Jido.Connect.ExecutionAuthorization do
       action.confirmation not in [:none, :required_for_ai, :always]
   end
 
+  @doc """
+  Checks whether a direct `invoke/4` call may run an action that needs confirmation.
+
+  The `:direct_mutation_mode` option, or the `:jido_connect` application setting
+  of the same name, selects `:allow` (logs a deprecation warning) or `:deny`.
+  Actions that need no confirmation always return `:ok`.
+  """
   @spec require_direct_allowed(ActionSpec.t(), Context.t(), keyword() | map()) ::
           :ok | {:error, Error.error()}
   def require_direct_allowed(%ActionSpec{} = action, %Context{} = context, opts) do
@@ -51,6 +71,14 @@ defmodule Jido.Connect.ExecutionAuthorization do
     end
   end
 
+  @doc """
+  Validates execution authorization for a prepared action before commit.
+
+  When the action needs confirmation, `:execution_authorization` must hold host
+  evidence and `:authorization_validator` must accept it. The validator may be
+  a 3 or 4 arity function, a module implementing this behaviour, or a
+  `{module, function}` tuple.
+  """
   @spec validate(PreparedAction.t(), ActionSpec.t(), Context.t(), keyword() | map()) ::
           :ok | {:error, Error.error()}
   def validate(%PreparedAction{} = prepared, %ActionSpec{} = action, %Context{} = context, opts) do

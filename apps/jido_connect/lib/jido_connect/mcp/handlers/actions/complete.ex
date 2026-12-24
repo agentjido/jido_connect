@@ -1,4 +1,9 @@
 defmodule Jido.Connect.MCP.Handlers.Actions.Complete do
   @moduledoc false
-  def run(input, opts), do: Jido.Connect.MCP.Runtime.read_operation(:complete, input, opts)
+
+  alias Jido.Connect.Error
+  alias Jido.Connect.MCP.Runtime
+
+  @spec run(map(), map()) :: {:ok, map()} | {:error, Error.error()}
+  def run(input, opts), do: Runtime.read_operation(:complete, input, opts)
 end

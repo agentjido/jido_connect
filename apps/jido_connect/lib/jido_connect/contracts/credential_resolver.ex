@@ -16,6 +16,8 @@ defmodule Jido.Connect.CredentialResolver do
               {:ok, CredentialLease.t()} | {:error, AuthError.t()}
 
   @doc false
+  @spec resolve(term(), term(), String.t() | nil, map()) ::
+          {:ok, CredentialLease.t()} | {:error, Error.error()}
   def resolve(resolver, %Context{} = context, operation_id, input)
       when is_atom(resolver) and not is_nil(resolver) do
     case Callback.call(resolver, :resolve_lease, [context, operation_id, input],

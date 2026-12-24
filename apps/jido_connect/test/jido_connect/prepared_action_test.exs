@@ -25,6 +25,19 @@ defmodule Jido.Connect.PreparedActionTest do
     end
   end
 
+  defmodule ResultPreview do
+    @behaviour Jido.Connect.ActionPreview
+
+    @impl true
+    def preview(%{repo: "ok/" <> _rest = repo}, _context), do: {:ok, %{target: repo}}
+
+    def preview(%{repo: "auth/" <> _rest}, _context),
+      do: {:error, Connect.Error.auth("Preview denied", reason: :preview_denied)}
+
+    def preview(%{repo: "struct/" <> _rest}, _context), do: {:error, %URI{host: "example.com"}}
+    def preview(%{repo: _repo}, _context), do: {:error, :rate_limited}
+  end
+
   defmodule InvalidPreview do
     @behaviour Jido.Connect.ActionPreview
 
@@ -517,6 +530,122 @@ defmodule Jido.Connect.PreparedActionTest do
     refute_received {:handler_called, _repo}
   end
 
+  test "prepare normalizes tagged provider preview results", state do
+    spec = RuntimeFixtures.spec(%{action: %{preview: ResultPreview}})
+    state = %{state | spec: spec}
+
+    assert {:ok, prepared} = prepare(%{state | input: %{repo: "ok/repo"}})
+    assert prepared.preview["target"] == "ok/repo"
+
+    assert {:error, %Connect.Error.AuthError{reason: :preview_denied}} =
+             prepare(%{state | input: %{repo: "auth/repo"}})
+
+    assert {:error,
+            %Connect.Error.ExecutionError{
+              phase: :preview,
+              details: %{operation_id: "demo.repo.show", error: %{"host" => "example.com"}}
+            }} = prepare(%{state | input: %{repo: "struct/repo"}})
+
+    assert {:error,
+            %Connect.Error.ExecutionError{
+              phase: :preview,
+              details: %{error: "rate_limited"}
+            }} = prepare(%{state | input: %{repo: "other/repo"}})
+  end
+
+  test "previews list string and unsupported input keys by name", state do
+    action = hd(state.spec.actions)
+
+    assert {:ok, %{input_fields: ["repo", "unknown", "zeta"]}} =
+             Connect.ExecutionSnapshot.preview(
+               action,
+               %{"zeta" => 1, {:nested, :key} => 2, repo: "a/b"},
+               state.context.connection
+             )
+  end
+
+  test "expired? compares the expiry with the current time by default", state do
+    assert {:ok, prepared} = prepare(state)
+
+    refute Connect.PreparedAction.expired?(prepared)
+    assert Connect.PreparedAction.expired?(%{prepared | expires_at: ~U[2020-01-01 00:00:00Z]})
+  end
+
+  test "dump converts host-supplied preview terms to JSON-safe values", state do
+    assert {:ok, prepared} = prepare(state)
+
+    preview = %{
+      :at => ~U[2026-01-02 03:04:05Z],
+      :pair => {:ok, 1},
+      :mode => :fast,
+      :ref => self(),
+      1 => "one"
+    }
+
+    dumped = Connect.PreparedAction.dump(%{prepared | preview: preview})
+
+    assert dumped["preview"] == %{
+             "at" => "2026-01-02T03:04:05Z",
+             "pair" => ["ok", 1],
+             "mode" => "fast",
+             "ref" => inspect(self()),
+             "1" => "one"
+           }
+
+    assert Jason.encode!(dumped)
+  end
+
+  test "load accepts atom integration ids, atoms, and DateTime values", state do
+    assert {:ok, prepared} = prepare(state)
+    dump = Connect.PreparedAction.dump(prepared)
+
+    assert {:ok, loaded} =
+             dump
+             |> Map.merge(%{
+               "integration_id" => :demo,
+               "risk" => :write,
+               "prepared_at" => prepared.prepared_at
+             })
+             |> Connect.PreparedAction.load()
+
+    assert loaded.integration_id == "demo"
+    assert loaded.risk == :write
+    assert loaded.prepared_at == prepared.prepared_at
+  end
+
+  test "load reports the first malformed field", state do
+    assert {:ok, prepared} = prepare(state)
+    dump = Connect.PreparedAction.dump(prepared)
+
+    cases = [
+      {Map.delete(dump, "version"), %{missing: :version}},
+      {Map.put(dump, "integration_id", 42), %{field: :integration_id, expected: :string}},
+      {Map.put(dump, "risk", 42), %{field: :risk, expected: :existing_atom_name}},
+      {Map.put(dump, "confirmation", "never_defined_confirmation_#{System.unique_integer()}"),
+       %{field: :confirmation, expected: :existing_atom_name}},
+      {Map.put(dump, "prepared_at", 42), %{field: :prepared_at, expected: :iso8601_datetime}},
+      {Map.put(dump, "confirmation_required", "yes"),
+       %{field: :confirmation_required, expected: :boolean}},
+      {Map.put(dump, "preview", "none"), %{field: :preview, expected: :map}},
+      {Map.delete(dump, "lease_hash"), %{field: :lease_hash, expected: :string}},
+      {Map.put(dump, "execution_id", 42), %{field: :execution_id, expected: :string_or_nil}}
+    ]
+
+    for {payload, details} <- cases do
+      assert {:error,
+              %Connect.Error.ValidationError{
+                reason: :invalid_prepared_action_dump,
+                details: ^details
+              }} = Connect.PreparedAction.load(payload)
+    end
+
+    assert {:error,
+            %Connect.Error.ValidationError{
+              reason: :invalid_prepared_action_dump,
+              details: %{expected: :map}
+            }} = Connect.PreparedAction.load("not a map")
+  end
+
   test "the prepared value does not retain input or credential fields", state do
     secret_lease = %{state.lease | fields: %{access_token: "secret-value"}}
 
@@ -672,8 +801,7 @@ defmodule Jido.Connect.PreparedActionTest do
   end
 
   defp existing_atom?(value) do
-    String.to_existing_atom(value)
-    true
+    is_atom(String.to_existing_atom(value))
   rescue
     ArgumentError -> false
   end

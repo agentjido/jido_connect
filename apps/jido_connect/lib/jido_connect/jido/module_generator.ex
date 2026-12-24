@@ -2,7 +2,9 @@ defmodule Jido.Connect.Jido.ModuleGenerator do
   @moduledoc false
 
   alias Jido.Connect.Jido.{ActionProjection, PluginProjection, SensorProjection}
+  alias Jido.Connect.{JidoActionRuntime, JidoPluginRuntime, JidoSensorRuntime}
 
+  @spec generated_modules_ast(PluginProjection.t()) :: [Macro.t()]
   def generated_modules_ast(%PluginProjection{} = projection) do
     action_modules = Enum.map(projection.actions, &action_module_ast/1)
     sensor_modules = Enum.map(projection.sensors, &sensor_module_ast/1)
@@ -29,7 +31,7 @@ defmodule Jido.Connect.Jido.ModuleGenerator do
 
         @impl Jido.Action
         def run(params, context) do
-          Jido.Connect.JidoActionRuntime.run(@projection, params, context)
+          JidoActionRuntime.run(@projection, params, context)
         end
       end
     end
@@ -54,15 +56,21 @@ defmodule Jido.Connect.Jido.ModuleGenerator do
         def signal_source, do: @projection.signal_source
         def runtime_mode, do: @projection.runtime_mode
 
-        @impl Jido.Connect.Sensor
-        def init(config, context) do
-          Jido.Connect.JidoSensorRuntime.init(@projection, config, context)
-        end
+        unquote(sensor_callbacks_ast())
+      end
+    end
+  end
 
-        @impl Jido.Connect.Sensor
-        def handle_event(event, state) do
-          Jido.Connect.JidoSensorRuntime.handle_event(@projection, event, state)
-        end
+  defp sensor_callbacks_ast do
+    quote do
+      @impl Jido.Connect.Sensor
+      def init(config, context) do
+        JidoSensorRuntime.init(@projection, config, context)
+      end
+
+      @impl Jido.Connect.Sensor
+      def handle_event(event, state) do
+        JidoSensorRuntime.handle_event(@projection, event, state)
       end
     end
   end
@@ -89,16 +97,16 @@ defmodule Jido.Connect.Jido.ModuleGenerator do
 
         def actions(config \\ %{}) do
           @projection
-          |> Jido.Connect.JidoPluginRuntime.filtered_actions(config)
+          |> JidoPluginRuntime.filtered_actions(config)
           |> Enum.map(& &1.module)
         end
 
         def subscriptions(config, context) do
-          Jido.Connect.JidoPluginRuntime.subscriptions(@projection, config, context)
+          JidoPluginRuntime.subscriptions(@projection, config, context)
         end
 
         def tool_availability(config \\ %{}) do
-          Jido.Connect.JidoPluginRuntime.tool_availability(@projection, config)
+          JidoPluginRuntime.tool_availability(@projection, config)
         end
       end
     end

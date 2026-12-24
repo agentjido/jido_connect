@@ -18,6 +18,17 @@ defmodule Jido.Connect.Plugin do
 
   defmodule Binding do
     @moduledoc false
+
+    @type t :: %__MODULE__{
+            name: atom() | nil,
+            integration: module() | nil,
+            actions: [module()] | nil,
+            triggers: [String.t()] | nil,
+            signals: [String.t()] | nil,
+            credential_resolver: module() | nil,
+            __spark_metadata__: Spark.Dsl.Entity.spark_meta() | nil
+          }
+
     defstruct [
       :name,
       :integration,
@@ -107,18 +118,26 @@ defmodule Jido.Connect.Plugin do
   def admit(_runtime, %Admission{caller_context: caller, signal: signal}, opts) do
     bindings = Keyword.fetch!(opts, :bindings)
 
-    with contexts when is_map(contexts) <- Map.get(caller, :connect, %{}) do
-      contexts =
-        for %{name: name} <- bindings,
-            context = Map.get(contexts, name),
-            is_map(context),
-            into: %{} do
-          {name, binding_options(context)}
-        end
+    case Map.get(caller, :connect, %{}) do
+      contexts when is_map(contexts) ->
+        {:ok,
+         %{
+           bindings: bindings,
+           contexts: binding_contexts(bindings, contexts),
+           signal_type: signal && signal.type
+         }}
 
-      {:ok, %{bindings: bindings, contexts: contexts, signal_type: signal && signal.type}}
-    else
-      _other -> {:error, Error.config("Expected Connect contexts by binding name", key: :connect)}
+      _other ->
+        {:error, Error.config("Expected Connect contexts by binding name", key: :connect)}
+    end
+  end
+
+  defp binding_contexts(bindings, contexts) do
+    for %{name: name} <- bindings,
+        context = Map.get(contexts, name),
+        is_map(context),
+        into: %{} do
+      {name, binding_options(context)}
     end
   end
 
@@ -126,6 +145,7 @@ defmodule Jido.Connect.Plugin do
   defp binding_options(context), do: Map.take(context, @context_keys)
 
   @doc false
+  @spec action_context(map(), module()) :: {:ok, map()} | {:error, Error.error()}
   def action_context(
         %{
           plugin_inputs: %{

@@ -4,9 +4,12 @@ defmodule Jido.Connect.Jido.RuntimeContext do
   alias Jido.Connect
   alias Jido.Connect.ConnectionSelector
   alias Jido.Connect.Error
+  alias Jido.Connect.Jido.{ActionProjection, SensorProjection}
   alias Jido.Connect.RuntimeControls
 
   @doc false
+  @spec integration_context(term()) ::
+          {:ok, Connect.Context.t()} | {:error, Error.error() | [Zoi.Error.t()]}
   def integration_context(%Connect.Context{} = context), do: {:ok, context}
 
   def integration_context(%{integration_context: %Connect.Context{} = context}),
@@ -28,6 +31,12 @@ defmodule Jido.Connect.Jido.RuntimeContext do
   def integration_context(_context), do: {:error, Error.context_required()}
 
   @doc false
+  @spec resolve_connection(
+          Connect.Context.t(),
+          map(),
+          ActionProjection.t() | SensorProjection.t(),
+          map()
+        ) :: {:ok, Connect.Context.t()} | {:error, Error.error()}
   def resolve_connection(
         %Connect.Context{connection: %Connect.Connection{}} = context,
         _runtime_context,
@@ -75,6 +84,7 @@ defmodule Jido.Connect.Jido.RuntimeContext do
     do: {:ok, context}
 
   @doc false
+  @spec runtime_opts(Connect.Context.t() | map(), Connect.Context.t(), map()) :: map()
   def runtime_opts(runtime_context, integration_context, extra \\ %{})
 
   def runtime_opts(%Connect.Context{}, integration_context, extra),

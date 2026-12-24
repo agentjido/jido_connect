@@ -12,6 +12,7 @@ defmodule Jido.Connect.OAuth do
 
   @user_agent "jido-connect"
 
+  @doc "Builds an authorization URL from an endpoint and params, dropping nil and empty values."
   @spec authorize_url(String.t(), map() | keyword()) :: String.t()
   def authorize_url(endpoint, params) when is_binary(endpoint) do
     params =
@@ -21,12 +22,23 @@ defmodule Jido.Connect.OAuth do
     Http.url_with_query(endpoint, params)
   end
 
+  @doc """
+  Returns `opts[key]`, or the `env_key` environment variable when the option is absent.
+
+  Raises a config error when neither is set.
+  """
   @spec fetch_required!(keyword(), atom(), String.t()) :: term()
   def fetch_required!(opts, key, env_key) when is_list(opts) and is_atom(key) do
     Keyword.get(opts, key) || System.get_env(env_key) ||
       raise Error.config("#{key} or #{env_key} is required", key: env_key)
   end
 
+  @doc """
+  Builds a Req client for token requests.
+
+  Requires `:base_url`. Accepts `:auth` and `:headers`; given headers replace the
+  default `accept` and `user-agent` headers with the same name.
+  """
   @spec req(keyword()) :: Req.Request.t()
   def req(opts \\ []) do
     Req.new(

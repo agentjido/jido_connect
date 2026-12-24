@@ -10,6 +10,8 @@ defmodule Jido.Connect.Spec do
     TriggerSpec
   }
 
+  alias Jido.Connect.Spec.Validator
+
   @schema Zoi.struct(
             __MODULE__,
             %{
@@ -37,9 +39,16 @@ defmodule Jido.Connect.Spec do
   @enforce_keys Zoi.Struct.enforce_keys(@schema)
   defstruct Zoi.Struct.struct_fields(@schema)
 
+  @doc "Returns the Zoi schema for this struct."
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
-  def new!(attrs), do: Zoi.parse!(@schema, attrs) |> Jido.Connect.Spec.Validator.validate!()
 
+  @doc "Builds the struct from attributes. Raises on invalid input or an invalid contract."
+  @spec new!(map()) :: t()
+  def new!(attrs), do: Zoi.parse!(@schema, attrs) |> Validator.validate!()
+
+  @doc "Builds the struct from attributes, returning the raised error on invalid input."
+  @spec new(map()) :: {:ok, t()} | {:error, Exception.t()}
   def new(attrs) do
     {:ok, new!(attrs)}
   rescue

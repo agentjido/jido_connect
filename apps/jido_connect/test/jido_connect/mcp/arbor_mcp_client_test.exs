@@ -4,10 +4,10 @@ defmodule Jido.Connect.MCP.ArborMCPClientTest do
   alias Jido.Connect
 
   alias Jido.Connect.MCP.{
+    ArborMCPClient,
     Endpoint,
     EndpointLeaseManager,
     EndpointResolver,
-    ArborMCPClient,
     HostEndpoint
   }
 

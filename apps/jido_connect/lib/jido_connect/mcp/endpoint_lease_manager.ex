@@ -9,7 +9,7 @@ defmodule Jido.Connect.MCP.EndpointLeaseManager do
   use GenServer
 
   alias Jido.Connect.{Connection, CredentialLease, Data, Error}
-  alias Jido.Connect.MCP.ClientSource
+  alias Jido.Connect.MCP.{ClientSource, HostEndpoint}
 
   @name __MODULE__
   @default_drain_timeout_ms 5_000
@@ -30,6 +30,8 @@ defmodule Jido.Connect.MCP.EndpointLeaseManager do
           required(:client_ref) => term()
         }
 
+  @doc "Starts the lease manager. Accepts `:name` and `:drain_timeout_ms`."
+  @spec start_link(keyword()) :: GenServer.on_start()
   def start_link(opts \\ []) do
     GenServer.start_link(__MODULE__, opts, name: Keyword.get(opts, :name, @name))
   end
@@ -41,6 +43,7 @@ defmodule Jido.Connect.MCP.EndpointLeaseManager do
     call({:acquire, connection, lease, source}, :infinity)
   end
 
+  @doc "Releases one active use of the endpoint generation named by the token."
   @spec release(token()) :: :ok
   def release(token) when is_map(token), do: call({:release, token})
 
@@ -60,6 +63,7 @@ defmodule Jido.Connect.MCP.EndpointLeaseManager do
     end
   end
 
+  @doc "Returns `:ok` while the token's endpoint generation is current, active, and unexpired."
   @spec ensure_dispatchable(token()) :: :ok | {:error, Error.error()}
   def ensure_dispatchable(token) when is_map(token),
     do: call({:ensure_dispatchable, token})
@@ -97,24 +101,29 @@ defmodule Jido.Connect.MCP.EndpointLeaseManager do
     end
   end
 
+  @doc "Retires every endpoint for the connection and blocks reuse of its current ownership."
   @spec revoke(connection_ref()) :: :ok | {:error, Error.error()}
   def revoke(connection) do
     with {:ok, key} <- connection_key(connection), do: call({:revoke, key})
   end
 
+  @doc "Revokes the connection's endpoints after the host removes the connection."
   @spec connection_removed(connection_ref()) :: :ok | {:error, Error.error()}
   def connection_removed(connection), do: revoke(connection)
 
+  @doc "Retires every endpoint for the connection as expired."
   @spec expire(connection_ref()) :: :ok | {:error, Error.error()}
   def expire(connection) do
     with {:ok, key} <- connection_key(connection), do: call({:expire, key})
   end
 
+  @doc "Stops every endpoint client for the connection without waiting for active calls to drain."
   @spec force_stop(connection_ref()) :: :ok | {:error, Error.error()}
   def force_stop(connection) do
     with {:ok, key} <- connection_key(connection), do: call({:force_stop, key})
   end
 
+  @doc "Returns public ownership records for the connection's endpoint generations, oldest first."
   @spec ownership(connection_ref()) :: [map()] | {:error, Error.error()}
   def ownership(connection) do
     with {:ok, key} <- connection_key(connection), do: call({:ownership, key})
@@ -136,23 +145,11 @@ defmodule Jido.Connect.MCP.EndpointLeaseManager do
   @impl true
   def handle_call({:acquire, connection, lease, source}, from, state) do
     with :ok <- CredentialLease.require_unexpired(lease),
-         :ok <- CredentialLease.validate_connection_binding(lease, connection) do
-      with {:ok, ownership} <- ownership_for(connection, lease, source) do
-        case acquire_record(ownership, state) do
-          {:ok, record, next_state} ->
-            {:reply, {:ok, token(record, lease.expires_at)}, next_state}
-
-          {:start, next_state} ->
-            start_pending(source, ownership, lease.expires_at, from, next_state)
-
-          {:error, error, next_state} ->
-            {:reply, {:error, error}, next_state}
-        end
-      else
-        {:error, error} -> {:reply, {:error, error}, state}
-      end
+         :ok <- CredentialLease.validate_connection_binding(lease, connection),
+         {:ok, ownership} <- ownership_for(connection, lease, source) do
+      reply_to_acquire(ownership, source, lease, from, state)
     else
-      {:error, %_{} = error} -> {:reply, {:error, error}, state}
+      {:error, error} -> {:reply, {:error, error}, state}
     end
   end
 
@@ -279,29 +276,46 @@ defmodule Jido.Connect.MCP.EndpointLeaseManager do
     end
   end
 
+  defp reply_to_acquire(ownership, source, lease, from, state) do
+    case acquire_record(ownership, state) do
+      {:ok, record, next_state} ->
+        {:reply, {:ok, token(record, lease.expires_at)}, next_state}
+
+      {:start, next_state} ->
+        start_pending(source, ownership, lease.expires_at, from, next_state)
+
+      {:error, error, next_state} ->
+        {:reply, {:error, error}, next_state}
+    end
+  end
+
   defp acquire_record(ownership, state) do
-    with :ok <- validate_ownership_barrier(ownership, state) do
-      current_key = Map.get(state.current, record_connection_key(ownership))
-
-      case Map.get(state.records, current_key) do
-        record when is_map(record) ->
-          if same_ownership?(record, ownership) do
-            record =
-              record
-              |> refresh_expiry(ownership.expires_at)
-              |> increment_active()
-              |> schedule_expiry()
-
-            {:ok, record, put_in(state.records[record.key], record)}
-          else
-            {:start, state}
-          end
-
-        nil ->
-          {:start, state}
-      end
-    else
+    case validate_ownership_barrier(ownership, state) do
+      :ok -> acquire_current_record(ownership, state)
       {:error, error} -> {:error, error, state}
+    end
+  end
+
+  defp acquire_current_record(ownership, state) do
+    current_key = Map.get(state.current, record_connection_key(ownership))
+
+    case Map.get(state.records, current_key) do
+      record when is_map(record) -> reuse_record(record, ownership, state)
+      nil -> {:start, state}
+    end
+  end
+
+  defp reuse_record(record, ownership, state) do
+    if same_ownership?(record, ownership) do
+      record =
+        record
+        |> refresh_expiry(ownership.expires_at)
+        |> increment_active()
+        |> schedule_expiry()
+
+      {:ok, record, put_in(state.records[record.key], record)}
+    else
+      {:start, state}
     end
   end
 
@@ -508,7 +522,7 @@ defmodule Jido.Connect.MCP.EndpointLeaseManager do
        %{
          tenant_id: connection.tenant_id,
          connection_id: connection.id,
-         base_endpoint_id: Jido.Connect.MCP.HostEndpoint.internal_id(connection),
+         base_endpoint_id: HostEndpoint.internal_id(connection),
          endpoint_fingerprint: ClientSource.fingerprint(source),
          connection_revision: connection_revision,
          credential_version: credential_version,
@@ -542,7 +556,7 @@ defmodule Jido.Connect.MCP.EndpointLeaseManager do
   end
 
   defp required_version(metadata, primary_key, fallback_key, message, reason, connection_id) do
-    case Data.get(metadata || %{}, primary_key, Data.get(metadata || %{}, fallback_key, :missing)) do
+    case Data.get(metadata, primary_key, Data.get(metadata, fallback_key, :missing)) do
       version when is_integer(version) and version >= 0 -> {:ok, version}
       _other -> {:error, Error.auth(message, reason: reason, connection_id: connection_id)}
     end
@@ -579,15 +593,19 @@ defmodule Jido.Connect.MCP.EndpointLeaseManager do
         :ok
 
       barrier ->
-        cond do
-          ownership.connection_revision < barrier.connection_revision -> stale_ownership()
-          ownership.credential_version < barrier.credential_version -> stale_ownership()
-          newer_ownership?(ownership, barrier) -> :ok
-          barrier.tombstone? -> stale_ownership()
-          is_nil(barrier.endpoint_fingerprint) -> :ok
-          ownership.endpoint_fingerprint == barrier.endpoint_fingerprint -> :ok
-          true -> stale_ownership()
-        end
+        check_ownership_barrier(ownership, barrier)
+    end
+  end
+
+  defp check_ownership_barrier(ownership, barrier) do
+    cond do
+      ownership.connection_revision < barrier.connection_revision -> stale_ownership()
+      ownership.credential_version < barrier.credential_version -> stale_ownership()
+      newer_ownership?(ownership, barrier) -> :ok
+      barrier.tombstone? -> stale_ownership()
+      is_nil(barrier.endpoint_fingerprint) -> :ok
+      ownership.endpoint_fingerprint == barrier.endpoint_fingerprint -> :ok
+      true -> stale_ownership()
     end
   end
 

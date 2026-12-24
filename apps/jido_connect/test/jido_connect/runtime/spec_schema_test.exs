@@ -102,6 +102,59 @@ defmodule Jido.Connect.Runtime.SpecSchemaTest do
     end
   end
 
+  test "spec validation reports the auth profile, metadata, and policy at fault" do
+    error =
+      assert_raise Connect.Error.ValidationError, ~r/Unknown auth profile/, fn ->
+        RuntimeFixtures.spec(%{action: %{auth_profile: :bot, auth_profiles: [:user]}})
+      end
+
+    assert error.reason == :unknown_auth_profile
+    assert error.subject == :bot
+    assert error.details == %{operation_id: "demo.repo.show"}
+
+    error =
+      assert_raise Connect.Error.ValidationError, ~r/Operation must declare resource/, fn ->
+        RuntimeFixtures.spec(%{action: %{resource: nil}})
+      end
+
+    assert error.reason == :missing_operation_metadata
+    assert error.details == %{field: :resource}
+
+    error =
+      assert_raise Connect.Error.ValidationError, ~r/Unknown policy/, fn ->
+        RuntimeFixtures.spec(%{trigger: %{policies: [:missing_policy]}})
+      end
+
+    assert error.reason == :unknown_policy
+    assert error.subject == :missing_policy
+    assert error.details == %{operation_id: "demo.repo.changed"}
+  end
+
+  test "numeric and length constraints must match the field type" do
+    for {attrs, constraint} <- [
+          {%{type: :string, minimum: 1}, :minimum},
+          {%{type: :string, maximum: 1}, :maximum},
+          {%{type: :integer, max_length: 1}, :max_length}
+        ] do
+      error =
+        assert_raise Connect.Error.ValidationError, ~r/Field constraint does not match/, fn ->
+          Connect.zoi_schema_from_fields([Connect.Field.new!(Map.put(attrs, :name, :value))])
+        end
+
+      assert error.reason == :invalid_field_constraint
+      assert error.details == %{constraint: constraint, type: attrs.type}
+    end
+  end
+
+  test "any fields accept arbitrary values" do
+    schema =
+      Connect.zoi_schema_from_fields([
+        Connect.Field.new!(%{name: :payload, type: :any, required?: true})
+      ])
+
+    assert {:ok, %{payload: {:tuple, 1}}} = Zoi.parse(schema, %{payload: {:tuple, 1}})
+  end
+
   test "write risk requires a mutation declaration and confirmation" do
     assert_raise Connect.Error.ValidationError,
                  ~r/Write-risk action must declare mutation/,

@@ -1,7 +1,15 @@
 defmodule Jido.Connect.AuthorizationTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.{Authorization, Connection, Context, CredentialLease, Error}
+  alias Jido.Connect.{
+    Authorization,
+    Connection,
+    Context,
+    CredentialLease,
+    Error,
+    RuntimeFixtures,
+    ScopeRequirements
+  }
 
   defmodule AllowPolicy do
     def authorize(_operation, _input, _context, _connection, %{allow?: true}), do: :ok
@@ -22,7 +30,7 @@ defmodule Jido.Connect.AuthorizationTest do
 
   test "a successful scope result must contain a list" do
     assert {:error, %Error.ConfigError{key: :scope_resolver}} =
-             Jido.Connect.ScopeRequirements.required_scopes(%{
+             ScopeRequirements.required_scopes(%{
                id: "test.operation",
                scope_resolver: NilSuccessScopeResolver
              })
@@ -197,6 +205,68 @@ defmodule Jido.Connect.AuthorizationTest do
                connection(),
                %{}
              )
+  end
+
+  test "scope resolvers must load and export required_scopes" do
+    missing = Module.concat(__MODULE__, MissingScopeResolver)
+
+    assert {:error,
+            %Error.ConfigError{
+              key: :scope_resolver,
+              details: %{module: ^missing, reason: :nofile}
+            }} = ScopeRequirements.required_scopes(%{id: "op", scope_resolver: missing})
+
+    assert {:error,
+            %Error.ConfigError{
+              key: :scope_resolver,
+              message: "Scope resolver does not export required_scopes/2 or required_scopes/3",
+              details: %{module: AllowPolicy}
+            }} = ScopeRequirements.required_scopes(%{id: "op", scope_resolver: AllowPolicy})
+  end
+
+  test "scope resolver failures name the trigger" do
+    assert {:error,
+            %Error.ExecutionError{
+              phase: :scope_resolver,
+              details: %{operation_id: "demo.repo.changed"}
+            }} =
+             ScopeRequirements.required_scopes(%{
+               trigger_id: "demo.repo.changed",
+               scope_resolver: RuntimeFixtures.ExplodingScopeResolver
+             })
+  end
+
+  test "operation ids prefer action, then trigger, then generic ids" do
+    assert Authorization.operation_id(%{action_id: "a", trigger_id: "t", id: "i"}) == "a"
+    assert Authorization.operation_id(%{trigger_id: "t", id: "i"}) == "t"
+    assert Authorization.operation_id(%{id: "i"}) == "i"
+    assert Authorization.operation_id(%{}) == nil
+  end
+
+  test "connection availability builds a policy context from attribute maps" do
+    connection = connection()
+    test_pid = self()
+
+    policy = fn _operation, _input, context, _connection ->
+      send(test_pid, {:policy_context, context.tenant_id})
+      :ok
+    end
+
+    assert {:available, ["repo"]} =
+             Authorization.connection_availability(operation(), connection, %{},
+               context: %{tenant_id: "tenant_1", actor: %{id: "user_1", type: :user}},
+               policy: policy
+             )
+
+    assert_received {:policy_context, "tenant_1"}
+
+    assert :connection_required =
+             Authorization.connection_availability(operation(), connection, %{},
+               context: %{tenant_id: 42},
+               policy: policy
+             )
+
+    refute_received {:policy_context, _tenant_id}
   end
 
   defp operation(attrs \\ []) do

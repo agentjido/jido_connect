@@ -125,4 +125,67 @@ defmodule Jido.Connect.SanitizerTest do
     refute inspect(sanitized) =~ "secret-token"
     refute inspect(sanitized) =~ "secret-key"
   end
+
+  test "calendar values become ISO 8601 strings" do
+    assert Sanitizer.sanitize(%{
+             naive: ~N[2026-01-02 03:04:05],
+             date: ~D[2026-01-02],
+             time: ~T[03:04:05]
+           }) == %{naive: "2026-01-02T03:04:05", date: "2026-01-02", time: "03:04:05"}
+  end
+
+  test "transport keys are JSON-safe and opaque values are inspected" do
+    pid = self()
+
+    assert Sanitizer.sanitize(%{1 => pid, {:k, 1} => "v"}, :transport) == %{
+             "1" => inspect(pid),
+             ~s({:k, 1}) => "v"
+           }
+  end
+
+  test "oversized maps note how many entries were dropped" do
+    map = Map.new(1..5, &{&1, &1})
+
+    assert %{__truncated__: 3} =
+             telemetry = Sanitizer.sanitize(map, :telemetry, max_collection: 2)
+
+    assert map_size(telemetry) == 3
+
+    assert %{"__truncated__" => 3} = Sanitizer.sanitize(map, :transport, max_collection: 2)
+  end
+
+  test "provider details summarize string-keyed bodies and pass through non-maps" do
+    assert Sanitizer.sanitize_provider_details(%{"body" => "issue text", "status" => 500}) == %{
+             :body_summary => %{type: :binary, bytes: 10},
+             "status" => 500
+           }
+
+    assert Sanitizer.sanitize_provider_details(%{"body" => [1, 2, 3, 4]}, :transport,
+             max_collection: 3
+           ) == %{
+             "body_summary" => %{"type" => "list", "length" => 4, "sample_size" => 3}
+           }
+
+    assert Sanitizer.sanitize_provider_details([access_token: "secret"], :transport) == [
+             %{"__type__" => "tuple", "items" => ["access_token", "[redacted]"]}
+           ]
+  end
+
+  test "body summaries describe the body type without its values" do
+    assert Sanitizer.provider_body_summary(true) == %{type: :boolean}
+    assert Sanitizer.provider_body_summary(4.5) == %{type: :number}
+    assert Sanitizer.provider_body_summary(:ok) == %{type: :atom}
+    assert Sanitizer.provider_body_summary(nil) == %{type: nil}
+
+    assert Sanitizer.provider_body_summary({:secret, "value"}) == %{
+             type: :term,
+             inspected_bytes: byte_size(inspect({:secret, "value"}))
+           }
+
+    assert Sanitizer.provider_body_summary(%{1 => "a", :b => "c", "d" => "e"}, :transport) == %{
+             "type" => "map",
+             "size" => 3,
+             "keys" => ["1", "b", "d"]
+           }
+  end
 end

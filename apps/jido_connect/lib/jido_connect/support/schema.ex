@@ -4,6 +4,7 @@ defmodule Jido.Connect.Schema do
   alias Jido.Connect.{Error, Field}
 
   @doc false
+  @spec zoi_schema_from_fields([Field.t()]) :: Zoi.schema()
   def zoi_schema_from_fields(fields) when is_list(fields) do
     validate_unique_fields!(fields)
 
@@ -27,19 +28,26 @@ defmodule Jido.Connect.Schema do
   end
 
   @doc false
+  @spec validate_unique_fields!([Field.t()]) :: [Field.t()]
   def validate_unique_fields!(fields) when is_list(fields) do
-    Enum.reduce(fields, MapSet.new(), fn %Field{name: name}, seen ->
-      if MapSet.member?(seen, name) do
+    case duplicate_field_name(fields) do
+      {:duplicate, name} ->
         raise Error.validation("Duplicate field name",
                 reason: :duplicate_field_name,
                 subject: name
               )
-      end
 
-      MapSet.put(seen, name)
+      {:unique, _seen} ->
+        fields
+    end
+  end
+
+  defp duplicate_field_name(fields) do
+    Enum.reduce_while(fields, {:unique, MapSet.new()}, fn %Field{name: name}, {:unique, seen} ->
+      if MapSet.member?(seen, name),
+        do: {:halt, {:duplicate, name}},
+        else: {:cont, {:unique, MapSet.put(seen, name)}}
     end)
-
-    fields
   end
 
   defp zoi_field_schema(%Field{} = field) do
@@ -182,14 +190,14 @@ defmodule Jido.Connect.Schema do
     enum_values = Zoi.metadata(schema)[:jido_connect_enum_values] || %{}
 
     Enum.reduce(enum_values, json_schema, fn {name, {type, values}}, acc ->
-      update_in(acc, ["properties", Atom.to_string(name)], fn property ->
-        case type do
-          {:array, _} -> update_in(property, ["items"], &Map.put(&1, "enum", json_safe(values)))
-          _ -> Map.put(property, "enum", json_safe(values))
-        end
-      end)
+      update_in(acc, ["properties", Atom.to_string(name)], &put_enum(&1, type, values))
     end)
   end
+
+  defp put_enum(property, {:array, _}, values),
+    do: update_in(property, ["items"], &Map.put(&1, "enum", json_safe(values)))
+
+  defp put_enum(property, _type, values), do: Map.put(property, "enum", json_safe(values))
 
   @doc false
   @spec to_json_schema(Zoi.schema(), [Field.t()], map()) :: map()

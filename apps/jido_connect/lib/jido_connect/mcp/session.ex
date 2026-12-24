@@ -23,10 +23,15 @@ defmodule Jido.Connect.MCP.Session do
 
   use GenServer
   alias Jido.Connect.{Authorization, Context, CredentialLease, Error, Sanitizer}
-  alias Jido.Connect.MCP.{EndpointLeaseManager, EndpointResolver, ArborMCPClient}
+  alias Jido.Connect.MCP.{ArborMCPClient, EndpointLeaseManager, EndpointResolver}
 
   @keys ~w(toolsListChanged resourcesListChanged promptsListChanged resourceSubscriptions)
 
+  @doc """
+  Validates the filter, authorizes each selected capability, and starts a
+  session linked to the caller.
+  """
+  @spec start_link(String.t(), map(), keyword()) :: GenServer.on_start()
   def start_link(endpoint_id, filter, opts) when is_list(opts) do
     owner = Keyword.get(opts, :subscriber, self())
 
@@ -37,6 +42,8 @@ defmodule Jido.Connect.MCP.Session do
     end
   end
 
+  @doc "Returns a temporary child spec for `{endpoint_id, filter, opts}`."
+  @spec child_spec({String.t(), map(), keyword()}) :: Supervisor.child_spec()
   def child_spec({endpoint_id, filter, opts}) do
     %{
       id: {__MODULE__, endpoint_id},
@@ -46,9 +53,14 @@ defmodule Jido.Connect.MCP.Session do
   end
 
   @doc "Closes the notification stream and releases its endpoint lease."
+  @spec close(GenServer.server()) :: :ok
   def close(session), do: GenServer.stop(session, :normal)
 
   @doc "Returns only public session state."
+  @spec status(GenServer.server()) :: %{
+          endpoint_id: String.t(),
+          status: :active | :reconnecting
+        }
   def status(session), do: GenServer.call(session, :status)
 
   @impl true
@@ -59,36 +71,7 @@ defmodule Jido.Connect.MCP.Session do
          :ok <- validate(endpoint_id, filter, owner),
          :ok <- authorize(endpoint_id, filter, opts),
          {:ok, token} <- EndpointResolver.resolve_lease(endpoint_id, opts) do
-      case open(token, filter, Keyword.get(opts, :timeout, 5_000)) do
-        {:ok, subscription} ->
-          if subscription_filter_authorized?(subscription, filter) do
-            Process.send_after(self(), :check_lease, 100)
-
-            {:ok,
-             %{
-               endpoint_id: endpoint_id,
-               status: :active,
-               token: token,
-               filter: filter,
-               subscription: subscription,
-               owner: owner,
-               monitor: Process.monitor(owner),
-               subscription_monitor: Process.monitor(subscription_monitor_target(subscription))
-             }}
-          else
-            ArborMCPClient.close_subscription(subscription)
-            release(token)
-
-            {:stop,
-             Error.auth("MCP subscription exceeds the authorized filter",
-               reason: :mcp_filter_expanded
-             )}
-          end
-
-        {:error, error} ->
-          release(token)
-          {:stop, error}
-      end
+      open_session(token, endpoint_id, filter, owner, Keyword.get(opts, :timeout, 5_000))
     else
       {:error, error} -> {:stop, error}
     end
@@ -104,17 +87,7 @@ defmodule Jido.Connect.MCP.Session do
   # They are message contracts, not module or package references.
   def handle_info({:ex_mcp_subscription, subscription, method, params}, state) do
     if same_subscription?(subscription, state.subscription) do
-      case dispatchable_subscription(state, subscription) do
-        :ok ->
-          if event_authorized?(method, params, state.filter) do
-            send(state.owner, {:jido_connect, :mcp, self(), method, Sanitizer.sanitize(params)})
-          end
-
-          {:noreply, state}
-
-        {:error, _} ->
-          {:stop, :normal, state}
-      end
+      forward_event(state, subscription, method, params)
     else
       {:noreply, state}
     end
@@ -122,17 +95,7 @@ defmodule Jido.Connect.MCP.Session do
 
   def handle_info({:ex_mcp_notification, listener, method, params}, state) do
     if same_subscription?(listener, state.subscription) do
-      case dispatchable_subscription(state, listener) do
-        :ok ->
-          if event_authorized?(method, params, state.filter) do
-            send(state.owner, {:jido_connect, :mcp, self(), method, Sanitizer.sanitize(params)})
-          end
-
-          {:noreply, state}
-
-        {:error, _} ->
-          {:stop, :normal, state}
-      end
+      forward_event(state, listener, method, params)
     else
       {:noreply, state}
     end
@@ -246,28 +209,81 @@ defmodule Jido.Connect.MCP.Session do
   @impl true
   def format_status(_reason, [_pdict, state]), do: [data: [endpoint_id: state.endpoint_id]]
 
+  defp open_session(token, endpoint_id, filter, owner, timeout) do
+    case open(token, filter, timeout) do
+      {:ok, subscription} ->
+        accept_subscription(token, subscription, endpoint_id, filter, owner)
+
+      {:error, error} ->
+        release(token)
+        {:stop, error}
+    end
+  end
+
+  defp accept_subscription(token, subscription, endpoint_id, filter, owner) do
+    if subscription_filter_authorized?(subscription, filter) do
+      Process.send_after(self(), :check_lease, 100)
+
+      {:ok,
+       %{
+         endpoint_id: endpoint_id,
+         status: :active,
+         token: token,
+         filter: filter,
+         subscription: subscription,
+         owner: owner,
+         monitor: Process.monitor(owner),
+         subscription_monitor: Process.monitor(subscription_monitor_target(subscription))
+       }}
+    else
+      ArborMCPClient.close_subscription(subscription)
+      release(token)
+
+      {:stop,
+       Error.auth("MCP subscription exceeds the authorized filter",
+         reason: :mcp_filter_expanded
+       )}
+    end
+  end
+
+  defp forward_event(state, subscription, method, params) do
+    case dispatchable_subscription(state, subscription) do
+      :ok ->
+        if event_authorized?(method, params, state.filter) do
+          send(state.owner, {:jido_connect, :mcp, self(), method, Sanitizer.sanitize(params)})
+        end
+
+        {:noreply, state}
+
+      {:error, _} ->
+        {:stop, :normal, state}
+    end
+  end
+
   defp validate_timeout(value) when is_integer(value) and value in 1..120_000, do: :ok
 
   defp validate_timeout(_),
     do: {:error, Error.validation("Invalid MCP session timeout", reason: :invalid_timeout)}
 
   defp validate(endpoint, filter, owner) do
-    valid? =
-      is_binary(endpoint) and endpoint != "" and is_pid(owner) and is_map(filter) and
-        map_size(filter) > 0 and
-        Enum.all?(filter, fn
-          {"resourceSubscriptions", uris} when is_list(uris) ->
-            length(uris) <= 100 and Enum.all?(uris, &(is_binary(&1) and byte_size(&1) in 1..4096))
-
-          {key, value} ->
-            key in @keys and key != "resourceSubscriptions" and is_boolean(value)
-        end)
+    valid? = is_binary(endpoint) and endpoint != "" and is_pid(owner) and valid_filter?(filter)
 
     if valid?,
       do: :ok,
       else:
         {:error, Error.validation("Invalid MCP notification filter", reason: :invalid_mcp_filter)}
   end
+
+  defp valid_filter?(filter) when is_map(filter) and map_size(filter) > 0,
+    do: Enum.all?(filter, &valid_filter_entry?/1)
+
+  defp valid_filter?(_filter), do: false
+
+  defp valid_filter_entry?({"resourceSubscriptions", uris}) when is_list(uris),
+    do: length(uris) <= 100 and Enum.all?(uris, &(is_binary(&1) and byte_size(&1) in 1..4096))
+
+  defp valid_filter_entry?({key, value}),
+    do: key in @keys and key != "resourceSubscriptions" and is_boolean(value)
 
   defp authorize(endpoint, filter, opts) do
     with %Context{} = context <- Keyword.get(opts, :context),
@@ -281,15 +297,19 @@ defmodule Jido.Connect.MCP.Session do
           end)
 
       Enum.reduce_while(requests, :ok, fn {scope, input}, :ok ->
-        operation = Map.merge(operation, %{id: "mcp.notifications.listen", scopes: [scope]})
-
-        case Authorization.authorize(operation, input, context, lease, opts) do
-          :ok -> {:cont, :ok}
-          error -> {:halt, error}
-        end
+        authorize_request(operation, scope, input, context, lease, opts)
       end)
     else
       _ -> {:error, Error.context_required()}
+    end
+  end
+
+  defp authorize_request(operation, scope, input, context, lease, opts) do
+    operation = Map.merge(operation, %{id: "mcp.notifications.listen", scopes: [scope]})
+
+    case Authorization.authorize(operation, input, context, lease, opts) do
+      :ok -> {:cont, :ok}
+      error -> {:halt, error}
     end
   end
 

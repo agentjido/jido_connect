@@ -35,6 +35,17 @@ defmodule Jido.Connect.AccountSetup do
       :expires_at
     ]
     defstruct @enforce_keys
+
+    @type t :: %__MODULE__{
+            provider: module(),
+            principal: term(),
+            target: term(),
+            state: String.t(),
+            verifier: String.t(),
+            client_id: String.t(),
+            redirect_uri: String.t(),
+            expires_at: DateTime.t()
+          }
   end
 
   defmodule DeviceFlow do
@@ -51,17 +62,45 @@ defmodule Jido.Connect.AccountSetup do
       :expires_at
     ]
     defstruct @enforce_keys
+
+    @typedoc "`next_poll_at` and `expires_at` are monotonic times in milliseconds."
+    @type t :: %__MODULE__{
+            provider: module(),
+            client_id: String.t(),
+            device_code: String.t(),
+            user_code: String.t(),
+            verification_uri: String.t(),
+            interval_ms: pos_integer(),
+            next_poll_at: integer(),
+            expires_at: integer()
+          }
   end
 
+  @doc "Validates a manually supplied key and returns the credential to store."
   @callback import_key(String.t(), keyword()) :: {:ok, Credential.t()} | {:error, Error.error()}
+
+  @doc "Returns the provider authorization URL. Options include `:state` and `:code_challenge`."
   @callback authorize_url(keyword()) :: String.t()
+
+  @doc "Exchanges an authorization code for a credential. Options include `:code_verifier`."
   @callback exchange_code(String.t(), keyword()) ::
               {:ok, Credential.t()} | {:error, Error.error()}
+
+  @doc """
+  Starts device authorization.
+
+  Returns `device_code`, `user_code`, `verification_uri`, `expires_in`, and
+  `interval` (both in seconds).
+  """
   @callback start_device(keyword()) :: {:ok, map()} | {:error, Error.error()}
+
+  @doc "Polls device authorization once for the given device code."
   @callback poll_device(String.t(), keyword()) ::
               {:ok, Credential.t()}
               | {:pending, :authorization_pending | :slow_down}
               | {:error, Error.error()}
+
+  @doc "Exchanges a refresh token for a replacement credential."
   @callback refresh(String.t(), keyword()) :: {:ok, Credential.t()} | {:error, Error.error()}
 
   @optional_callbacks import_key: 2,
@@ -75,11 +114,15 @@ defmodule Jido.Connect.AccountSetup do
   @slow_down_ms 5_000
 
   @doc "Validates a manually supplied key and shapes it for host storage."
+  @spec import_key(module(), String.t(), keyword()) ::
+          {:ok, Credential.t()} | {:error, Error.error()}
   def import_key(provider, key, opts \\ []) when is_binary(key) do
     provider |> call(:import_key, [key, opts]) |> credential_result()
   end
 
   @doc "Builds a PKCE authorization URL and a transaction for the host to store."
+  @spec start_browser(module(), term(), term(), keyword()) ::
+          {:ok, String.t(), BrowserFlow.t()} | {:error, Error.error()}
   def start_browser(provider, principal, target, opts) do
     with {:ok, client_id, redirect_uri} <- browser_config(opts) do
       flow = %BrowserFlow{
@@ -109,6 +152,14 @@ defmodule Jido.Connect.AccountSetup do
   state from another principal in place. On success the host saves the
   credential for the returned target.
   """
+  @spec finish_browser(
+          module(),
+          term(),
+          String.t(),
+          String.t(),
+          (term(), String.t() -> term()),
+          keyword()
+        ) :: {:ok, term(), Credential.t()} | {:error, Error.error()}
   def finish_browser(provider, principal, state, code, consume, opts)
       when is_binary(state) and byte_size(state) > 0 and is_binary(code) and byte_size(code) > 0 and
              is_function(consume, 2) do
@@ -130,6 +181,7 @@ defmodule Jido.Connect.AccountSetup do
   def finish_browser(_, _, _, _, _, _), do: invalid_oauth_state()
 
   @doc "Starts headless device authorization."
+  @spec start_device(module(), keyword()) :: {:ok, DeviceFlow.t()} | {:error, Error.error()}
   def start_device(provider, opts) do
     with {:ok, client_id} <- required_option(opts, :client_id),
          {:ok,
@@ -164,6 +216,10 @@ defmodule Jido.Connect.AccountSetup do
   end
 
   @doc "Polls only when due. A pending response includes the delay and updated flow."
+  @spec poll_device(DeviceFlow.t(), keyword()) ::
+          {:ok, Credential.t()}
+          | {:pending, non_neg_integer(), DeviceFlow.t()}
+          | {:error, Error.error()}
   def poll_device(%DeviceFlow{} = flow, opts) do
     now = System.monotonic_time(:millisecond)
 
@@ -183,6 +239,8 @@ defmodule Jido.Connect.AccountSetup do
   end
 
   @doc "Renews a credential. The host serializes refresh and stores the replacement."
+  @spec refresh(module(), String.t(), keyword()) ::
+          {:ok, Credential.t()} | {:error, Error.error()}
   def refresh(provider, refresh_token, opts) when is_binary(refresh_token) do
     provider |> call(:refresh, [refresh_token, opts]) |> credential_result()
   end

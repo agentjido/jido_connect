@@ -6,8 +6,8 @@ defmodule Jido.Connect.Catalog.Item do
   `TriggerSpec` remain the execution definitions.
   """
 
-  alias Jido.Connect.{Field, PolicyRequirement}
   alias Jido.Connect.Catalog.AuthProfileSummary
+  alias Jido.Connect.{Field, PolicyRequirement}
 
   @schema Zoi.struct(
             __MODULE__,
@@ -65,8 +65,16 @@ defmodule Jido.Connect.Catalog.Item do
   @enforce_keys Zoi.Struct.enforce_keys(@schema)
   defstruct Zoi.Struct.struct_fields(@schema)
 
+  @doc "Returns the Zoi schema for this struct."
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
+
+  @doc "Builds the struct from attributes. Raises on invalid input."
+  @spec new!(map()) :: t()
   def new!(attrs), do: Zoi.parse!(@schema, attrs)
+
+  @doc "Builds the struct from attributes."
+  @spec new(map()) :: {:ok, t()} | {:error, [Zoi.Error.t()]}
   def new(attrs), do: Zoi.parse(@schema, attrs)
 
   @doc "Returns the stable reference for one provider operation."

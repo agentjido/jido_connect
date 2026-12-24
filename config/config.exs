@@ -8,6 +8,6 @@ config :spark, :formatter,
 
 config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",
-  metadata: [:request_id]
+  metadata: [:request_id, :action_id]
 
 import_config "#{config_env()}.exs"

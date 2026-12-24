@@ -30,12 +30,15 @@ defmodule Jido.Connect.Runtime do
     ExecutionSnapshot,
     Field,
     PreparedAction,
+    Sanitizer,
     Spec,
     Telemetry,
     TriggerSpec
   }
 
   @doc false
+  @spec invoke(Spec.t(), String.t(), map(), Jido.Connect.runtime_opts()) ::
+          {:ok, map()} | {:error, Error.error()}
   def invoke(%Spec{} = integration, action_id, input, opts) do
     Telemetry.span(:invoke, telemetry_metadata(integration, action_id, opts), fn ->
       do_invoke(integration, action_id, input, opts)
@@ -43,6 +46,8 @@ defmodule Jido.Connect.Runtime do
   end
 
   @doc false
+  @spec prepare(Spec.t(), String.t(), map(), Jido.Connect.runtime_opts()) ::
+          {:ok, PreparedAction.t()} | {:error, Error.error()}
   def prepare(%Spec{} = integration, action_id, input, opts) do
     Telemetry.span(:prepare, telemetry_metadata(integration, action_id, opts), fn ->
       do_prepare(integration, action_id, input, opts)
@@ -50,6 +55,8 @@ defmodule Jido.Connect.Runtime do
   end
 
   @doc false
+  @spec commit(Spec.t(), PreparedAction.t(), map(), Jido.Connect.runtime_opts()) ::
+          {:ok, map()} | {:error, Error.error()}
   def commit(%Spec{} = integration, %PreparedAction{} = prepared, input, opts) do
     Telemetry.span(:commit, telemetry_metadata(integration, prepared.action_id, opts), fn ->
       do_commit(integration, prepared, input, opts)
@@ -57,6 +64,8 @@ defmodule Jido.Connect.Runtime do
   end
 
   @doc false
+  @spec poll(Spec.t(), String.t(), map(), Jido.Connect.runtime_opts()) ::
+          {:ok, %{signals: [map()], checkpoint: term()}} | {:error, Error.error()}
   def poll(%Spec{} = integration, trigger_id, config, opts) do
     Telemetry.span(:poll, telemetry_metadata(integration, trigger_id, opts), fn ->
       do_poll(integration, trigger_id, config, opts)
@@ -80,9 +89,8 @@ defmodule Jido.Connect.Runtime do
              credentials: lease.fields,
              provider_client: get_option(opts, :provider_client),
              request_timeout_ms: request_timeout_ms
-           }),
-         {:ok, parsed_output} <- parse_output_schema(action, output) do
-      {:ok, parsed_output}
+           }) do
+      parse_output_schema(action, output)
     end
   end
 
@@ -160,9 +168,8 @@ defmodule Jido.Connect.Runtime do
                prepared_action_id: prepared.id,
                idempotency_key: prepared.idempotency_key
              }
-           }),
-         {:ok, parsed_output} <- parse_output_schema(action, output) do
-      {:ok, parsed_output}
+           }) do
+      parse_output_schema(action, output)
     end
   end
 
@@ -205,7 +212,7 @@ defmodule Jido.Connect.Runtime do
        details: %{
          operation_id: trigger.id,
          expected: :map,
-         returned: Jido.Connect.Sanitizer.sanitize(result, :transport)
+         returned: Sanitizer.sanitize(result, :transport)
        }
      )}
   end
@@ -314,7 +321,7 @@ defmodule Jido.Connect.Runtime do
        phase: phase,
        details: %{
          operation_id: operation_id(operation_id),
-         error: Jido.Connect.Sanitizer.sanitize(reason, :transport)
+         error: Sanitizer.sanitize(reason, :transport)
        }
      )}
   end
@@ -325,7 +332,7 @@ defmodule Jido.Connect.Runtime do
        phase: phase,
        details: %{
          operation_id: operation_id(operation_id),
-         returned: Jido.Connect.Sanitizer.sanitize(result, :transport)
+         returned: Sanitizer.sanitize(result, :transport)
        }
      )}
   end
@@ -349,7 +356,7 @@ defmodule Jido.Connect.Runtime do
        details: %{
          operation_id: trigger.id,
          expected: :list,
-         returned: Jido.Connect.Sanitizer.sanitize(signals, :transport)
+         returned: Sanitizer.sanitize(signals, :transport)
        }
      )}
   end

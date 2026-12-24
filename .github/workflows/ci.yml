@@ -68,3 +68,45 @@ jobs:
         if: ${{ hashFiles('pi-connector-factory/package.json') != '' }}
         working-directory: pi-connector-factory
         run: bun run check
+
+  plumbline:
+    name: Plumbline (jido_connect)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      MIX_ENV: dev
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Plumbline 1.0.0-rc.1 needs Elixir 1.20.
+      - name: Set up Erlang and Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: "29"
+          elixir-version: "1.20"
+
+      - name: Restore dependencies, build and PLT cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            deps
+            _build
+          key: ${{ runner.os }}-plumbline-otp29-elixir1.20-${{ hashFiles('mix.lock', 'mix.exs', 'apps/*/mix.exs') }}
+          restore-keys: |
+            ${{ runner.os }}-plumbline-otp29-elixir1.20-
+
+      - name: Install dependencies
+        run: mix deps.get --check-locked
+
+      - name: Compile
+        working-directory: apps/jido_connect
+        run: mix compile --warnings-as-errors
+
+      # Reads saved evidence only. Live LLM reviews never run in CI.
+      - name: Assess the core package with Plumbline
+        working-directory: apps/jido_connect
+        run: mix plumbline

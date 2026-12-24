@@ -116,13 +116,19 @@ defmodule Jido.Connect.Catalog.Ranker do
   defp ranker_subject_ref({provider, type, id}), do: {provider, type, id}
 
   defp ranker_subject_ref(%{} = ref) do
-    stable_ref = Map.get(ref, :ref) || Map.get(ref, "ref")
-    provider = Map.get(ref, :provider) || Map.get(ref, "provider")
-    type = Map.get(ref, :type) || Map.get(ref, "type")
+    subject_ref_from_fields(
+      ref_field(ref, :ref),
+      ref_field(ref, :provider),
+      ref_field(ref, :type),
+      ref_field(ref, :id) || ref_field(ref, :tool_id)
+    )
+  end
 
-    id =
-      Map.get(ref, :id) || Map.get(ref, "id") || Map.get(ref, :tool_id) || Map.get(ref, "tool_id")
+  defp ranker_subject_ref(ref), do: ref
 
+  defp ref_field(ref, key), do: Map.get(ref, key) || Map.get(ref, Atom.to_string(key))
+
+  defp subject_ref_from_fields(stable_ref, provider, type, id) do
     cond do
       stable_ref -> stable_ref
       provider && type && id -> {provider, normalize_type(type), id}
@@ -130,8 +136,6 @@ defmodule Jido.Connect.Catalog.Ranker do
       true -> id
     end
   end
-
-  defp ranker_subject_ref(ref), do: ref
 
   defp ranker_reason(%{} = ref), do: Map.get(ref, :reason) || Map.get(ref, "reason")
   defp ranker_reason(_ref), do: nil

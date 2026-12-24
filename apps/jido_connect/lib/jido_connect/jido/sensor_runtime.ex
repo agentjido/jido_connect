@@ -6,6 +6,7 @@ defmodule Jido.Connect.JidoSensorRuntime do
   alias Jido.Connect.Jido.RuntimeContext
   alias Jido.Connect.Jido.SensorProjection
 
+  @spec init(SensorProjection.t(), map(), term()) :: Jido.Connect.Sensor.result()
   def init(%SensorProjection{} = projection, config, context) when is_map(config) do
     state = %{
       projection: projection,
@@ -21,6 +22,8 @@ defmodule Jido.Connect.JidoSensorRuntime do
     end
   end
 
+  @spec handle_event(SensorProjection.t(), term(), term()) ::
+          Jido.Connect.Sensor.result() | {:ok, term()}
   def handle_event(%SensorProjection{kind: :poll} = projection, :tick, state)
       when is_map(state) do
     context = Map.get(state, :context, %{})

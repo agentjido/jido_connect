@@ -22,10 +22,17 @@ defmodule Jido.Connect.Dev.ProviderScaffold do
     @enforce_keys Zoi.Struct.enforce_keys(@schema)
     defstruct Zoi.Struct.struct_fields(@schema)
 
+    @spec new!(map()) :: t()
     def new!(attrs), do: Zoi.parse!(@schema, attrs)
   end
 
-  @spec files(String.t() | atom(), keyword()) :: list()
+  @doc """
+  Returns the scaffold files for a provider package without writing them.
+
+  Accepts `:local_core_path` to point the generated `mix.exs` at a local core
+  checkout.
+  """
+  @spec files(String.t() | atom(), keyword()) :: [File.t()]
   def files(provider, opts \\ []) do
     provider = provider |> to_string() |> String.trim()
     app = "jido_connect_#{provider}"
@@ -46,6 +53,12 @@ defmodule Jido.Connect.Dev.ProviderScaffold do
     ]
   end
 
+  @doc """
+  Writes the scaffold files under `root` and returns the written paths.
+
+  Raises when a file already exists, unless `force: true` is given and the
+  existing path is a regular file.
+  """
   @spec write!(Path.t(), String.t() | atom(), keyword()) :: [Path.t()]
   def write!(root, provider, opts \\ []) do
     files =

@@ -18,6 +18,7 @@ defmodule Jido.Connect.Catalog do
 
   alias Jido.Connect.Catalog.{
     Builder,
+    Diagnostic,
     Discovery,
     DiscoveryResult,
     Entry,
@@ -32,13 +33,12 @@ defmodule Jido.Connect.Catalog do
     ReviewedDescriptor,
     Search,
     Serializer,
-    ToolEntry,
     ToolDescriptor,
+    ToolEntry,
     ToolSearchResult
   }
 
-  alias Jido.Connect.{Authorization, Callback, Connection, Context, Error}
-  alias Jido.Connect.Provider
+  alias Jido.Connect.{Authorization, Callback, Connection, Context, Error, Provider}
   alias Jido.Connect.Jido.ToolAvailability
 
   @doc "Builds one catalog entry from an integration module."
@@ -49,6 +49,7 @@ defmodule Jido.Connect.Catalog do
   @spec manifest(module(), keyword()) :: Manifest.t()
   defdelegate manifest(integration_module, opts \\ []), to: Builder
 
+  @doc "Builds catalog entries for a list of integration modules."
   @spec entries([module()], keyword()) :: [Entry.t()]
   def entries(integration_modules, opts \\ []) when is_list(integration_modules) do
     Enum.map(integration_modules, &entry(&1, opts))
@@ -295,7 +296,7 @@ defmodule Jido.Connect.Catalog do
 
   def call_tool(tool_ref, input, _opts) do
     {:error,
-     Jido.Connect.Error.validation("Invalid catalog tool invocation",
+     Error.validation("Invalid catalog tool invocation",
        reason: :invalid_tool_invocation,
        subject: tool_ref,
        details: %{input_type: type_name(input)}
@@ -326,27 +327,30 @@ defmodule Jido.Connect.Catalog do
     {entry_specs, entry_diagnostics} = Discovery.discover_with_specs(provider_opts)
 
     {items, item_diagnostics} =
-      Enum.reduce(entry_specs, {[], []}, fn {entry, spec, projection}, {items, diagnostics} ->
-        case items_for_entry(entry, spec, projection) do
-          {:ok, projected} ->
-            {items ++ projected, diagnostics}
-
-          {:error, error} ->
-            diagnostic =
-              Jido.Connect.Catalog.Diagnostic.new!(%{
-                module: entry.module,
-                reason: :item_projection_failed,
-                message: "Catalog items could not be built",
-                details: %{error: Error.to_map(error)}
-              })
-
-            {items, diagnostics ++ [diagnostic]}
-        end
-      end)
+      Enum.reduce(entry_specs, {[], []}, &collect_entry_items/2)
 
     ItemDiscoveryResult.new!(%{
       items: Filter.items(items, opts),
       diagnostics: entry_diagnostics ++ item_diagnostics
+    })
+  end
+
+  defp collect_entry_items({entry, spec, projection}, {items, diagnostics}) do
+    case items_for_entry(entry, spec, projection) do
+      {:ok, projected} ->
+        {items ++ projected, diagnostics}
+
+      {:error, error} ->
+        {items, diagnostics ++ [item_projection_diagnostic(entry, error)]}
+    end
+  end
+
+  defp item_projection_diagnostic(%Entry{} = entry, error) do
+    Diagnostic.new!(%{
+      module: entry.module,
+      reason: :item_projection_failed,
+      message: "Catalog items could not be built",
+      details: %{error: Error.to_map(error)}
     })
   end
 
@@ -387,19 +391,22 @@ defmodule Jido.Connect.Catalog do
     |> Enum.uniq()
     |> Enum.reduce_while({:ok, []}, fn integration_module, {:ok, items} ->
       with {:ok, spec} <- Provider.spec(integration_module),
-           {:ok, projected} <-
-             Callback.run(
-               fn ->
-                 Builder.items_from_spec(spec, integration_module, projection(integration_module))
-               end,
-               phase: :reviewed_catalog_item_projection,
-               details: %{module: integration_module}
-             ) do
+           {:ok, projected} <- reviewed_items_for_spec(spec, integration_module) do
         {:cont, {:ok, items ++ projected}}
       else
         {:error, _error} = error -> {:halt, error}
       end
     end)
+  end
+
+  defp reviewed_items_for_spec(spec, integration_module) do
+    Callback.run(
+      fn ->
+        Builder.items_from_spec(spec, integration_module, projection(integration_module))
+      end,
+      phase: :reviewed_catalog_item_projection,
+      details: %{module: integration_module}
+    )
   end
 
   defp select_reviewed_actions(items, pack) do
@@ -475,16 +482,18 @@ defmodule Jido.Connect.Catalog do
         ToolAvailability.new!(%{tool: tool.id, state: :disabled_by_policy})
 
       match?(%Connection{}, connection) ->
-        with {:ok, operation} <- operation_for_tool(tool) do
-          operation_connection_availability(
-            tool,
-            operation,
-            connection,
-            input_for_tool(tool, opts),
-            opts
-          )
-        else
-          {:error, %_{} = error} -> configuration_unavailable(tool, error)
+        case operation_for_tool(tool) do
+          {:ok, operation} ->
+            operation_connection_availability(
+              tool,
+              operation,
+              connection,
+              input_for_tool(tool, opts),
+              opts
+            )
+
+          {:error, %_{} = error} ->
+            configuration_unavailable(tool, error)
         end
 
       true ->
@@ -636,30 +645,36 @@ defmodule Jido.Connect.Catalog do
   defp compatibility_item_ref(tool_ref), do: tool_ref
 
   defp compatibility_tool_error({:error, %Error.ValidationError{} = error}) do
-    reason =
-      case error.reason do
-        :invalid_item_ref -> :invalid_tool_ref
-        :unknown_item -> :unknown_tool
-        :ambiguous_item -> :ambiguous_tool
-        :item_not_in_pack -> :tool_not_in_pack
-        :invalid_item_invocation -> :invalid_tool_invocation
-        reason -> reason
-      end
-
-    message =
-      case reason do
-        :invalid_tool_ref -> "Invalid catalog tool reference"
-        :unknown_tool -> "Unknown catalog tool"
-        :ambiguous_tool -> "Catalog tool reference is ambiguous"
-        :tool_not_in_pack -> "Catalog tool is not allowed by pack"
-        :invalid_tool_invocation -> "Invalid catalog tool invocation"
-        _other -> error.message
-      end
+    reason = compatibility_tool_reason(error.reason)
+    message = compatibility_tool_message(reason, error.message)
 
     {:error, %{error | reason: reason, message: message}}
   end
 
   defp compatibility_tool_error(error), do: error
+
+  defp compatibility_tool_reason(:invalid_item_ref), do: :invalid_tool_ref
+  defp compatibility_tool_reason(:unknown_item), do: :unknown_tool
+  defp compatibility_tool_reason(:ambiguous_item), do: :ambiguous_tool
+  defp compatibility_tool_reason(:item_not_in_pack), do: :tool_not_in_pack
+  defp compatibility_tool_reason(:invalid_item_invocation), do: :invalid_tool_invocation
+  defp compatibility_tool_reason(reason), do: reason
+
+  defp compatibility_tool_message(:invalid_tool_ref, _message),
+    do: "Invalid catalog tool reference"
+
+  defp compatibility_tool_message(:unknown_tool, _message), do: "Unknown catalog tool"
+
+  defp compatibility_tool_message(:ambiguous_tool, _message),
+    do: "Catalog tool reference is ambiguous"
+
+  defp compatibility_tool_message(:tool_not_in_pack, _message),
+    do: "Catalog tool is not allowed by pack"
+
+  defp compatibility_tool_message(:invalid_tool_invocation, _message),
+    do: "Invalid catalog tool invocation"
+
+  defp compatibility_tool_message(_reason, message), do: message
 
   defp normalize_opts(opts) when is_list(opts), do: opts
   defp normalize_opts(opts) when is_map(opts), do: Map.to_list(opts)

@@ -3,6 +3,7 @@ defmodule Jido.Connect.MCP.ArborMCPClient do
 
   @behaviour Jido.Connect.MCP.Client
 
+  alias Arbor.MCP.Client.{NotificationListener, Subscription}
   alias Arbor.MCP.Error
   alias Jido.Connect.MCP.{ClientSupervisor, Endpoint}
 
@@ -164,59 +165,45 @@ defmodule Jido.Connect.MCP.ArborMCPClient do
     end)
   end
 
+  @spec listen(Arbor.MCP.Client.t(), map(), keyword()) ::
+          {:ok, Subscription.Ref.t()} | {:error, Jido.Connect.Error.error()}
   def listen(client, filter, opts) do
-    try do
-      case Arbor.MCP.Client.listen(client, filter, opts) do
-        {:ok, subscription} ->
-          {:ok, subscription}
-
-        _ ->
-          {:error,
-           Jido.Connect.Error.provider("MCP subscription failed",
-             provider: :mcp,
-             reason: :subscription_failed
-           )}
-      end
-    rescue
-      _ ->
-        {:error,
-         Jido.Connect.Error.provider("MCP subscription failed",
-           provider: :mcp,
-           reason: :subscription_failed
-         )}
-    catch
-      _, _ ->
-        {:error,
-         Jido.Connect.Error.provider("MCP subscription failed",
-           provider: :mcp,
-           reason: :subscription_failed
-         )}
-    end
-  end
-
-  def open_notifications(client, filter, opts) do
-    try do
-      case Arbor.MCP.Client.subscribe_notifications(client, filter, opts) do
-        {:ok, listener} ->
-          {:ok, listener}
-
-        {:error, :use_listen} ->
-          listen(client, filter, opts)
-
-        _ ->
-          subscription_error()
-      end
-    rescue
+    case Arbor.MCP.Client.listen(client, filter, opts) do
+      {:ok, subscription} -> {:ok, subscription}
       _ -> subscription_error()
-    catch
-      _, _ -> subscription_error()
     end
+  rescue
+    _ -> subscription_error()
+  catch
+    _, _ -> subscription_error()
   end
 
-  def close_subscription(%Arbor.MCP.Client.NotificationListener.Ref{} = listener),
+  @spec open_notifications(Arbor.MCP.Client.t(), map(), keyword()) ::
+          {:ok, NotificationListener.Ref.t() | Subscription.Ref.t()}
+          | {:error, Jido.Connect.Error.error()}
+  def open_notifications(client, filter, opts) do
+    case Arbor.MCP.Client.subscribe_notifications(client, filter, opts) do
+      {:ok, listener} ->
+        {:ok, listener}
+
+      {:error, :use_listen} ->
+        listen(client, filter, opts)
+
+      _ ->
+        subscription_error()
+    end
+  rescue
+    _ -> subscription_error()
+  catch
+    _, _ -> subscription_error()
+  end
+
+  @spec close_subscription(NotificationListener.Ref.t() | Subscription.Ref.t()) ::
+          :ok | {:error, :not_found}
+  def close_subscription(%NotificationListener.Ref{} = listener),
     do: Arbor.MCP.Client.unsubscribe_notifications(listener)
 
-  def close_subscription(subscription), do: Arbor.MCP.Client.Subscription.cancel(subscription)
+  def close_subscription(subscription), do: Subscription.cancel(subscription)
 
   defp subscription_error do
     {:error,
@@ -230,13 +217,16 @@ defmodule Jido.Connect.MCP.ArborMCPClient do
   def status(client, opts) do
     request(fn ->
       with {:ok, request_opts} <- request_opts(opts, false) do
-        case Arbor.MCP.Client.get_status(client, Keyword.take(request_opts, [:timeout])) do
-          %{} = status -> {:ok, public_status(status)}
-          {:ok, %{} = status} -> {:ok, public_status(status)}
-          error -> error
-        end
+        fetch_status(client, request_opts)
       end
     end)
+  end
+
+  defp fetch_status(client, request_opts) do
+    case Arbor.MCP.Client.get_status(client, Keyword.take(request_opts, [:timeout])) do
+      {:ok, %{} = status} -> {:ok, public_status(status)}
+      error -> error
+    end
   end
 
   defp public_status(status) do
@@ -395,8 +385,9 @@ defmodule Jido.Connect.MCP.ArborMCPClient do
   defp public_error({:invalid_request_option, field}),
     do: %{reason: :invalid_params, details: %{field: safe_field(field)}}
 
-  defp public_error(reason) when reason in [:timeout, :cancelled, :not_connected],
-    do: %{reason: reason, details: %{}}
+  defp public_error(reason)
+       when reason in [:timeout, :cancelled, :not_connected, :invalid_response],
+       do: %{reason: reason, details: %{}}
 
   defp public_error(_reason), do: %{reason: :request_failed, details: %{}}
 
@@ -510,15 +501,7 @@ defmodule Jido.Connect.MCP.ArborMCPClient do
     do: env |> Map.to_list() |> stdio_env()
 
   defp stdio_env(env) when is_list(env) do
-    if Enum.all?(env, fn
-         {name, value}
-         when (is_binary(name) or is_atom(name)) and (is_binary(value) or value == false) ->
-           name = to_string(name)
-           name != "" and not String.contains?(name, ["=", <<0>>])
-
-         _entry ->
-           false
-       end) do
+    if Enum.all?(env, &valid_env_entry?/1) do
       {:ok, Enum.map(env, fn {name, value} -> {to_string(name), value} end)}
     else
       {:error, {:invalid_transport_options, :env}}
@@ -526,6 +509,14 @@ defmodule Jido.Connect.MCP.ArborMCPClient do
   end
 
   defp stdio_env(_env), do: {:error, {:invalid_transport_options, :env}}
+
+  defp valid_env_entry?({name, value})
+       when (is_binary(name) or is_atom(name)) and (is_binary(value) or value == false) do
+    name = to_string(name)
+    name != "" and not String.contains?(name, ["=", <<0>>])
+  end
+
+  defp valid_env_entry?(_entry), do: false
 
   defp protocol_mode("2026-" <> _rest), do: :modern_only
   defp protocol_mode(_version), do: :legacy_only

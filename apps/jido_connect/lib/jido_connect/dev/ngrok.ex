@@ -11,6 +11,12 @@ defmodule Jido.Connect.Dev.Ngrok do
 
   @api "http://127.0.0.1:4040/api/tunnels"
 
+  @doc """
+  Returns the HTTPS ngrok tunnel URL that forwards to `local_port`.
+
+  Accepts `:api_url` to override the ngrok API address. Returns a config error
+  when no tunnel or more than one tunnel matches.
+  """
   @spec public_url(pos_integer(), keyword()) :: {:ok, String.t()} | {:error, Error.error()}
   def public_url(local_port \\ 4000, opts \\ [])
       when is_integer(local_port) and local_port > 0 and is_list(opts) do
@@ -93,6 +99,7 @@ defmodule Jido.Connect.Dev.Ngrok do
 
   defp local_target?(_addr, _local_port), do: false
 
+  @doc "Returns the HTTPS ngrok tunnel URL for port 4000, or raises the error."
   @spec public_url!() :: String.t()
   def public_url! do
     case public_url() do

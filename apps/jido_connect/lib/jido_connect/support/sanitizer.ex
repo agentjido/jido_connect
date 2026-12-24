@@ -72,6 +72,13 @@ defmodule Jido.Connect.Sanitizer do
 
   @type profile :: :telemetry | :transport
 
+  @doc """
+  Sanitizes a value for the given profile, redacting sensitive keys and bounding size.
+
+  The `:telemetry` profile keeps values inspectable. The `:transport` profile
+  returns JSON-safe values. Accepts `:max_depth`, `:max_binary`, and
+  `:max_collection`.
+  """
   @spec sanitize(term(), profile(), keyword()) :: term()
   def sanitize(value, profile \\ :telemetry, opts \\ [])
       when profile in [:telemetry, :transport] do

@@ -1,5 +1,9 @@
 defmodule Jido.Connect.MCP.Handlers.Actions.ListTools do
   @moduledoc false
 
-  def run(input, opts), do: Jido.Connect.MCP.Runtime.list_tools(input, opts)
+  alias Jido.Connect.Error
+  alias Jido.Connect.MCP.Runtime
+
+  @spec run(map(), map()) :: {:ok, map()} | {:error, Error.error()}
+  def run(input, opts), do: Runtime.list_tools(input, opts)
 end

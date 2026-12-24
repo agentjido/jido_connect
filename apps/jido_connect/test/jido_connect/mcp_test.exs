@@ -2,6 +2,17 @@ defmodule Jido.Connect.MCPTest do
   use ExUnit.Case
 
   alias Jido.Connect
+  alias Jido.Connect.MCP
+  alias Jido.Connect.MCP.Actions.{CallTool, ListTools}
+
+  alias Jido.Connect.MCP.{
+    EndpointLeaseManager,
+    EndpointResolver,
+    HostEndpoint,
+    Plugin,
+    Runtime,
+    Tool
+  }
 
   defmodule AllowPolicy do
     def authorize(_operation, _input, _context, _connection), do: :ok
@@ -123,7 +134,7 @@ defmodule Jido.Connect.MCPTest do
   end
 
   test "MCP integration declares bridge actions" do
-    spec = Jido.Connect.MCP.integration()
+    spec = MCP.integration()
 
     assert spec.id == :mcp
     assert spec.package == :jido_connect
@@ -167,7 +178,7 @@ defmodule Jido.Connect.MCPTest do
              Jido.Connect.MCP
            ]
 
-    assert Jido.Connect.MCP.jido_action_modules() == [
+    assert MCP.jido_action_modules() == [
              Jido.Connect.MCP.Actions.ListTools,
              Jido.Connect.MCP.Actions.CallTool,
              Jido.Connect.MCP.Actions.ListResources,
@@ -180,8 +191,8 @@ defmodule Jido.Connect.MCPTest do
              Jido.Connect.MCP.Actions.Status
            ]
 
-    assert Jido.Connect.MCP.jido_sensor_modules() == []
-    assert Jido.Connect.MCP.jido_plugin_module() == Jido.Connect.MCP.Plugin
+    assert MCP.jido_sensor_modules() == []
+    assert MCP.jido_plugin_module() == Jido.Connect.MCP.Plugin
 
     assert %Connect.Catalog.Manifest{
              id: :mcp,
@@ -202,7 +213,7 @@ defmodule Jido.Connect.MCPTest do
                sensors: [],
                plugin: Jido.Connect.MCP.Plugin
              }
-           } = Jido.Connect.MCP.jido_connect_manifest()
+           } = MCP.jido_connect_manifest()
 
     assert {:module, Jido.Connect.MCP.Actions.ListTools} =
              Code.ensure_loaded(Jido.Connect.MCP.Actions.ListTools)
@@ -216,7 +227,7 @@ defmodule Jido.Connect.MCPTest do
     {context, lease} = context_and_lease()
 
     assert {:ok, %{endpoint_id: "filesystem", tools: [tool]}} =
-             Jido.Connect.MCP.Actions.ListTools.run(
+             ListTools.run(
                %{endpoint_id: "filesystem", timeout: 1_000},
                action_context(context, lease)
              )
@@ -224,14 +235,14 @@ defmodule Jido.Connect.MCPTest do
     assert tool.name == "read_text_file"
     assert tool.description == "Read a text file"
     assert tool.input_schema == %{"type" => "object"}
-    assert tool.schema_hash == Jido.Connect.MCP.Tool.schema_hash(tool.input_schema)
+    assert tool.schema_hash == Tool.schema_hash(tool.input_schema)
   end
 
   test "list tools supports clients without explicit timeout opts" do
     {context, lease} = context_and_lease()
 
     assert {:ok, %{tools: [tool]}} =
-             Jido.Connect.MCP.Actions.ListTools.run(
+             ListTools.run(
                %{endpoint_id: "filesystem"},
                action_context(context, lease)
              )
@@ -251,7 +262,7 @@ defmodule Jido.Connect.MCPTest do
                 is_error?: false
               }
             }} =
-             Jido.Connect.MCP.Actions.CallTool.run(
+             CallTool.run(
                %{
                  endpoint_id: "filesystem",
                  tool_name: "read_text_file",
@@ -278,7 +289,7 @@ defmodule Jido.Connect.MCPTest do
               reason: :transport,
               message: "MCP request failed"
             }} =
-             Jido.Connect.MCP.Actions.CallTool.run(
+             CallTool.run(
                %{
                  endpoint_id: "filesystem",
                  tool_name: "fail",
@@ -326,14 +337,14 @@ defmodule Jido.Connect.MCPTest do
               delivery: :sent_outcome_unknown,
               mutation?: true
             }} =
-             Jido.Connect.MCP.Actions.CallTool.run(
+             CallTool.run(
                %{endpoint_id: "remote", tool_name: "write", arguments: %{}, timeout: 1_000},
                action_context(context, lease)
              )
 
     assert_received {:unknown_outcome_attempt, [timeout: 1_000]}
     refute_received {:unknown_outcome_attempt, _opts}
-    assert :ok = Jido.Connect.MCP.EndpointLeaseManager.force_stop(connection)
+    assert :ok = EndpointLeaseManager.force_stop(connection)
   end
 
   test "a static MCP client reports one uncertain write with the same classification" do
@@ -351,7 +362,7 @@ defmodule Jido.Connect.MCPTest do
               delivery: :sent_outcome_unknown,
               mutation?: true
             }} =
-             Jido.Connect.MCP.Runtime.call_tool(
+             Runtime.call_tool(
                %{endpoint_id: "static_write", tool_name: "write", arguments: %{}, timeout: 1_000},
                %{}
              )
@@ -376,7 +387,7 @@ defmodule Jido.Connect.MCPTest do
               reason: :transport,
               mutation?: false
             }} =
-             Jido.Connect.MCP.Runtime.call_typed_tool(
+             Runtime.call_typed_tool(
                %{
                  endpoint_id: "filesystem",
                  tool_name: "fail",
@@ -402,7 +413,7 @@ defmodule Jido.Connect.MCPTest do
               reason: :invalid_response,
               details: %{response: "bad_response"}
             }} =
-             Jido.Connect.MCP.Actions.ListTools.run(
+             ListTools.run(
                %{endpoint_id: "filesystem", timeout: 1_000},
                action_context(context, lease)
              )
@@ -417,7 +428,7 @@ defmodule Jido.Connect.MCPTest do
               reason: :client_exception,
               details: %{module: RaisingMCPClient, function: :list_tools}
             }} =
-             Jido.Connect.MCP.Actions.ListTools.run(
+             ListTools.run(
                %{endpoint_id: "filesystem", timeout: 1_000},
                action_context(context, lease)
              )
@@ -437,7 +448,7 @@ defmodule Jido.Connect.MCPTest do
               reason: :unknown_mcp_endpoint,
               subject: "missing"
             }} =
-             Jido.Connect.MCP.Actions.ListTools.run(
+             ListTools.run(
                %{endpoint_id: "missing"},
                action_context(context, lease)
              )
@@ -447,7 +458,7 @@ defmodule Jido.Connect.MCPTest do
     register_client!(:runtime_registered, FakeMCPClient)
 
     assert {:ok, :runtime_registered} =
-             Jido.Connect.MCP.EndpointResolver.resolve("runtime_registered")
+             EndpointResolver.resolve("runtime_registered")
   end
 
   test "prepared commit routes a host-owned client reference through Connect" do
@@ -478,7 +489,7 @@ defmodule Jido.Connect.MCPTest do
         connection,
         %{
           mcp_client_module: HostMCPClient,
-          mcp_client_ref: Jido.Connect.MCP.HostEndpoint.internal_id(connection),
+          mcp_client_ref: HostEndpoint.internal_id(connection),
           mcp_endpoint: %{
             transport: {:stdio, [command: "echo"]},
             client_info: %{name: "wayfinder-connect-test"}
@@ -493,7 +504,7 @@ defmodule Jido.Connect.MCPTest do
       tool_name: "post_message",
       arguments: %{"text" => "hello"},
       expected_schema_hash:
-        Jido.Connect.MCP.Tool.schema_hash(%{
+        Tool.schema_hash(%{
           "type" => "object",
           "properties" => %{"text" => %{"type" => "string"}}
         }),
@@ -532,10 +543,10 @@ defmodule Jido.Connect.MCPTest do
                end
              )
 
-    internal_id = Jido.Connect.MCP.HostEndpoint.internal_id(connection)
+    internal_id = HostEndpoint.internal_id(connection)
     assert_received {:host_mcp_discovered, ^internal_id, [timeout: 1_000]}
     assert_received {:host_mcp_called, ^internal_id, "hello", [timeout: 1_000]}
-    assert :ok = Jido.Connect.MCP.EndpointLeaseManager.force_stop(connection)
+    assert :ok = EndpointLeaseManager.force_stop(connection)
   end
 
   test "prepared commit rejects MCP tool schema drift before calling the tool" do
@@ -569,10 +580,10 @@ defmodule Jido.Connect.MCPTest do
                end
              )
 
-    internal_id = Jido.Connect.MCP.HostEndpoint.internal_id(context.connection)
+    internal_id = HostEndpoint.internal_id(context.connection)
     assert_received {:host_mcp_discovered, ^internal_id, [timeout: 1_000]}
     refute_received {:host_mcp_called, ^internal_id, _text, _opts}
-    assert :ok = Jido.Connect.MCP.EndpointLeaseManager.force_stop(context.connection)
+    assert :ok = EndpointLeaseManager.force_stop(context.connection)
   end
 
   test "scope resolver rejects ungranted tools before handler execution" do
@@ -583,7 +594,7 @@ defmodule Jido.Connect.MCPTest do
               reason: :missing_scopes,
               missing_scopes: ["mcp:tool:write_file"]
             }} =
-             Jido.Connect.MCP.Actions.CallTool.run(
+             CallTool.run(
                %{
                  endpoint_id: "filesystem",
                  tool_name: "write_file",
@@ -644,7 +655,7 @@ defmodule Jido.Connect.MCPTest do
   end
 
   test "generated plugin filters actions and reports availability" do
-    spec = Jido.Connect.MCP.Plugin.plugin_spec(%{})
+    spec = Plugin.plugin_spec(%{})
 
     assert spec.actions == [
              Jido.Connect.MCP.Actions.ListTools,
@@ -660,7 +671,7 @@ defmodule Jido.Connect.MCPTest do
            ]
 
     filtered =
-      Jido.Connect.MCP.Plugin.plugin_spec(%{
+      Plugin.plugin_spec(%{
         allowed_actions: ["mcp.tools.list"]
       })
 
@@ -669,7 +680,7 @@ defmodule Jido.Connect.MCPTest do
     {context, _lease} = context_and_lease()
 
     available_actions =
-      Jido.Connect.MCP.Plugin.tool_availability(%{
+      Plugin.tool_availability(%{
         connection: context.connection,
         integration_context: context,
         policy: AllowPolicy
@@ -678,7 +689,7 @@ defmodule Jido.Connect.MCPTest do
     assert Enum.any?(available_actions, &(&1.state == :available))
 
     [missing_scopes | _] =
-      Jido.Connect.MCP.Plugin.tool_availability(%{
+      Plugin.tool_availability(%{
         connection: %{context.connection | scopes: []},
         integration_context: context,
         policy: AllowPolicy
@@ -760,7 +771,7 @@ defmodule Jido.Connect.MCPTest do
         connection,
         %{
           mcp_client_module: HostMCPClient,
-          mcp_client_ref: Jido.Connect.MCP.HostEndpoint.internal_id(connection),
+          mcp_client_ref: HostEndpoint.internal_id(connection),
           mcp_endpoint: %{
             transport: {:stdio, [command: "echo"]},
             client_info: %{name: "wayfinder-connect-test"}

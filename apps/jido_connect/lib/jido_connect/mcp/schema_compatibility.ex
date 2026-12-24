@@ -10,20 +10,28 @@ defmodule Jido.Connect.MCP.SchemaCompatibility do
   @spec compatible?(map(), map()) :: boolean()
   def compatible?(required, actual) when is_map(required) and is_map(actual) do
     supported_schema?(required) and supported_schema?(actual) and
-      type_compatible?(required, actual) and
+      structure_compatible?(required, actual) and
+      constraints_compatible?(required, actual)
+  end
+
+  def compatible?(_required, _actual), do: false
+
+  defp structure_compatible?(required, actual) do
+    type_compatible?(required, actual) and
       required_fields_compatible?(required, actual) and
       additional_properties_compatible?(required, actual) and
       properties_compatible?(required, actual) and
-      items_compatible?(required, actual) and
-      values_compatible?(required, actual) and
+      items_compatible?(required, actual)
+  end
+
+  defp constraints_compatible?(required, actual) do
+    values_compatible?(required, actual) and
       alternatives_compatible?(required, actual) and
       lower_bounds_compatible?(required, actual) and
       upper_bounds_compatible?(required, actual) and
       exact_constraints_compatible?(required, actual) and
       unique_items_compatible?(required, actual)
   end
-
-  def compatible?(_required, _actual), do: false
 
   defp supported_schema?(schema) when is_map(schema) do
     Enum.all?(schema, fn {key, value} ->
