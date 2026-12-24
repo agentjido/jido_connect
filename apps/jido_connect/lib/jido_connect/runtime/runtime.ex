@@ -2,22 +2,6 @@ defmodule Jido.Connect.Runtime do
   @moduledoc false
 
   @max_request_timeout_ms 120_000
-  @snapshot_fields [
-    :integration_id,
-    :action_id,
-    :connection_id,
-    :actor_hash,
-    :input_hash,
-    :action_hash,
-    :connection_hash,
-    :lease_hash,
-    :binding_hash,
-    :risk,
-    :confirmation,
-    :confirmation_required?,
-    :execution_id,
-    :idempotency_key
-  ]
 
   alias Jido.Connect.{
     ActionSpec,
@@ -40,37 +24,52 @@ defmodule Jido.Connect.Runtime do
   @spec invoke(Spec.t(), String.t(), map(), Jido.Connect.runtime_opts()) ::
           {:ok, map()} | {:error, Error.error()}
   def invoke(%Spec{} = integration, action_id, input, opts) do
-    Telemetry.span(:invoke, telemetry_metadata(integration, action_id, opts), fn ->
-      do_invoke(integration, action_id, input, opts)
-    end)
+    Telemetry.span_with_stop_metadata(
+      :invoke,
+      telemetry_metadata(integration, action_id, opts),
+      fn -> integration |> do_invoke(action_id, input, opts) |> with_lease_metadata() end
+    )
   end
 
   @doc false
   @spec prepare(Spec.t(), String.t(), map(), Jido.Connect.runtime_opts()) ::
           {:ok, PreparedAction.t()} | {:error, Error.error()}
   def prepare(%Spec{} = integration, action_id, input, opts) do
-    Telemetry.span(:prepare, telemetry_metadata(integration, action_id, opts), fn ->
-      do_prepare(integration, action_id, input, opts)
-    end)
+    Telemetry.span_with_stop_metadata(
+      :prepare,
+      telemetry_metadata(integration, action_id, opts),
+      fn -> integration |> do_prepare(action_id, input, opts) |> with_lease_metadata() end
+    )
   end
 
   @doc false
   @spec commit(Spec.t(), PreparedAction.t(), map(), Jido.Connect.runtime_opts()) ::
           {:ok, map()} | {:error, Error.error()}
   def commit(%Spec{} = integration, %PreparedAction{} = prepared, input, opts) do
-    Telemetry.span(:commit, telemetry_metadata(integration, prepared.action_id, opts), fn ->
-      do_commit(integration, prepared, input, opts)
-    end)
+    Telemetry.span_with_stop_metadata(
+      :commit,
+      telemetry_metadata(integration, prepared.action_id, opts),
+      fn -> integration |> do_commit(prepared, input, opts) |> with_lease_metadata() end
+    )
   end
 
   @doc false
   @spec poll(Spec.t(), String.t(), map(), Jido.Connect.runtime_opts()) ::
           {:ok, %{signals: [map()], checkpoint: term()}} | {:error, Error.error()}
   def poll(%Spec{} = integration, trigger_id, config, opts) do
-    Telemetry.span(:poll, telemetry_metadata(integration, trigger_id, opts), fn ->
-      do_poll(integration, trigger_id, config, opts)
-    end)
+    Telemetry.span_with_stop_metadata(
+      :poll,
+      telemetry_metadata(integration, trigger_id, opts),
+      fn -> integration |> do_poll(trigger_id, config, opts) |> with_lease_metadata() end
+    )
   end
+
+  # Each do_* returns `{result, lease}` once a lease is resolved, or a bare
+  # error before that, so stop telemetry can report the resolved lease owner.
+  defp with_lease_metadata({result, %CredentialLease{connection_id: connection_id}}),
+    do: {result, %{credential_lease_connection_id: connection_id}}
+
+  defp with_lease_metadata(result), do: {result, %{}}
 
   defp do_invoke(%Spec{} = integration, action_id, input, opts) do
     with {:ok, action} <- find_action(integration, action_id),
@@ -78,19 +77,19 @@ defmodule Jido.Connect.Runtime do
          {:ok, context} <- fetch_context(opts),
          {:ok, request_timeout_ms} <- request_timeout_ms(opts),
          :ok <- ExecutionAuthorization.require_direct_allowed(action, context, opts),
-         {:ok, lease} <- fetch_execution_lease(opts, action, parsed_input, context),
-         :ok <- CredentialLease.require_unexpired(lease),
-         {:ok, output} <-
-           run_action_handler(action, parsed_input, %{
-             integration: integration,
-             action: action,
-             context: context,
-             credential_lease: lease,
-             credentials: lease.fields,
-             provider_client: get_option(opts, :provider_client),
-             request_timeout_ms: request_timeout_ms
-           }) do
-      parse_output_schema(action, output)
+         {:ok, lease} <- fetch_execution_lease(opts, action, parsed_input, context) do
+      result =
+        with :ok <- CredentialLease.require_unexpired(lease),
+             {:ok, output} <-
+               run_action_handler(
+                 action,
+                 parsed_input,
+                 handler_context(integration, action, context, lease, opts, request_timeout_ms)
+               ) do
+          parse_output_schema(action, output)
+        end
+
+      {result, lease}
     end
   end
 
@@ -98,80 +97,99 @@ defmodule Jido.Connect.Runtime do
     with {:ok, action} <- find_action(integration, action_id),
          {:ok, parsed_input} <- parse_schema(action.input_schema, input, :input),
          {:ok, context} <- fetch_context(opts),
-         {:ok, lease} <- fetch_credential_lease(opts),
-         :ok <- Authorization.authorize(action, parsed_input, context, lease, auth_opts(opts)),
-         {:ok, ttl_ms} <- prepare_ttl_ms(opts),
-         {:ok, preview} <- ExecutionSnapshot.preview(action, parsed_input, context.connection) do
-      now = get_option(opts, :now) || DateTime.utc_now()
-      expires_at = earliest_expiry(DateTime.add(now, ttl_ms, :millisecond), lease.expires_at)
-      connection = context.connection
+         {:ok, lease} <- fetch_execution_lease(opts, action, parsed_input, context) do
+      result =
+        with {:ok, ttl_ms} <- prepare_ttl_ms(opts),
+             {:ok, preview} <-
+               ExecutionSnapshot.preview(action, parsed_input, context.connection) do
+          now = get_option(opts, :now) || DateTime.utc_now()
+          expires_at = earliest_expiry(DateTime.add(now, ttl_ms, :millisecond), lease.expires_at)
 
-      {:ok,
-       %PreparedAction{
-         id: prepared_id(),
-         integration_id: to_string(integration.id),
-         action_id: action.id,
-         connection_id: connection.id,
-         input_hash: ExecutionSnapshot.hash(parsed_input),
-         action_hash: ExecutionSnapshot.action_hash(action),
-         connection_hash: ExecutionSnapshot.connection_hash(connection),
-         lease_hash: ExecutionSnapshot.lease_hash(lease),
-         binding_hash: ExecutionSnapshot.hash(get_option(opts, :binding_ref)),
-         actor_hash: ExecutionSnapshot.hash(context.actor),
-         risk: action.risk,
-         confirmation: action.confirmation,
-         confirmation_required?: ExecutionAuthorization.confirmation_required?(action, context),
-         preview: preview,
-         execution_id: get_option(opts, :execution_id),
-         idempotency_key: get_option(opts, :idempotency_key),
-         prepared_at: now,
-         expires_at: expires_at
-       }}
+          fields =
+            integration
+            |> snapshot(action, parsed_input, context, lease, opts)
+            |> Map.new()
+            |> Map.merge(%{
+              id: prepared_id(),
+              preview: preview,
+              prepared_at: now,
+              expires_at: expires_at
+            })
+
+          {:ok, struct!(PreparedAction, fields)}
+        end
+
+      {result, lease}
     end
   end
 
   defp do_commit(%Spec{} = integration, %PreparedAction{} = prepared, input, opts) do
     started_at = System.monotonic_time()
-    now = get_option(opts, :now) || DateTime.utc_now()
+    now = get_option(opts, :now)
 
     with :ok <- require_unexpired_prepared(prepared, opts),
          {:ok, action} <- find_action(integration, prepared.action_id),
          {:ok, parsed_input} <- parse_schema(action.input_schema, input, :input),
          {:ok, context} <- fetch_context(opts),
-         {:ok, lease} <- fetch_credential_lease(opts),
          {:ok, request_timeout_ms} <- request_timeout_ms(opts),
-         :ok <- Authorization.authorize(action, parsed_input, context, lease, auth_opts(opts)),
-         :ok <-
-           require_matching_snapshot(
-             integration,
+         {:ok, lease} <-
+           fetch_execution_lease(
+             opts,
              action,
              parsed_input,
              context,
-             lease,
-             prepared,
-             opts
-           ),
-         :ok <- ExecutionAuthorization.validate(prepared, action, context, opts),
-         :ok <- require_unexpired_prepared(prepared, now: elapsed_now(now, started_at)),
-         :ok <- CredentialLease.require_unexpired(lease),
-         {:ok, output} <-
-           run_action_handler(action, parsed_input, %{
-             integration: integration,
-             action: action,
-             context: context,
-             credential_lease: lease,
-             credentials: lease.fields,
-             provider_client: get_option(opts, :provider_client),
-             request_timeout_ms: request_timeout_ms,
-             execution: %{
-               id: prepared.execution_id,
-               prepared_action_id: prepared.id,
-               idempotency_key: prepared.idempotency_key
-             }
-           }) do
-      parse_output_schema(action, output)
+             commit_auth_opts(opts, now, started_at)
+           ) do
+      result =
+        with :ok <-
+               require_matching_snapshot(
+                 snapshot(integration, action, parsed_input, context, lease, opts),
+                 prepared,
+                 context
+               ),
+             :ok <- ExecutionAuthorization.validate(prepared, action, context, opts),
+             :ok <- require_unexpired_prepared(prepared, now: commit_now(now, started_at)),
+             :ok <- CredentialLease.require_unexpired(lease, commit_now(now, started_at)),
+             {:ok, output} <-
+               run_action_handler(
+                 action,
+                 parsed_input,
+                 integration
+                 |> handler_context(action, context, lease, opts, request_timeout_ms)
+                 |> Map.put(:execution, %{
+                   id: prepared.execution_id,
+                   prepared_action_id: prepared.id,
+                   idempotency_key: prepared.idempotency_key
+                 })
+               ) do
+          parse_output_schema(action, output)
+        end
+
+      {result, lease}
     end
   end
+
+  defp handler_context(integration, action, context, lease, opts, request_timeout_ms) do
+    %{
+      integration: integration,
+      action: action,
+      context: context,
+      credential_lease: lease,
+      credentials: lease.fields,
+      provider_client: get_option(opts, :provider_client),
+      request_timeout_ms: request_timeout_ms
+    }
+  end
+
+  # Commit checks every expiry against one clock: the `:now` option advanced by
+  # the time commit has spent, or the wall clock when `:now` is absent.
+  defp commit_now(nil, _started_at), do: DateTime.utc_now()
+  defp commit_now(now, started_at), do: elapsed_now(now, started_at)
+
+  defp commit_auth_opts(opts, nil, _started_at), do: auth_opts(opts)
+
+  defp commit_auth_opts(opts, now, started_at),
+    do: Map.put(auth_opts(opts), :now, elapsed_now(now, started_at))
 
   defp elapsed_now(now, started_at) do
     elapsed_us =
@@ -186,20 +204,27 @@ defmodule Jido.Connect.Runtime do
     with {:ok, trigger} <- find_trigger(integration, trigger_id),
          {:ok, parsed_config} <- parse_schema(trigger.config_schema, config, :config),
          {:ok, context} <- fetch_context(opts),
-         {:ok, lease} <- fetch_execution_lease(opts, trigger, parsed_config, context),
-         :ok <- CredentialLease.require_unexpired(lease),
-         {:ok, result} <-
-           run_poll_handler(trigger, parsed_config, %{
-             integration: integration,
-             trigger: trigger,
-             context: context,
-             credential_lease: lease,
-             credentials: lease.fields,
-             checkpoint: get_option(opts, :checkpoint)
-           }),
-         {:ok, result} <- validate_poll_envelope(trigger, result),
-         {:ok, signals} <- validate_signals(trigger, Map.get(result, :signals, [])) do
-      {:ok, %{signals: signals, checkpoint: Map.get(result, :checkpoint)}}
+         {:ok, request_timeout_ms} <- request_timeout_ms(opts),
+         {:ok, lease} <- fetch_execution_lease(opts, trigger, parsed_config, context) do
+      result =
+        with :ok <- CredentialLease.require_unexpired(lease),
+             {:ok, result} <-
+               run_poll_handler(trigger, parsed_config, %{
+                 integration: integration,
+                 trigger: trigger,
+                 context: context,
+                 credential_lease: lease,
+                 credentials: lease.fields,
+                 checkpoint: get_option(opts, :checkpoint),
+                 provider_client: get_option(opts, :provider_client),
+                 request_timeout_ms: request_timeout_ms
+               }),
+             {:ok, result} <- validate_poll_envelope(trigger, result),
+             {:ok, signals} <- validate_signals(trigger, Map.get(result, :signals, [])) do
+          {:ok, %{signals: signals, checkpoint: Map.get(result, :checkpoint)}}
+        end
+
+      {result, lease}
     end
   end
 
@@ -261,14 +286,17 @@ defmodule Jido.Connect.Runtime do
     end
   end
 
-  defp fetch_execution_lease(opts, operation, input, context) do
+  defp fetch_execution_lease(opts, operation, input, context, authorization_opts \\ nil) do
+    authorization_opts = authorization_opts || auth_opts(opts)
+
     case fetch_credential_resolver(opts, context) do
       {:ok, resolver} ->
-        Authorization.resolve_lease(operation, input, context, resolver, auth_opts(opts))
+        Authorization.resolve_lease(operation, input, context, resolver, authorization_opts)
 
       :error ->
         with {:ok, lease} <- fetch_credential_lease(opts),
-             :ok <- Authorization.authorize(operation, input, context, lease, auth_opts(opts)) do
+             :ok <-
+               Authorization.authorize(operation, input, context, lease, authorization_opts) do
           {:ok, lease}
         end
     end
@@ -454,27 +482,34 @@ defmodule Jido.Connect.Runtime do
     end
   end
 
-  defp require_matching_snapshot(integration, action, input, context, lease, prepared, opts) do
-    current = %{
+  # The single source of the fields a prepared action pins. Prepare stores
+  # them and commit recomputes and compares them, in this order.
+  defp snapshot(integration, action, input, context, lease, opts) do
+    [
       integration_id: to_string(integration.id),
       action_id: action.id,
       connection_id: context.connection.id,
+      actor_hash: ExecutionSnapshot.hash(context.actor),
       input_hash: ExecutionSnapshot.hash(input),
       action_hash: ExecutionSnapshot.action_hash(action),
       connection_hash: ExecutionSnapshot.connection_hash(context.connection),
       lease_hash: ExecutionSnapshot.lease_hash(lease),
       binding_hash: ExecutionSnapshot.hash(get_option(opts, :binding_ref)),
-      actor_hash: ExecutionSnapshot.hash(context.actor),
       risk: action.risk,
       confirmation: action.confirmation,
       confirmation_required?: ExecutionAuthorization.confirmation_required?(action, context),
       execution_id: get_option(opts, :execution_id),
       idempotency_key: get_option(opts, :idempotency_key)
-    }
+    ]
+  end
 
+  defp require_matching_snapshot(current, prepared, context) do
     changed =
-      Enum.find(@snapshot_fields, fn field ->
-        Map.fetch!(current, field) != Map.fetch!(prepared, field)
+      Enum.find_value(current, fn {field, value} ->
+        case Map.fetch(prepared, field) do
+          {:ok, prepared_value} when prepared_value == value -> nil
+          _changed_or_missing -> field
+        end
       end)
 
     if changed do

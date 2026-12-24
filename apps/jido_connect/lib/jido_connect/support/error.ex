@@ -269,8 +269,6 @@ defmodule Jido.Connect.Error do
     opts =
       opts
       |> Keyword.put_new(:delivery, infer_delivery(opts))
-      |> Keyword.put_new(:mutation?, false)
-      |> Keyword.put_new(:provider_idempotency?, false)
       |> sanitize_provider_opts()
       |> Keyword.put(:message, message)
 
@@ -429,6 +427,10 @@ defmodule Jido.Connect.Error do
   Returns a sanitized, JSON-safe map for any error term.
 
   Values that are not Jido Connect errors are wrapped as unknown errors first.
+
+  Besides the common keys, auth errors add `:connection_id` and
+  `:missing_scopes`, provider errors add `:provider` and `:status`, and
+  execution errors add `:phase`, so hosts can recover from the failure.
   """
   @spec to_map(term()) :: map()
   def to_map(error) do
@@ -445,7 +447,33 @@ defmodule Jido.Connect.Error do
       retryable?: retryable?(error),
       retry_guidance: retry_guidance(error)
     }
+    |> Map.merge(recovery_fields(error))
   end
+
+  defp recovery_fields(%AuthError{} = error) do
+    sanitize_public_fields(%{
+      connection_id: error.connection_id,
+      missing_scopes: error.missing_scopes
+    })
+  end
+
+  defp recovery_fields(%ProviderError{} = error) do
+    sanitize_public_fields(%{provider: error.provider, status: error.status})
+  end
+
+  defp recovery_fields(%ExecutionError{} = error) do
+    sanitize_public_fields(%{phase: error.phase})
+  end
+
+  defp recovery_fields(_error), do: %{}
+
+  defp sanitize_public_fields(fields) do
+    Map.new(fields, fn {key, value} -> {key, sanitize_public_value(value)} end)
+  end
+
+  # Atoms stay atoms, like `:reason` and `:delivery`; other values become JSON-safe.
+  defp sanitize_public_value(value) when is_atom(value), do: value
+  defp sanitize_public_value(value), do: Sanitizer.sanitize(value, :transport)
 
   @doc "Returns the error type atom, such as `:auth_error`, or `:unknown_error` for other terms."
   @spec type(term()) :: atom()
@@ -456,8 +484,6 @@ defmodule Jido.Connect.Error do
   def type(%ExecutionError{}), do: :execution_error
   def type(%InternalError{}), do: :internal_error
   def type(%Internal.UnknownError{}), do: :unknown_error
-
-  def type(%_module{}), do: :unknown_error
   def type(_other), do: :unknown_error
 
   @doc "Returns whether a term carries one of the Jido Connect error classes."
@@ -555,8 +581,6 @@ defmodule Jido.Connect.Error do
   def normalize_opts(opts), do: opts || []
 
   defp infer_delivery(opts) do
-    opts = normalize_opts(opts)
-
     cond do
       Keyword.get(opts, :delivery) in [
         :not_sent,

@@ -123,6 +123,13 @@ defmodule Jido.Connect.AccountSetupTest do
     assert_received :refreshed
   end
 
+  test "device setup returns the config error for a missing client id" do
+    for opts <- [[client_id: ""], []] do
+      assert {:error, %Error.ConfigError{key: :client_id}} =
+               AccountSetup.start_device(Provider, opts)
+    end
+  end
+
   test "browser setup requires client options and a provider URL" do
     assert {:error, %Error.ConfigError{key: :redirect_uri}} =
              AccountSetup.start_browser(Provider, "tenant/user", "reader", client_id: "client")

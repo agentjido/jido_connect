@@ -418,52 +418,58 @@ the Action context when it calls a catalog tool. It keeps credentials out of
 Agent state and plugin configuration. The test suite runs this wrapper through
 `Jido.Agent.cmd/3`.
 
-The lookup, describe, and pack examples below use the compatibility adapters.
-`lookup_item/2` and `describe_item/2` accept the canonical item reference, the
-same string and tuple forms, or an `%Jido.Connect.Catalog.Item{}`, and return
-an `Item`.
-
-Lookups accept a bare tool id when it is unique, a provider-qualified string, a
-`{provider, id}` tuple, or a `%Jido.Connect.Catalog.ToolEntry{}`:
+`lookup_item/2` and `describe_item/2` accept the canonical item reference, a
+bare operation id when it is unique, a provider-qualified string, a
+`{provider, id}` tuple, or an `%Jido.Connect.Catalog.Item{}`, and return an
+`Item`. The `lookup_tool/2` and `describe_tool/2` adapters still exist for
+compatibility.
 
 ```elixir
-{:ok, tool} =
-  Jido.Connect.Catalog.lookup_tool({"github", "github.issue.create"},
+{:ok, item} =
+  Jido.Connect.Catalog.lookup_item("github:action:github.issue.create",
     modules: [Jido.Connect.GitHub]
   )
 
-{:ok, same_tool} =
-  Jido.Connect.Catalog.lookup_tool("github.issue.create",
+{:ok, same_item} =
+  Jido.Connect.Catalog.lookup_item({"github", "github.issue.create"},
     modules: [Jido.Connect.GitHub]
   )
+
+same_item.ref == item.ref
+#=> true
 ```
 
-Use `describe_tool/2` when a UI, agent, or bridge needs the full schema-rich
+Use `describe_item/2` when a UI, agent, or bridge needs the full schema-rich
 contract before asking a user for inputs:
 
 ```elixir
-{:ok, descriptor} =
-  Jido.Connect.Catalog.describe_tool({:github, "github.issue.create"},
+{:ok, item} =
+  Jido.Connect.Catalog.describe_item("github:action:github.issue.create",
     modules: [Jido.Connect.GitHub]
   )
 
-Jido.Connect.Catalog.to_map(descriptor)
+Jido.Connect.Catalog.to_map(item)
 #=> %{
-#=>   tool: %{id: "github.issue.create", type: :action, ...},
-#=>   provider: %{id: :github, name: "GitHub", ...},
-#=>   input: [%{name: :repo, type: :string, required?: true}, ...],
-#=>   output: [%{name: :issue, type: :map, required?: true}],
+#=>   ref: "github:action:github.issue.create",
+#=>   id: "github.issue.create",
+#=>   type: :action,
+#=>   provider: :github,
+#=>   provider_name: "GitHub",
+#=>   label: "Create issue",
+#=>   input: [%{name: :repo, type: :string, required?: true, example: "org/repo", ...}, ...],
+#=>   output: [%{name: :number, type: :integer, ...}, %{name: :url, type: :string, ...}, ...],
 #=>   input_json_schema: %{"type" => "object", "additionalProperties" => false, ...},
 #=>   output_json_schema: %{"type" => "object", "additionalProperties" => false, ...},
 #=>   schema_digest: "...",
 #=>   strict?: true,
-#=>   auth: [%{id: :user, kind: :oauth2, ...}],
+#=>   auth: [%{id: :user, label: "GitHub OAuth user", owner: :app_user, ...}, ...],
 #=>   scopes: ["repo"],
-#=>   policies: [%{id: :issue_write, decision: :allow_if, ...}],
+#=>   policies: [%{id: :repo_access, decision: :allow_operation, ...}],
 #=>   risk: :write,
 #=>   confirmation: :required_for_ai,
 #=>   provider_idempotency?: false,
-#=>   source: :curated
+#=>   source: :curated,
+#=>   ...
 #=> }
 ```
 
@@ -544,8 +550,9 @@ Jido.Connect.Catalog.Actions.CallTool.run(
 )
 ```
 
-Packs are restrictive curated views. Search only returns matching allowed tools,
-and describe/call reject tools outside the pack:
+Packs are restrictive curated views. Search only returns matching allowed items,
+and describe/call reject items outside the pack. `allowed_tools` accepts
+canonical item references:
 
 ```elixir
 safe_issue_pack =
@@ -553,14 +560,25 @@ safe_issue_pack =
     id: "safe_github_issues",
     label: "Safe GitHub issue tools",
     filters: %{provider: :github, type: :action, resource: :issue},
-    allowed_tools: ["github.issue.list", "github.issue.create"]
+    allowed_tools: ["github:action:github.issue.list", "github:action:github.issue.create"]
   })
 
-Jido.Connect.Catalog.describe_tool("github.issue.create",
-  modules: [Jido.Connect.GitHub],
-  pack: "safe_github_issues",
-  packs: [safe_issue_pack]
-)
+{:ok, item} =
+  Jido.Connect.Catalog.describe_item("github:action:github.issue.create",
+    modules: [Jido.Connect.GitHub],
+    pack: "safe_github_issues",
+    packs: [safe_issue_pack]
+  )
+
+item.ref
+#=> "github:action:github.issue.create"
+
+{:error, %Jido.Connect.Error.ValidationError{reason: :item_not_in_pack}} =
+  Jido.Connect.Catalog.describe_item("github:action:github.issue.update",
+    modules: [Jido.Connect.GitHub],
+    pack: "safe_github_issues",
+    packs: [safe_issue_pack]
+  )
 ```
 
 ## Jido AI Catalog Packs
@@ -594,23 +612,32 @@ authorization.
 
 Rankers can optionally reorder deterministic candidates. Rankers receive only
 sanitized catalog metadata: tool ids, labels, schemas, auth/scopes/policy names,
-scores, and matched fields. They never receive credentials, leases, provider
-responses, or raw host-private context. If a ranker raises or returns invalid
+scores, and matched fields. Candidates are JSON-safe maps with string keys, and
+`candidate["tool"]` holds the serialized item. They never receive credentials,
+leases, provider responses, or raw host-private context. A ranker returns item
+references, optionally with a reason. If a ranker raises or returns invalid
 ids, core falls back to deterministic order and annotates result metadata:
 
 ```elixir
 defmodule MyApp.ConnectToolRanker do
   def rank(_query, candidates) do
     candidates
-    |> Enum.filter(&(&1.tool.provider == :github))
-    |> Enum.map(&%{provider: &1.tool.provider, id: &1.tool.id, reason: "GitHub preferred"})
+    |> Enum.filter(&(&1["tool"]["provider"] == "github"))
+    |> Enum.map(&%{ref: &1["tool"]["ref"], reason: "GitHub preferred"})
   end
 end
 
-Jido.Connect.Catalog.search_tools("open issue",
+Jido.Connect.Catalog.search_items("issue",
   modules: [Jido.Connect.GitHub, Jido.Connect.Linear],
   ranker: MyApp.ConnectToolRanker
 )
+|> Enum.take(3)
+|> Enum.map(&{&1.item.ref, &1.metadata.ranker})
+#=> [
+#=>   {"github:action:github.issue.assign", %{reason: "GitHub preferred", rank: 1}},
+#=>   {"github:action:github.issue.create", %{reason: "GitHub preferred", rank: 2}},
+#=>   {"github:action:github.issue.label.add", %{reason: "GitHub preferred", rank: 3}}
+#=> ]
 ```
 
 AI-assisted lookup belongs in an optional package, not core. A future

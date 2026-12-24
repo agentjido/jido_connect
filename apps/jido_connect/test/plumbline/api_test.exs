@@ -1970,7 +1970,7 @@ defmodule Jido.Connect.PublicAPITest do
     @spec field_keys(t()) :: [term()]
     @spec from_connection!(Jido.Connect.Connection.t(), map(), keyword()) :: t()
     @spec from_connection(Jido.Connect.Connection.t(), map(), keyword()) ::
-            {:error, term()} | {:ok, t()}
+            {:error, Jido.Connect.Error.ValidationError.t()} | {:ok, t()}
     @spec get_field(t(), String.t() | atom(), term()) :: term()
     @spec matches_connection?(t(), Jido.Connect.Connection.t()) :: boolean()
     @spec new!(map()) :: t()
@@ -3012,6 +3012,7 @@ defmodule Jido.Connect.PublicAPITest do
               ) :: term()
     @callback authorize(operation(), map(), Jido.Connect.Context.t(), Jido.Connect.Connection.t()) ::
                 term()
+    @optional_callbacks authorize: 5
     @spec authorize(
             policy(),
             operation(),

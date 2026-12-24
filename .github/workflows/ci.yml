@@ -39,12 +39,19 @@ jobs:
       - name: Install umbrella dependencies
         run: mix deps.get
 
+      - name: Audit umbrella dependencies
+        run: mix hex.audit
+
       - name: Run umbrella quality gate
         run: mix quality
 
       - name: Install demo dependencies
         working-directory: dev/demo
         run: mix deps.get
+
+      - name: Audit demo dependencies
+        working-directory: dev/demo
+        run: mix hex.audit
 
       - name: Check demo formatting
         working-directory: dev/demo

@@ -29,6 +29,26 @@ defmodule Jido.Connect.Dev.ProviderScaffoldTest do
     assert action_file.contents =~ "data_classification :workspace_metadata"
   end
 
+  test "the commented example action compiles once uncommented" do
+    files = ProviderScaffold.files("scaffold_compile_probe")
+    contents = fn suffix -> Enum.find(files, &String.ends_with?(&1.path, suffix)).contents end
+    action = String.replace(contents.("actions/example.ex"), ~r/^(\s*)# ?/m, "\\1")
+
+    refute action =~ "#"
+
+    {modules, diagnostics} =
+      Code.with_diagnostics(fn ->
+        Code.compile_string(action)
+        Code.compile_string(contents.("integration.ex"))
+      end)
+
+    assert diagnostics == []
+    assert {provider, _binary} = List.keyfind(modules, Jido.Connect.ScaffoldCompileProbe, 0)
+
+    assert [%{id: "example.item.list", scopes: ["items:read"]}] =
+             provider.integration().actions
+  end
+
   test "standalone scaffolds use Hex and local development needs an explicit path" do
     default_mix =
       ProviderScaffold.files("acme")

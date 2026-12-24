@@ -52,8 +52,11 @@ defmodule Jido.Connect.CredentialLeaseTest do
   end
 
   test "from_connection returns an error when the lease has no expiry" do
-    assert {:error, [%Zoi.Error{path: [:expires_at]} | _]} =
-             CredentialLease.from_connection(connection(), %{access_token: "secret"})
+    assert {:error,
+            %Jido.Connect.Error.ValidationError{
+              reason: :invalid_credential_lease,
+              details: %{errors: [%{path: [:expires_at]} | _]}
+            }} = CredentialLease.from_connection(connection(), %{access_token: "secret"})
 
     assert_raise Zoi.ParseError, fn ->
       CredentialLease.from_connection!(connection(), %{access_token: "secret"})

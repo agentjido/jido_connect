@@ -32,6 +32,9 @@ defmodule Jido.Connect.Authorization do
   - lease connection id and optional binding metadata must match the connection
   - connection profile must be allowed by the operation
   - dynamic required scopes must be present in the lease's effective scopes
+
+  `opts` accepts `:policy`, `:policy_context`, and `:now`. `:now` is the
+  `DateTime` used for the lease expiry check and defaults to the wall clock.
   """
   @spec authorize(operation(), map(), Context.t(), CredentialLease.t()) ::
           :ok | {:error, Error.error()}
@@ -41,7 +44,7 @@ defmodule Jido.Connect.Authorization do
 
   def authorize(operation, input, %Context{} = context, %CredentialLease{} = lease, opts)
       when is_map(input) do
-    with :ok <- CredentialLease.require_unexpired(lease),
+    with :ok <- CredentialLease.require_unexpired(lease, now(opts)),
          {:ok, connection} <- fetch_connection(context, operation),
          :ok <- require_connected(connection, operation),
          :ok <- require_lease_connection(connection, lease),
@@ -69,7 +72,7 @@ defmodule Jido.Connect.Authorization do
          :ok <- require_lease_connection(connection, lease),
          :ok <- CredentialLease.validate_connection_binding(lease, connection),
          :ok <- require_effective_scopes(connection, lease, scopes),
-         :ok <- CredentialLease.require_unexpired(lease) do
+         :ok <- CredentialLease.require_unexpired(lease, now(opts)) do
       {:ok, lease}
     end
   end
@@ -201,6 +204,8 @@ defmodule Jido.Connect.Authorization do
   end
 
   defp policy(opts), do: get_option(opts, :policy)
+
+  defp now(opts), do: get_option(opts, :now) || DateTime.utc_now()
 
   defp policy_context(opts) do
     get_option(opts, :policy_context) || %{}

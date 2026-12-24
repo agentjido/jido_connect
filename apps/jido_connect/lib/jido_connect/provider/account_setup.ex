@@ -183,8 +183,13 @@ defmodule Jido.Connect.AccountSetup do
   @doc "Starts headless device authorization."
   @spec start_device(module(), keyword()) :: {:ok, DeviceFlow.t()} | {:error, Error.error()}
   def start_device(provider, opts) do
-    with {:ok, client_id} <- required_option(opts, :client_id),
-         {:ok,
+    with {:ok, client_id} <- required_option(opts, :client_id) do
+      request_device_flow(provider, client_id, opts)
+    end
+  end
+
+  defp request_device_flow(provider, client_id, opts) do
+    with {:ok,
           {:ok,
            %{
              device_code: code,

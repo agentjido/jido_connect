@@ -111,16 +111,22 @@ defmodule Jido.Connect.CredentialLease do
   provider/profile/owner/scope metadata is intentionally non-secret and lets
   runtime packages validate that the lease is being used with the connection it
   was minted for.
+
+  Invalid lease attributes, such as a missing `:expires_at`, return a
+  `Jido.Connect.Error.ValidationError` with reason `:invalid_credential_lease`.
+  Its `details.errors` lists each invalid field path and message; credential
+  values are never included.
   """
   @spec from_connection(Connection.t(), map(), keyword()) ::
-          {:ok, t()} | {:error, term()}
+          {:ok, t()} | {:error, Error.ValidationError.t()}
   def from_connection(%Connection{} = connection, fields, opts \\ []) when is_map(fields) do
-    connection
-    |> connection_lease_attrs(fields, opts)
-    |> new()
+    case connection |> connection_lease_attrs(fields, opts) |> new() do
+      {:ok, lease} -> {:ok, lease}
+      {:error, errors} -> {:error, invalid_lease_error(errors)}
+    end
   end
 
-  @doc "Bang variant of `from_connection/3`."
+  @doc "Bang variant of `from_connection/3`. Raises `Zoi.ParseError` on invalid input."
   @spec from_connection!(Connection.t(), map(), keyword()) :: t()
   def from_connection!(%Connection{} = connection, fields, opts \\ []) when is_map(fields) do
     connection
@@ -212,6 +218,20 @@ defmodule Jido.Connect.CredentialLease do
       fields: fields,
       metadata: Keyword.get(opts, :metadata, %{})
     }
+  end
+
+  defp invalid_lease_error(errors) do
+    # Paths are schema keys; messages come from Zoi and are sanitized before exposure.
+    errors =
+      Enum.map(errors, fn %Zoi.Error{path: path, message: message} ->
+        %{path: path, message: Sanitizer.sanitize(message, :transport)}
+      end)
+
+    Error.validation("Invalid credential lease",
+      reason: :invalid_credential_lease,
+      subject: __MODULE__,
+      details: %{errors: errors}
+    )
   end
 
   defp iso8601(nil), do: nil

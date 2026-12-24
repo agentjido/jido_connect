@@ -24,6 +24,7 @@ defmodule Jido.Connect.Policy do
 
   @callback authorize(operation(), map(), Context.t(), Connection.t()) :: term()
   @callback authorize(operation(), map(), Context.t(), Connection.t(), map()) :: term()
+  @optional_callbacks authorize: 5
 
   @doc "Applies a host-owned policy callback to a resolved connection."
   @spec authorize(policy(), operation(), map(), Context.t() | nil, Connection.t(), map()) ::

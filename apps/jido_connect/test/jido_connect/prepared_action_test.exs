@@ -113,10 +113,11 @@ defmodule Jido.Connect.PreparedActionTest do
     refute_received {:handler_called, _repo}
   end
 
-  test "prepare and commit require an explicit lease even with a context resolver", state do
+  test "prepare and commit consult a context resolver instead of requiring a lease", state do
+    # __MODULE__ has no resolve_lease/3, so reaching the resolver fails resolution.
     context = %{state.context | credential_resolver: __MODULE__}
 
-    assert {:error, %Connect.Error.AuthError{reason: :credential_lease_required}} =
+    assert {:error, %Connect.Error.ExecutionError{phase: :credential_resolution}} =
              Connect.prepare(state.spec, "demo.repo.show", state.input,
                context: context,
                binding_ref: "binding_1"
@@ -125,7 +126,7 @@ defmodule Jido.Connect.PreparedActionTest do
     assert {:ok, prepared} = prepare(state)
     opts = commit_opts(%{state | context: context}, %{plan_id: prepared.id})
 
-    assert {:error, %Connect.Error.AuthError{reason: :credential_lease_required}} =
+    assert {:error, %Connect.Error.ExecutionError{phase: :credential_resolution}} =
              Connect.commit(
                state.spec,
                prepared,
