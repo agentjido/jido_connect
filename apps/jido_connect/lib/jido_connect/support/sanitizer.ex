@@ -15,9 +15,11 @@ defmodule Jido.Connect.Sanitizer do
                     :bot_token,
                     :client_secret,
                     :channel_token,
+                    :code_verifier,
                     :cookie,
                     :credential,
                     :credentials,
+                    :device_code,
                     :fields,
                     :id_token,
                     :password,
@@ -38,9 +40,11 @@ defmodule Jido.Connect.Sanitizer do
                     "bot_token",
                     "client_secret",
                     "channel_token",
+                    "code_verifier",
                     "cookie",
                     "credential",
                     "credentials",
+                    "device_code",
                     "fields",
                     "id_token",
                     "password",
@@ -68,6 +72,13 @@ defmodule Jido.Connect.Sanitizer do
 
   @type profile :: :telemetry | :transport
 
+  @doc """
+  Sanitizes a value for the given profile, redacting sensitive keys and bounding size.
+
+  The `:telemetry` profile keeps values inspectable. The `:transport` profile
+  returns JSON-safe values. Accepts `:max_depth`, `:max_binary`, and
+  `:max_collection`.
+  """
   @spec sanitize(term(), profile(), keyword()) :: term()
   def sanitize(value, profile \\ :telemetry, opts \\ [])
       when profile in [:telemetry, :transport] do
@@ -169,16 +180,14 @@ defmodule Jido.Connect.Sanitizer do
   defp do_sanitize_value(value, :transport, opts, depth) when is_tuple(value) do
     %{
       "__type__" => "tuple",
-      "items" =>
-        value
-        |> Tuple.to_list()
-        |> Enum.take(opts[:max_collection])
-        |> Enum.map(&do_sanitize(&1, :transport, opts, depth + 1))
+      "items" => sanitize_tuple_items(value, :transport, opts, depth)
     }
   end
 
-  defp do_sanitize_value(value, :telemetry, opts, _depth) when is_tuple(value) do
+  defp do_sanitize_value(value, :telemetry, opts, depth) when is_tuple(value) do
     value
+    |> sanitize_tuple_items(:telemetry, opts, depth)
+    |> List.to_tuple()
     |> inspect(limit: opts[:max_collection], printable_limit: opts[:max_binary])
     |> truncate_binary(opts[:max_binary])
   end
@@ -189,31 +198,79 @@ defmodule Jido.Connect.Sanitizer do
     |> truncate_binary(opts[:max_binary])
   end
 
-  defp sanitize_key(key, :telemetry), do: key
-  defp sanitize_key(key, :transport) when is_atom(key), do: Atom.to_string(key)
-  defp sanitize_key(key, :transport) when is_binary(key), do: key
-  defp sanitize_key(key, :transport), do: inspect(key)
+  defp sanitize_tuple_items(value, profile, opts, depth) do
+    items = value |> Tuple.to_list() |> Enum.take(opts[:max_collection])
 
-  defp sensitive_key?(key) when is_binary(key) do
-    MapSet.member?(@sensitive_keys, key) or
-      key
-      |> String.downcase()
-      |> String.replace("-", "_")
-      |> then(&MapSet.member?(@sensitive_keys, &1))
+    case items do
+      [key, item] when is_atom(key) or is_binary(key) ->
+        sanitized_item =
+          if sensitive_key?(key),
+            do: "[redacted]",
+            else: do_sanitize(item, profile, opts, depth + 1)
+
+        [do_sanitize(key, profile, opts, depth + 1), sanitized_item]
+
+      _other ->
+        Enum.map(items, &do_sanitize(&1, profile, opts, depth + 1))
+    end
   end
 
-  defp sensitive_key?(key) when is_atom(key) do
+  defp sanitize_key(key, :telemetry) when is_binary(key), do: safe_binary(key)
+  defp sanitize_key(key, :telemetry), do: key
+  defp sanitize_key(key, :transport) when is_atom(key), do: Atom.to_string(key)
+  defp sanitize_key(key, :transport) when is_binary(key), do: safe_binary(key)
+  defp sanitize_key(key, :transport), do: inspect(key)
+
+  @doc """
+  Returns whether `sanitize/3` redacts the value stored under `key`.
+
+  Matching ignores case and treats `-` like `_`, so header names and
+  struct fields share one key list.
+  """
+  @spec sensitive_key?(term()) :: boolean()
+  def sensitive_key?(key) when is_binary(key) do
+    String.valid?(key) and
+      (MapSet.member?(@sensitive_keys, key) or
+         key
+         |> String.downcase()
+         |> String.replace("-", "_")
+         |> then(&MapSet.member?(@sensitive_keys, &1)))
+  end
+
+  def sensitive_key?(key) when is_atom(key) do
     MapSet.member?(@sensitive_keys, key) or sensitive_key?(Atom.to_string(key))
   end
 
-  defp sensitive_key?(_key), do: false
-
-  defp truncate_binary(value, max_binary) when byte_size(value) <= max_binary, do: value
+  def sensitive_key?(_key), do: false
 
   defp truncate_binary(value, max_binary) do
-    kept = binary_part(value, 0, max_binary)
-    "#{kept}...[truncated #{byte_size(value) - max_binary} bytes]"
+    if String.valid?(value) do
+      truncate_valid_binary(value, max_binary)
+    else
+      invalid_binary_label(value)
+    end
   end
+
+  defp truncate_valid_binary(value, max_binary) when byte_size(value) <= max_binary, do: value
+
+  defp truncate_valid_binary(value, max_binary) do
+    kept = value |> binary_part(0, max_binary) |> trim_incomplete_utf8()
+    "#{kept}...[truncated #{byte_size(value) - byte_size(kept)} bytes]"
+  end
+
+  defp trim_incomplete_utf8(value) do
+    if String.valid?(value) do
+      value
+    else
+      value |> binary_part(0, byte_size(value) - 1) |> trim_incomplete_utf8()
+    end
+  end
+
+  defp safe_binary(value) do
+    if String.valid?(value), do: value, else: invalid_binary_label(value)
+  end
+
+  defp invalid_binary_label(value), do: "[invalid UTF-8 binary, #{byte_size(value)} bytes]"
 
   defp maybe_note_truncation(map, size, max, :telemetry) when size > max,
     do: Map.put(map, :__truncated__, size - max)

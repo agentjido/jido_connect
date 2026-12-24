@@ -1,7 +1,11 @@
 defmodule Jido.Connect.CatalogFixtures do
+  @moduledoc false
+
   alias Jido.Connect
 
   defmodule Integration do
+    @moduledoc false
+
     def run(input, _context), do: {:ok, input}
     def poll(_config, _context), do: {:ok, %{signals: [], checkpoint: nil}}
 
@@ -94,6 +98,8 @@ defmodule Jido.Connect.CatalogFixtures do
   end
 
   defmodule OtherIntegration do
+    @moduledoc false
+
     def run(input, _context), do: {:ok, input}
 
     def integration do
@@ -110,14 +116,38 @@ defmodule Jido.Connect.CatalogFixtures do
   end
 
   defmodule RaisingIntegration do
+    @moduledoc false
+
     def integration, do: raise("catalog exploded")
   end
 
   defmodule InvalidIntegration do
+    @moduledoc false
+
     def integration, do: %{id: :not_a_spec}
   end
 
+  defmodule ProjectionFailureIntegration do
+    @moduledoc false
+
+    def integration do
+      spec = Integration.integration()
+      action = %{hd(spec.actions) | input_schema: :invalid_schema}
+      %{spec | id: :projection_failure, actions: [action]}
+    end
+  end
+
+  defmodule CountingIntegration do
+    @moduledoc false
+
+    def integration do
+      Process.put(:catalog_integration_reads, Process.get(:catalog_integration_reads, 0) + 1)
+      Integration.integration()
+    end
+  end
+
   defmodule MissingIntegrationCallback do
+    @moduledoc false
   end
 
   def context_and_lease do

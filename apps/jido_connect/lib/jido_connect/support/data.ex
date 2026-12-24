@@ -4,6 +4,7 @@ defmodule Jido.Connect.Data do
   """
 
   @doc "Gets a value from a map using string or atom variants of `key`."
+  @spec get(term(), term(), term()) :: term()
   def get(map, key, default \\ nil)
 
   def get(map, key, default) when is_map(map) and is_binary(key) do
@@ -31,7 +32,8 @@ defmodule Jido.Connect.Data do
 
   def get(_map, _key, default), do: default
 
-  @doc "Fetches a value from a map using string or atom variants of `key`."
+  @doc "Fetches a value from a map using string or atom variants of `key`. Raises `KeyError` when missing."
+  @spec fetch!(map(), String.t() | atom()) :: term()
   def fetch!(map, key) do
     case get(map, key, :__jido_connect_missing__) do
       :__jido_connect_missing__ -> raise KeyError, key: key, term: map
@@ -40,6 +42,7 @@ defmodule Jido.Connect.Data do
   end
 
   @doc "Returns a map without nil or blank-string values."
+  @spec compact(map()) :: map()
   def compact(map) when is_map(map) do
     map
     |> Enum.reject(fn {_key, value} -> is_nil(value) or value == "" end)
@@ -47,6 +50,7 @@ defmodule Jido.Connect.Data do
   end
 
   @doc "Normalizes string-keyed maps to atom keys where atoms already exist."
+  @spec atomize_existing_keys(map()) :: map()
   def atomize_existing_keys(map) when is_map(map) do
     Map.new(map, fn
       {key, value} when is_binary(key) ->

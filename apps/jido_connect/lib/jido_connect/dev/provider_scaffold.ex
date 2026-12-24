@@ -22,17 +22,24 @@ defmodule Jido.Connect.Dev.ProviderScaffold do
     @enforce_keys Zoi.Struct.enforce_keys(@schema)
     defstruct Zoi.Struct.struct_fields(@schema)
 
+    @spec new!(map()) :: t()
     def new!(attrs), do: Zoi.parse!(@schema, attrs)
   end
 
-  @spec files(String.t() | atom()) :: list()
-  def files(provider) do
+  @doc """
+  Returns the scaffold files for a provider package without writing them.
+
+  Accepts `:local_core_path` to point the generated `mix.exs` at a local core
+  checkout.
+  """
+  @spec files(String.t() | atom(), keyword()) :: [File.t()]
+  def files(provider, opts \\ []) do
     provider = provider |> to_string() |> String.trim()
     app = "jido_connect_#{provider}"
     module = provider |> Macro.camelize()
 
     [
-      file("#{app}/mix.exs", mix_exs(app, module)),
+      file("#{app}/mix.exs", mix_exs(app, module, opts)),
       file("#{app}/lib/jido_connect/#{provider}/integration.ex", integration(provider, module)),
       file(
         "#{app}/lib/jido_connect/#{provider}/actions/example.ex",
@@ -41,23 +48,48 @@ defmodule Jido.Connect.Dev.ProviderScaffold do
       file("#{app}/lib/jido_connect/#{provider}/client.ex", client(module)),
       file("#{app}/lib/jido_connect/#{provider}/oauth.ex", oauth(module)),
       file("#{app}/lib/jido_connect/#{provider}/webhook.ex", webhook(module)),
+      file("#{app}/test/test_helper.exs", "ExUnit.start()\n"),
       file("#{app}/test/jido_connect_#{provider}_test.exs", test(provider, module))
     ]
   end
 
-  @spec write!(Path.t(), String.t() | atom()) :: [Path.t()]
-  def write!(root, provider) do
-    Enum.map(files(provider), fn %File{} = file ->
-      path = Path.join(root, file.path)
+  @doc """
+  Writes the scaffold files under `root` and returns the written paths.
+
+  Raises when a file already exists, unless `force: true` is given and the
+  existing path is a regular file.
+  """
+  @spec write!(Path.t(), String.t() | atom(), keyword()) :: [Path.t()]
+  def write!(root, provider, opts \\ []) do
+    files =
+      Enum.map(files(provider, opts), fn %File{} = file -> {Path.join(root, file.path), file} end)
+
+    force? = Keyword.get(opts, :force, false) == true
+    conflicts = for {path, _file} <- files, conflict?(path, force?), do: path
+
+    if conflicts != [] do
+      raise ArgumentError,
+            "scaffold files cannot be written: #{Enum.join(conflicts, ", ")}. Use --force to replace regular files"
+    end
+
+    Enum.map(files, fn {path, %File{} = file} ->
       path |> Path.dirname() |> Elixir.File.mkdir_p!()
       Elixir.File.write!(path, file.contents)
       path
     end)
   end
 
+  defp conflict?(path, force?) do
+    case Elixir.File.lstat(path) do
+      {:error, :enoent} -> false
+      {:ok, %Elixir.File.Stat{type: :regular}} when force? -> false
+      _existing_or_inaccessible -> true
+    end
+  end
+
   defp file(path, contents), do: File.new!(%{path: path, contents: contents})
 
-  defp mix_exs(app, module) do
+  defp mix_exs(app, module, opts) do
     """
     defmodule JidoConnect#{module}.MixProject do
       use Mix.Project
@@ -71,16 +103,34 @@ defmodule Jido.Connect.Dev.ProviderScaffold do
         ]
       end
 
-      def application, do: [extra_applications: [:logger]]
+      def application do
+        [
+          extra_applications: [:logger],
+          env: [jido_connect_providers: [Jido.Connect.#{module}]]
+        ]
+      end
 
       defp deps do
         [
-          {:jido_connect, path: "../jido_connect"},
+          #{core_dependency(opts)},
           {:req, "~> 0.6"}
         ]
       end
     end
     """
+  end
+
+  defp core_dependency(opts) do
+    case Keyword.get(opts, :local_core_path) do
+      nil ->
+        ~s({:jido_connect, "~> 3.0"})
+
+      path when is_binary(path) and path != "" ->
+        "{:jido_connect, path: #{inspect(path)}}"
+
+      _other ->
+        raise ArgumentError, "local_core_path must be a non-empty path"
+    end
   end
 
   defp integration(provider, module) do

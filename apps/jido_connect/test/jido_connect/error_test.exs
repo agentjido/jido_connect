@@ -2,6 +2,7 @@ defmodule Jido.Connect.ErrorTest do
   use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
+  alias Jido.Connect.Error.Internal.UnknownError
   alias Jido.Connect.RuntimeFixtures
 
   test "builds structured auth errors" do
@@ -75,6 +76,33 @@ defmodule Jido.Connect.ErrorTest do
     refute inspect(Error.to_map(error)) =~ "secret-token"
     refute inspect(Error.to_map(error)) =~ "secret-key"
     refute inspect(error.details) =~ "temporarily unavailable"
+  end
+
+  test "provider error details redact secrets nested in transport tuples" do
+    error =
+      Error.provider("Request failed",
+        provider: :demo,
+        details: %{reason: {:invalid_header, %{access_token: "secret-token"}}}
+      )
+
+    refute inspect(error) =~ "secret-token"
+    refute inspect(Error.to_map(error)) =~ "secret-token"
+  end
+
+  test "provider error reasons use codes without raw transport values" do
+    raw_reason = {:invalid_header_value, "authorization", "secret-token"}
+
+    error =
+      Error.provider("Request failed",
+        provider: :demo,
+        reason: raw_reason,
+        details: %{reason: raw_reason}
+      )
+
+    assert error.reason == :invalid_header_value
+    assert error.details.reason == :invalid_header_value
+    refute inspect(error) =~ "secret-token"
+    refute inspect(Error.to_map(error)) =~ "secret-token"
   end
 
   test "blocks blind retries for uncertain non-idempotent mutations" do
@@ -175,5 +203,73 @@ defmodule Jido.Connect.ErrorTest do
 
     assert Error.retryable?(error)
     assert Error.retry_guidance(error) == :retry_with_idempotency
+  end
+
+  test "error builders apply defaults when called without options" do
+    assert %Error.ProviderError{
+             message: "lost",
+             delivery: :sent_outcome_unknown,
+             mutation?: false,
+             provider_idempotency?: false,
+             details: %{}
+           } = Error.provider("lost")
+
+    assert %Error.ConfigError{message: "config", key: nil, details: %{}} = Error.config("config")
+
+    assert %Error.ExecutionError{message: "execution", phase: nil, details: %{}} =
+             Error.execution("execution")
+
+    assert %Error.AuthError{reason: :connection_required, details: %{}} =
+             Error.connection_required()
+
+    assert %Error.AuthError{reason: :policy_denied, connection_id: "conn_1", details: %{}} =
+             Error.policy_denied("conn_1")
+  end
+
+  test "unknown errors describe the wrapped value" do
+    assert %UnknownError{message: "Unknown Jido Connect error", error: nil} =
+             UnknownError.exception([])
+
+    assert %UnknownError{message: "{:timeout, 5000}"} =
+             UnknownError.exception(error: {:timeout, 5000})
+
+    assert %UnknownError{message: "plain"} =
+             UnknownError.exception(error: "plain")
+  end
+
+  test "classifies error types and Jido Connect error classes" do
+    assert Error.type(Error.internal("internal")) == :internal_error
+    assert Error.type(%URI{}) == :unknown_error
+    assert Error.type(:timeout) == :unknown_error
+
+    assert Error.error?(%{class: :auth})
+    refute Error.error?(%{class: :other})
+    refute Error.error?(:timeout)
+
+    assert %{type: :internal_error, class: :internal, retry_guidance: :not_applicable} =
+             Error.to_map(Error.internal("internal"))
+  end
+
+  test "unsent provider requests and transport execution failures are retryable" do
+    unsent = Error.provider("Connection refused", reason: :econnrefused, mutation?: true)
+
+    assert unsent.delivery == :not_sent
+    assert Error.retryable?(unsent)
+    assert Error.retry_guidance(unsent) == :safe_to_retry
+
+    assert Error.retryable?(Error.execution("Timed out", phase: :timeout))
+    assert Error.retryable?(Error.execution("Socket closed", phase: :transport))
+    refute Error.retryable?(Error.execution("Handler failed", phase: :handler))
+    assert Error.retry_guidance(Error.execution("Timed out", phase: :timeout)) == :not_applicable
+  end
+
+  test "provider details normalize transport tuple reasons under string keys" do
+    error =
+      Error.provider("Request failed",
+        details: %{"reason" => {:closed, "authorization: secret-token"}}
+      )
+
+    assert error.details == %{"reason" => :closed}
+    refute inspect(error) =~ "secret-token"
   end
 end

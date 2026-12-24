@@ -1,5 +1,11 @@
 defmodule Jido.Connect.Run do
-  @moduledoc "Minimal action or trigger execution record."
+  @moduledoc """
+  Minimal host-owned action or trigger execution record.
+
+  `new/1` and `new!/1` validate the shape but do not redact `actor` or
+  `metadata`. The host must remove secrets before it stores, logs, or exposes
+  a run. There is no public serialization helper for this record.
+  """
 
   @schema Zoi.struct(
             __MODULE__,
@@ -23,7 +29,15 @@ defmodule Jido.Connect.Run do
   @enforce_keys Zoi.Struct.enforce_keys(@schema)
   defstruct Zoi.Struct.struct_fields(@schema)
 
+  @doc "Returns the Zoi schema for this struct."
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
+
+  @doc "Builds the struct from attributes. Raises on invalid input."
+  @spec new!(map()) :: t()
   def new!(attrs), do: Zoi.parse!(@schema, attrs)
+
+  @doc "Builds the struct from attributes."
+  @spec new(map()) :: {:ok, t()} | {:error, [Zoi.Error.t()]}
   def new(attrs), do: Zoi.parse(@schema, attrs)
 end

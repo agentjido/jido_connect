@@ -1,46 +1,75 @@
 defmodule Jido.Connect.RuntimeFixtures do
+  @moduledoc false
+
   alias Jido.Connect
   alias Jido.Connect.Jido.{ActionProjection, PluginProjection, SensorProjection}
+  alias Jido.Connect.RuntimeFixtures
 
   defmodule ActionHandler do
+    @moduledoc false
+
     def run(%{repo: repo}, _context), do: {:ok, %{repo: repo}}
   end
 
   defmodule RawErrorHandler do
+    @moduledoc false
+
     def run(_input, _context), do: {:error, :provider_returned_atom}
   end
 
   defmodule InvalidResultHandler do
+    @moduledoc false
+
     def run(_input, _context), do: :ok
   end
 
   defmodule ExplodingHandler do
+    @moduledoc false
+
     def run(_input, _context), do: raise("handler exploded")
   end
 
   defmodule ExplodingScopeResolver do
+    @moduledoc false
+
     def required_scopes(_operation, _input, _connection), do: raise("scope resolver exploded")
   end
 
   defmodule PollHandler do
+    @moduledoc false
+
     def poll(%{repo: repo}, %{checkpoint: checkpoint}) do
       {:ok, %{signals: [%{repo: repo}], checkpoint: checkpoint || "next"}}
     end
   end
 
   defmodule BadPollHandler do
+    @moduledoc false
+
     def poll(_config, _context), do: {:ok, %{signals: [%{}], checkpoint: nil}}
   end
 
   defmodule NonListPollHandler do
+    @moduledoc false
+
     def poll(_config, _context), do: {:ok, %{signals: %{repo: "org/repo"}, checkpoint: nil}}
   end
 
   defmodule NilSignalsPollHandler do
+    @moduledoc false
+
     def poll(_config, _context), do: {:ok, %{signals: nil, checkpoint: nil}}
   end
 
+  defmodule InvalidEnvelopePollHandler do
+    @moduledoc false
+
+    def poll(_config, _context), do: {:ok, nil}
+  end
+
   defmodule AdvancingPollHandler do
+    @moduledoc false
+
     def poll(%{repo: repo}, %{checkpoint: checkpoint}) do
       next_checkpoint =
         case checkpoint do
@@ -54,28 +83,40 @@ defmodule Jido.Connect.RuntimeFixtures do
   end
 
   defmodule Integration do
-    def integration, do: Jido.Connect.RuntimeFixtures.spec()
+    @moduledoc false
+
+    def integration, do: RuntimeFixtures.spec()
   end
 
   defmodule AdvancingIntegration do
-    def integration, do: Jido.Connect.RuntimeFixtures.advancing_poll_spec()
+    @moduledoc false
+
+    def integration, do: RuntimeFixtures.advancing_poll_spec()
   end
 
   defmodule InvalidIntegration do
+    @moduledoc false
+
     def integration, do: :not_a_spec
   end
 
   defmodule RaisingIntegration do
+    @moduledoc false
+
     def integration, do: raise("integration lookup exploded")
   end
 
   defmodule BadManifestProvider do
-    def integration, do: Jido.Connect.RuntimeFixtures.spec()
+    @moduledoc false
+
+    def integration, do: RuntimeFixtures.spec()
     def jido_connect_manifest, do: %{id: :bad_manifest}
   end
 
   defmodule BadModulesProvider do
-    def integration, do: Jido.Connect.RuntimeFixtures.spec()
+    @moduledoc false
+
+    def integration, do: RuntimeFixtures.spec()
     def jido_connect_modules, do: %{actions: ["not a module"], sensors: [], plugin: nil}
   end
 

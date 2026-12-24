@@ -51,6 +51,15 @@ defmodule Jido.Connect.CredentialLeaseTest do
     assert :ok = CredentialLease.require_unexpired(lease)
   end
 
+  test "from_connection returns an error when the lease has no expiry" do
+    assert {:error, [%Zoi.Error{path: [:expires_at]} | _]} =
+             CredentialLease.from_connection(connection(), %{access_token: "secret"})
+
+    assert_raise Zoi.ParseError, fn ->
+      CredentialLease.from_connection!(connection(), %{access_token: "secret"})
+    end
+  end
+
   test "to_public_map describes a lease without raw credential values" do
     lease =
       CredentialLease.from_connection!(
@@ -110,6 +119,32 @@ defmodule Jido.Connect.CredentialLeaseTest do
             }} = CredentialLease.validate_connection_binding(mismatched, connection)
 
     refute CredentialLease.matches_connection?(mismatched, connection)
+  end
+
+  test "blank lease binding fields act as wildcards" do
+    connection = connection()
+
+    lease =
+      CredentialLease.from_connection!(connection, %{},
+        expires_at: DateTime.add(DateTime.utc_now(), 3600, :second)
+      )
+
+    assert CredentialLease.matches_connection?(
+             %{lease | owner_id: "", tenant_id: nil},
+             connection
+           )
+  end
+
+  test "inspect tolerates leases without field maps" do
+    lease =
+      CredentialLease.from_connection!(connection(), %{access_token: "secret"},
+        expires_at: DateTime.add(DateTime.utc_now(), 3600, :second)
+      )
+
+    inspected = inspect(%{lease | fields: nil})
+
+    assert inspected =~ "field_keys: []"
+    refute inspected =~ "secret"
   end
 
   defp connection do

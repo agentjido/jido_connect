@@ -227,7 +227,7 @@ Official People API resources include `people`, `people.connections`,
   for host apps. It reports action and trigger ids with connection, scope, and
   allow-list states without requiring credential leases or provider API calls.
 
-## Next Beadwork Step
+## Next roadmap Step
 
 `jido_con-5zt.12` closes the current-package expansion by refreshing catalog
 packs, package docs, and action availability tests before the new Google product

@@ -24,6 +24,7 @@ defmodule Jido.Connect.Jido.ActionProjection do
               auth_profile: Zoi.atom(),
               auth_profiles: Zoi.list(Zoi.atom()) |> Zoi.default([]),
               policies: Zoi.list(Zoi.atom()) |> Zoi.default([]),
+              host_policy_required?: Zoi.boolean() |> Zoi.default(false),
               scopes: Zoi.list(Zoi.string()) |> Zoi.default([]),
               scope_resolver: Zoi.module() |> Zoi.nullish() |> Zoi.optional(),
               risk: Zoi.atom(),
@@ -36,13 +37,21 @@ defmodule Jido.Connect.Jido.ActionProjection do
   @enforce_keys Zoi.Struct.enforce_keys(@schema)
   defstruct Zoi.Struct.struct_fields(@schema)
 
+  @doc "Returns the Zoi schema for this struct."
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
+
+  @doc "Builds the struct from attributes. Raises on invalid input."
+  @spec new!(map()) :: t()
   def new!(attrs), do: Zoi.parse!(@schema, attrs)
+
+  @doc "Builds the struct from attributes."
+  @spec new(map()) :: {:ok, t()} | {:error, [Zoi.Error.t()]}
   def new(attrs), do: Zoi.parse(@schema, attrs)
 end
 
 defmodule Jido.Connect.Jido.SensorProjection do
-  @moduledoc "Compile-time projection for one generated `Jido.Sensor` module."
+  @moduledoc "Compile-time projection for one generated `Jido.Connect.Sensor` adapter."
 
   alias Jido.Connect.Field
 
@@ -71,6 +80,7 @@ defmodule Jido.Connect.Jido.SensorProjection do
               auth_profile: Zoi.atom(),
               auth_profiles: Zoi.list(Zoi.atom()) |> Zoi.default([]),
               policies: Zoi.list(Zoi.atom()) |> Zoi.default([]),
+              host_policy_required?: Zoi.boolean() |> Zoi.default(false),
               scopes: Zoi.list(Zoi.string()) |> Zoi.default([]),
               scope_resolver: Zoi.module() |> Zoi.nullish() |> Zoi.optional(),
               interval_ms: Zoi.integer() |> Zoi.nullish()
@@ -82,13 +92,21 @@ defmodule Jido.Connect.Jido.SensorProjection do
   @enforce_keys Zoi.Struct.enforce_keys(@schema)
   defstruct Zoi.Struct.struct_fields(@schema)
 
+  @doc "Returns the Zoi schema for this struct."
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
+
+  @doc "Builds the struct from attributes. Raises on invalid input."
+  @spec new!(map()) :: t()
   def new!(attrs), do: Zoi.parse!(@schema, attrs)
+
+  @doc "Builds the struct from attributes."
+  @spec new(map()) :: {:ok, t()} | {:error, [Zoi.Error.t()]}
   def new(attrs), do: Zoi.parse(@schema, attrs)
 end
 
 defmodule Jido.Connect.Jido.PluginProjection do
-  @moduledoc "Compile-time projection for one generated `Jido.Plugin` module."
+  @moduledoc "Compile-time projection for one generated Connect discovery module."
 
   alias Jido.Connect.Jido.{ActionProjection, SensorProjection}
 
@@ -110,8 +128,16 @@ defmodule Jido.Connect.Jido.PluginProjection do
   @enforce_keys Zoi.Struct.enforce_keys(@schema)
   defstruct Zoi.Struct.struct_fields(@schema)
 
+  @doc "Returns the Zoi schema for this struct."
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
+
+  @doc "Builds the struct from attributes. Raises on invalid input."
+  @spec new!(map()) :: t()
   def new!(attrs), do: Zoi.parse!(@schema, attrs)
+
+  @doc "Builds the struct from attributes."
+  @spec new(map()) :: {:ok, t()} | {:error, [Zoi.Error.t()]}
   def new(attrs), do: Zoi.parse(@schema, attrs)
 end
 
@@ -142,7 +168,15 @@ defmodule Jido.Connect.Jido.ToolAvailability do
   @enforce_keys Zoi.Struct.enforce_keys(@schema)
   defstruct Zoi.Struct.struct_fields(@schema)
 
+  @doc "Returns the Zoi schema for this struct."
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
+
+  @doc "Builds the struct from attributes. Raises on invalid input."
+  @spec new!(map()) :: t()
   def new!(attrs), do: Zoi.parse!(@schema, attrs)
+
+  @doc "Builds the struct from attributes."
+  @spec new(map()) :: {:ok, t()} | {:error, [Zoi.Error.t()]}
   def new(attrs), do: Zoi.parse(@schema, attrs)
 end

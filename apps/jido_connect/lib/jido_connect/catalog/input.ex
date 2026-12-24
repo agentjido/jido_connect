@@ -1,7 +1,7 @@
 defmodule Jido.Connect.Catalog.Input do
   @moduledoc false
 
-  alias Jido.Connect.{Data, Error}
+  alias Jido.Connect.{Data, Error, RuntimeControls}
 
   @runtime_keys [
     :modules,
@@ -12,9 +12,7 @@ defmodule Jido.Connect.Catalog.Input do
     :connection,
     :connection_id,
     :connection_resolver,
-    :connection_selector,
-    :policy,
-    :policy_context
+    :connection_selector
   ]
 
   @filter_keys [
@@ -33,6 +31,8 @@ defmodule Jido.Connect.Catalog.Input do
   ]
 
   @doc false
+  @spec search_params(term(), term()) ::
+          {:ok, term(), keyword(), non_neg_integer() | nil} | {:error, Error.error()}
   def search_params(params, action_context) do
     with {:ok, params} <- require_map(params, :search_params),
          {:ok, opts} <- catalog_opts(params, action_context),
@@ -42,6 +42,8 @@ defmodule Jido.Connect.Catalog.Input do
   end
 
   @doc false
+  @spec describe_params(term(), term()) ::
+          {:ok, term() | {term(), term()}, keyword()} | {:error, Error.error()}
   def describe_params(params, action_context) do
     with {:ok, params} <- require_map(params, :describe_params),
          {:ok, tool_ref} <- tool_ref(params),
@@ -51,6 +53,8 @@ defmodule Jido.Connect.Catalog.Input do
   end
 
   @doc false
+  @spec call_params(term(), term()) ::
+          {:ok, term() | {term(), term()}, map(), keyword()} | {:error, Error.error()}
   def call_params(params, action_context) do
     with {:ok, params} <- require_map(params, :call_params),
          {:ok, tool_ref} <- tool_ref(params),
@@ -79,16 +83,28 @@ defmodule Jido.Connect.Catalog.Input do
     Data.get(action_context, :config) ||
       Data.get(action_context, :catalog_config) ||
       Data.get(action_context, :jido_connect_catalog) ||
+      prepared_config(action_context) ||
       case Data.get(action_context, :plugin_spec) do
         %{config: config} -> config
         _other -> %{}
       end
   end
 
+  defp prepared_config(action_context) do
+    case Data.get(action_context, :plugin_inputs) do
+      %{Jido.Connect.Catalog.Plugin => %Jido.Plugin.Input{prepared: config}}
+      when is_map(config) ->
+        config
+
+      _other ->
+        nil
+    end
+  end
+
   defp context_opts(action_context) when is_map(action_context) do
     action_context
     |> normalize_opts()
-    |> Keyword.take(@runtime_keys)
+    |> Keyword.take(@runtime_keys ++ RuntimeControls.keys())
   end
 
   defp context_opts(_action_context), do: []
@@ -102,36 +118,43 @@ defmodule Jido.Connect.Catalog.Input do
   defp filters(filters) when filters in [nil, ""], do: {:ok, []}
 
   defp filters(filters) when is_map(filters) or is_list(filters) do
-    {:ok, Enum.map(filters, fn {key, value} -> {normalize_filter_key(key), value} end)}
+    filters
+    |> Enum.reduce_while({:ok, []}, fn
+      {key, value}, {:ok, acc} ->
+        case normalize_filter_key(key) do
+          {:ok, key} -> {:cont, {:ok, [{key, value} | acc]}}
+          :error -> {:halt, :error}
+        end
+
+      _other, _acc ->
+        {:halt, :error}
+    end)
+    |> case do
+      {:ok, normalized} -> {:ok, Enum.reverse(normalized)}
+      :error -> invalid_filters()
+    end
   end
 
-  defp filters(filters) do
+  defp filters(_filters), do: invalid_filters()
+
+  defp invalid_filters do
     {:error,
      Error.validation("Invalid catalog filters",
-       reason: :invalid_filters,
-       subject: filters
+       reason: :invalid_filters
      )}
   end
 
-  defp normalize_filter_key(key) when is_atom(key), do: key
+  defp normalize_filter_key(key) when is_atom(key) do
+    if key in @filter_keys, do: {:ok, key}, else: :error
+  end
 
   defp normalize_filter_key(key) when is_binary(key) do
-    case key do
-      "provider" -> :provider
-      "type" -> :type
-      "resource" -> :resource
-      "verb" -> :verb
-      "data_classification" -> :data_classification
-      "risk" -> :risk
-      "confirmation" -> :confirmation
-      "auth_kind" -> :auth_kind
-      "auth_profile" -> :auth_profile
-      "scope" -> :scope
-      "tool_tag" -> :tool_tag
-      "tool" -> :tool
-      _other -> :unknown_filter
-    end
+    Enum.find_value(@filter_keys, :error, fn allowed ->
+      if Atom.to_string(allowed) == key, do: {:ok, allowed}
+    end)
   end
+
+  defp normalize_filter_key(_key), do: :error
 
   defp tool_ref(params) do
     provider = Data.get(params, :provider)

@@ -11,6 +11,8 @@ defmodule Jido.Connect.Microsoft.OAuth do
 
   @authorize_url "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
   @token_url "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+  @token_url_template "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token"
+  @graph_default_scope "https://graph.microsoft.com/.default"
   @default_scope ["openid", "email", "profile", "offline_access"]
 
   @doc "Builds a Microsoft OAuth authorization URL."
@@ -35,7 +37,7 @@ defmodule Jido.Connect.Microsoft.OAuth do
     })
   end
 
-  @doc "Exchanges an authorization code for a Microsoft OAuth token response."
+  @doc "Exchanges a code; pass the host-stored `:code_verifier` for PKCE."
   @spec exchange_code(String.t(), keyword()) :: {:ok, map()} | {:error, Error.error()}
   def exchange_code(code, opts \\ []) when is_binary(code) and is_list(opts) do
     client_id = OAuth.fetch_required!(opts, :client_id, "MICROSOFT_CLIENT_ID")
@@ -43,14 +45,16 @@ defmodule Jido.Connect.Microsoft.OAuth do
 
     token_request(opts)
     |> Req.post(
-      form: %{
-        client_id: client_id,
-        client_secret: client_secret,
-        code: code,
-        grant_type: "authorization_code",
-        redirect_uri: Keyword.get(opts, :redirect_uri),
-        scope: opts |> Keyword.get(:scope) |> maybe_encode_scope()
-      }
+      form:
+        %{
+          client_id: client_id,
+          client_secret: client_secret,
+          code: code,
+          grant_type: "authorization_code",
+          redirect_uri: Keyword.get(opts, :redirect_uri),
+          scope: opts |> Keyword.get(:scope) |> maybe_encode_scope()
+        }
+        |> maybe_put(:code_verifier, Keyword.get(opts, :code_verifier))
     )
     |> handle_token_response("Microsoft OAuth code exchange failed")
   end
@@ -73,6 +77,29 @@ defmodule Jido.Connect.Microsoft.OAuth do
       }
     )
     |> handle_token_response("Microsoft OAuth token refresh failed")
+  end
+
+  @doc "Gets an application access token with the Microsoft client credentials flow."
+  @spec client_credentials(keyword()) :: {:ok, map()} | {:error, Error.error()}
+  def client_credentials(opts \\ []) when is_list(opts) do
+    client_id = OAuth.fetch_required!(opts, :client_id, "MICROSOFT_CLIENT_ID")
+    client_secret = OAuth.fetch_required!(opts, :client_secret, "MICROSOFT_CLIENT_SECRET")
+    tenant_id = OAuth.fetch_required!(opts, :tenant_id, "MICROSOFT_TENANT_ID")
+
+    with {:ok, token_url} <- application_token_url(tenant_id, opts) do
+      opts
+      |> Keyword.put(:token_url, token_url)
+      |> token_request()
+      |> Req.post(
+        form: %{
+          client_id: client_id,
+          client_secret: client_secret,
+          grant_type: "client_credentials",
+          scope: Keyword.get(opts, :scope, @graph_default_scope) |> maybe_encode_scope()
+        }
+      )
+      |> handle_token_response("Microsoft OAuth client credentials exchange failed")
+    end
   end
 
   @doc "Builds a short-lived credential lease from a Microsoft token response."
@@ -116,6 +143,29 @@ defmodule Jido.Connect.Microsoft.OAuth do
       headers: [{"content-type", "application/x-www-form-urlencoded"}]
     )
     |> Req.merge(Application.get_env(:jido_connect_microsoft, :microsoft_oauth_req_options, []))
+  end
+
+  defp maybe_put(map, _key, nil), do: map
+  defp maybe_put(map, key, value), do: Map.put(map, key, value)
+
+  defp application_token_url(tenant_id, opts) do
+    case Keyword.get(opts, :token_url) do
+      token_url when is_binary(token_url) and token_url != "" ->
+        {:ok, token_url}
+
+      _missing ->
+        tenant = to_string(tenant_id)
+
+        if Regex.match?(~r/\A[A-Za-z0-9._-]+\z/, tenant) do
+          {:ok, String.replace(@token_url_template, "{tenant}", tenant)}
+        else
+          {:error,
+           Error.config("Microsoft tenant_id is invalid",
+             key: :tenant_id,
+             details: %{source: :microsoft_oauth}
+           )}
+        end
+    end
   end
 
   defp handle_token_response({:ok, %{status: status, body: body}}, message)

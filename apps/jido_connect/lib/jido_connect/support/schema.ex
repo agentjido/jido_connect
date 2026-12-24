@@ -4,44 +4,138 @@ defmodule Jido.Connect.Schema do
   alias Jido.Connect.{Error, Field}
 
   @doc false
+  @spec zoi_schema_from_fields([Field.t()]) :: Zoi.schema()
   def zoi_schema_from_fields(fields) when is_list(fields) do
+    validate_unique_fields!(fields)
+
+    # Keep enum values for JSON Schema. Zoi.one_of/2 enforces the base type but
+    # does not export its allowed values.
+    enum_values =
+      fields
+      |> Enum.filter(&is_list(&1.enum))
+      |> Map.new(&{&1.name, {&1.type, &1.enum}})
+
     fields
     |> Enum.map(fn %Field{} = field ->
       {field.name, zoi_field_schema(field)}
     end)
     |> Map.new()
-    |> Zoi.object(coerce: true, unrecognized_keys: :error)
+    |> Zoi.object(
+      coerce: true,
+      unrecognized_keys: :error,
+      metadata: [jido_connect_enum_values: enum_values]
+    )
+  end
+
+  @doc false
+  @spec validate_unique_fields!([Field.t()]) :: [Field.t()]
+  def validate_unique_fields!(fields) when is_list(fields) do
+    case duplicate_field_name(fields) do
+      {:duplicate, name} ->
+        raise Error.validation("Duplicate field name",
+                reason: :duplicate_field_name,
+                subject: name
+              )
+
+      {:unique, _seen} ->
+        fields
+    end
+  end
+
+  defp duplicate_field_name(fields) do
+    Enum.reduce_while(fields, {:unique, MapSet.new()}, fn %Field{name: name}, {:unique, seen} ->
+      if MapSet.member?(seen, name),
+        do: {:halt, {:duplicate, name}},
+        else: {:cont, {:unique, MapSet.put(seen, name)}}
+    end)
   end
 
   defp zoi_field_schema(%Field{} = field) do
-    field.type
-    |> zoi_type()
-    |> maybe_enum(field.enum)
-    |> maybe_minimum(field)
-    |> maybe_maximum(field)
-    |> maybe_min_length(field)
-    |> maybe_max_length(field)
+    base_schema =
+      field
+      |> base_field_type()
+      |> maybe_minimum(field)
+      |> maybe_maximum(field)
+      |> maybe_min_length(field)
+      |> maybe_max_length(field)
+
+    validate_enum_and_default!(base_schema, field)
+
+    base_schema
+    |> maybe_enum(field)
     |> maybe_optional(field)
     |> maybe_default(field)
   end
 
-  defp zoi_type(:string), do: Zoi.string()
-  defp zoi_type(:integer), do: Zoi.integer()
-  defp zoi_type(:number), do: Zoi.number()
-  defp zoi_type(:boolean), do: Zoi.boolean()
-  defp zoi_type(:map), do: Zoi.map()
-  defp zoi_type(:any), do: Zoi.any()
-  defp zoi_type({:array, type}), do: Zoi.list(zoi_type(type))
+  defp base_field_type(%Field{type: {:array, element_type}, enum: values} = field)
+       when is_list(values) do
+    element_schema = zoi_type(element_type)
+    Enum.each(values, &validate_field_value!(element_schema, &1, field, :enum))
+    Zoi.list(Zoi.one_of(element_schema, values), field_guidance(field))
+  end
 
-  defp zoi_type(type) do
+  defp base_field_type(%Field{type: type} = field), do: zoi_type(type, field_guidance(field))
+
+  defp field_guidance(%Field{} = field) do
+    []
+    |> maybe_guidance(:description, field.description)
+    |> maybe_guidance(:example, field.example)
+  end
+
+  defp maybe_guidance(opts, _key, nil), do: opts
+  defp maybe_guidance(opts, key, value), do: Keyword.put(opts, key, value)
+
+  defp validate_enum_and_default!(base_schema, %Field{} = field) do
+    unless match?({:array, _}, field.type) do
+      Enum.each(field.enum || [], &validate_field_value!(base_schema, &1, field, :enum))
+    end
+
+    if field.default != nil do
+      validate_field_value!(base_schema, field.default, field, :default)
+
+      if field.enum && not match?({:array, _}, field.type) &&
+           not Enum.any?(field.enum, &(&1 === field.default)) do
+        invalid_field_value!(field, :default)
+      end
+    end
+  end
+
+  defp validate_field_value!(schema, value, field, kind) do
+    case Zoi.parse(schema, value) do
+      {:ok, ^value} -> :ok
+      _ -> invalid_field_value!(field, kind)
+    end
+  end
+
+  defp invalid_field_value!(field, kind) do
+    raise Error.validation("Invalid field #{kind} value",
+            reason: :invalid_field_value,
+            subject: field.name,
+            details: %{kind: kind, type: field.type}
+          )
+  end
+
+  defp zoi_type(type, opts \\ [])
+
+  defp zoi_type(:string, opts), do: Zoi.string(opts)
+  defp zoi_type(:integer, opts), do: Zoi.integer(opts)
+  defp zoi_type(:number, opts), do: Zoi.number(opts)
+  defp zoi_type(:boolean, opts), do: Zoi.boolean(opts)
+  defp zoi_type(:map, opts), do: Zoi.map(opts)
+  defp zoi_type(:any, opts), do: Zoi.any(opts)
+  defp zoi_type({:array, type}, opts), do: Zoi.list(zoi_type(type), opts)
+
+  defp zoi_type(type, _opts) do
     raise Error.validation("Unsupported integration field type",
             reason: :unsupported_field_type,
             subject: type
           )
   end
 
-  defp maybe_enum(schema, nil), do: schema
-  defp maybe_enum(_schema, values), do: Zoi.enum(values)
+  defp maybe_enum(schema, %Field{type: {:array, _}}), do: schema
+  defp maybe_enum(schema, %Field{enum: nil}), do: schema
+  # Zoi.enum/1 can ignore base limits and export numeric values as strings.
+  defp maybe_enum(schema, %Field{enum: values}), do: Zoi.one_of(schema, values)
 
   defp maybe_minimum(schema, %Field{minimum: nil}), do: schema
 
@@ -92,10 +186,18 @@ defmodule Jido.Connect.Schema do
   @doc false
   @spec to_json_schema(Zoi.schema()) :: map()
   def to_json_schema(schema) do
-    schema
-    |> Zoi.to_json_schema()
-    |> json_safe()
+    json_schema = schema |> Zoi.to_json_schema() |> json_safe()
+    enum_values = Zoi.metadata(schema)[:jido_connect_enum_values] || %{}
+
+    Enum.reduce(enum_values, json_schema, fn {name, {type, values}}, acc ->
+      update_in(acc, ["properties", Atom.to_string(name)], &put_enum(&1, type, values))
+    end)
   end
+
+  defp put_enum(property, {:array, _}, values),
+    do: update_in(property, ["items"], &Map.put(&1, "enum", json_safe(values)))
+
+  defp put_enum(property, _type, values), do: Map.put(property, "enum", json_safe(values))
 
   @doc false
   @spec to_json_schema(Zoi.schema(), [Field.t()], map()) :: map()
@@ -112,8 +214,14 @@ defmodule Jido.Connect.Schema do
 
     properties =
       Enum.reduce(fields, properties, fn
-        %Field{name: name, json_schema: json_schema}, acc when is_map(json_schema) ->
-          Map.put(acc, Atom.to_string(name), json_safe(json_schema))
+        %Field{name: name, json_schema: json_schema} = field, acc when is_map(json_schema) ->
+          overlay =
+            json_schema
+            |> json_safe()
+            |> maybe_schema_guidance("description", field.description)
+            |> maybe_schema_guidance("example", field.example)
+
+          Map.put(acc, Atom.to_string(name), overlay)
 
         %Field{}, acc ->
           acc
@@ -121,6 +229,9 @@ defmodule Jido.Connect.Schema do
 
     Map.put(schema, "properties", properties)
   end
+
+  defp maybe_schema_guidance(schema, _key, nil), do: schema
+  defp maybe_schema_guidance(schema, key, value), do: Map.put_new(schema, key, json_safe(value))
 
   @doc false
   @spec at_least_one_of([atom() | String.t()]) :: map()

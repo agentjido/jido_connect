@@ -1,9 +1,11 @@
 defmodule Jido.Connect.Jido.ProjectionBuilder do
   @moduledoc false
 
+  alias Jido.Connect.Error
   alias Jido.Connect.Jido.{ActionProjection, PluginProjection, SensorProjection}
   alias Jido.Connect.Spec
 
+  @spec build(module(), Spec.t()) :: PluginProjection.t()
   def build(integration_module, %Spec{} = spec) do
     action_projections =
       Enum.map(spec.actions, fn action ->
@@ -26,6 +28,7 @@ defmodule Jido.Connect.Jido.ProjectionBuilder do
           auth_profile: action.auth_profile,
           auth_profiles: action.auth_profiles,
           policies: action.policies,
+          host_policy_required?: action.host_policy_required?,
           scopes: action.scopes,
           scope_resolver: action.scope_resolver,
           risk: action.risk,
@@ -58,11 +61,15 @@ defmodule Jido.Connect.Jido.ProjectionBuilder do
           auth_profile: trigger.auth_profile,
           auth_profiles: trigger.auth_profiles,
           policies: trigger.policies,
+          host_policy_required?: trigger.host_policy_required?,
           scopes: trigger.scopes,
           scope_resolver: trigger.scope_resolver,
           interval_ms: trigger.interval_ms
         })
       end)
+
+    validate_unique_modules!(action_projections, :action, :action_id)
+    validate_unique_modules!(sensor_projections, :sensor, :trigger_id)
 
     PluginProjection.new!(%{
       module: Module.concat([integration_module, Plugin]),
@@ -73,6 +80,31 @@ defmodule Jido.Connect.Jido.ProjectionBuilder do
       actions: action_projections,
       sensors: sensor_projections
     })
+  end
+
+  defp validate_unique_modules!(projections, kind, id_key) do
+    case duplicate_module(projections, id_key) do
+      {:duplicate, module, first_id, id} ->
+        raise Error.validation("Duplicate generated #{kind} module",
+                reason: :duplicate_generated_module,
+                subject: module,
+                details: %{operation_ids: [first_id, id]}
+              )
+
+      %{} ->
+        :ok
+    end
+  end
+
+  defp duplicate_module(projections, id_key) do
+    Enum.reduce_while(projections, %{}, fn projection, seen ->
+      id = Map.fetch!(projection, id_key)
+
+      case Map.fetch(seen, projection.module) do
+        {:ok, first_id} -> {:halt, {:duplicate, projection.module, first_id, id}}
+        :error -> {:cont, Map.put(seen, projection.module, id)}
+      end
+    end)
   end
 
   defp jido_name(value) do

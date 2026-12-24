@@ -1,7 +1,7 @@
 defmodule Jido.Connect.TriggerSpec do
   @moduledoc "Provider trigger contract for webhook and poll sources."
 
-  alias Jido.Connect.Field
+  alias Jido.Connect.{Field, Schema}
 
   @schema Zoi.struct(
             __MODULE__,
@@ -39,7 +39,24 @@ defmodule Jido.Connect.TriggerSpec do
   @enforce_keys Zoi.Struct.enforce_keys(@schema)
   defstruct Zoi.Struct.struct_fields(@schema)
 
+  @doc "Returns the Zoi schema for this struct."
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
-  def new!(attrs), do: Zoi.parse!(@schema, attrs)
-  def new(attrs), do: Zoi.parse(@schema, attrs)
+
+  @doc "Builds the struct from attributes. Raises on invalid input."
+  @spec new!(map()) :: t()
+  def new!(attrs) do
+    trigger = Zoi.parse!(@schema, attrs)
+    Schema.validate_unique_fields!(trigger.config)
+    Schema.validate_unique_fields!(trigger.signal)
+    trigger
+  end
+
+  @doc "Builds the struct from attributes, returning the raised error on invalid input."
+  @spec new(map()) :: {:ok, t()} | {:error, Exception.t()}
+  def new(attrs) do
+    {:ok, new!(attrs)}
+  rescue
+    error -> {:error, error}
+  end
 end

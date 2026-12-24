@@ -50,13 +50,10 @@ defmodule Jido.Connect.Google.TestSupport.ConnectorContracts do
       assert function_exported?(module, :run, 2)
 
       projection = module.jido_connect_projection()
-      tool = module.to_tool()
-
       assert projection.module == module
       assert projection.action_id in action_ids
       assert module.operation_id() == projection.action_id
       assert module.name() == projection.name
-      assert tool.name == projection.name
     end
 
     for %{module: module, name: name, trigger_id: trigger_id, signal_type: signal_type} <-
@@ -68,7 +65,7 @@ defmodule Jido.Connect.Google.TestSupport.ConnectorContracts do
       assert module.signal_type() == signal_type
     end
 
-    assert %Jido.Plugin.Spec{
+    assert %{
              name: ^plugin_name,
              module: ^plugin_module,
              actions: ^action_modules
@@ -212,6 +209,7 @@ defmodule Jido.Connect.Google.TestSupport.ConnectorContracts do
   def assert_scope_resolver_shape(resolver, expected_default_scopes) do
     expected_default_scopes = List.wrap(expected_default_scopes)
 
+    assert {:module, ^resolver} = Code.ensure_loaded(resolver)
     assert function_exported?(resolver, :required_scopes, 3)
     assert resolver.required_scopes(%{}, %{}, %{}) == expected_default_scopes
     assert Enum.all?(expected_default_scopes, &is_binary/1)

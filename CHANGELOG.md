@@ -1,7 +1,32 @@
 # Changelog
 
+## Unreleased
+
+- Add MCP client resources, templates, prompts, completion, ping, and status.
+- Add authorized modern and legacy notification sessions with lease checks,
+  subscriber monitoring, stream cleanup, and sanitized events.
+- Preserve list cursors and search later tool pages during schema checks.
+- Integrate SharePoint on the Action v3 compatibility line.
+- Use Hex releases for Jido 3, Jido Action 3, Jido Signal 3, and ExMCP 1.5.
+- Build the standalone core Hex package with no Git dependency.
+- Remove the resolved Cowlib 43971 audit exception. Accept the two remaining
+  won't-fix encoder findings as exact, reviewed exceptions for the client path.
+
 - Add the experimental `jido_connect_things` package for guarded Things Cloud
   Inbox list, create, and update actions.
+
+## 0.9.0 - 2026-08-25
+
+- Make `Jido.Connect.Catalog.Item` the canonical catalog projection and keep
+  the previous catalog paths as compatibility adapters.
+- Move the narrow MCP tool bridge into core `jido_connect` and replace its
+  `jido_mcp` backend with stable ExMCP `1.x`.
+- Preserve connection, lease, scope, policy, confirmation, schema-drift, and
+  uncertain-write controls for MCP operations.
+- Remove the unpublished `jido_connect_mcp` application without a compatibility
+  package.
+- Prepare core `jido_connect` `0.9.0` as a release candidate. Connector package
+  versions remain `0.8.0` until their separate releases.
 
 ## 0.8.0 - 2026-07-21
 

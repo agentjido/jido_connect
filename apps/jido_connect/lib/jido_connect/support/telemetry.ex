@@ -7,11 +7,17 @@ defmodule Jido.Connect.Telemetry do
   package boundaries.
   """
 
-  alias Jido.Connect.{Error, Sanitizer}
+  alias Jido.Connect.{Error, SafeStacktrace, Sanitizer}
 
   @type operation :: :invoke | :poll | :prepare | :commit
   @type phase :: :start | :stop | :exception
 
+  @doc """
+  Runs `fun` inside `[:jido, :connect, operation, ...]` start, stop, and exception events.
+
+  Returns the result of `fun` and reraises any exception after emitting the
+  exception event.
+  """
   @spec span(operation(), map(), (-> result)) :: result when result: term()
   def span(operation, metadata, fun)
       when operation in [:invoke, :poll, :prepare, :commit] and is_function(fun, 0) do
@@ -41,6 +47,7 @@ defmodule Jido.Connect.Telemetry do
     end
   end
 
+  @doc "Emits one `[:jido, :connect, operation, phase]` event with sanitized metadata."
   @spec emit(operation(), phase(), map(), map()) :: :ok
   def emit(operation, phase, measurements, metadata)
       when operation in [:invoke, :poll, :prepare, :commit] and
@@ -75,8 +82,8 @@ defmodule Jido.Connect.Telemetry do
       error_class: :exception,
       error_reason: nil,
       retryable?: false,
-      exception: Exception.message(exception),
-      stacktrace: Exception.format_stacktrace(stacktrace)
+      exception: "Jido Connect operation raised",
+      stacktrace: SafeStacktrace.format(stacktrace)
     }
   end
 end

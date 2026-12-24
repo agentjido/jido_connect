@@ -3,6 +3,7 @@ defmodule Jido.Connect.Dsl.Entities.Catalog do
 
   alias Jido.Connect.Dsl
 
+  @spec integration_section() :: Spark.Dsl.Section.t()
   def integration_section do
     %Spark.Dsl.Section{
       name: :integration,
@@ -17,6 +18,7 @@ defmodule Jido.Connect.Dsl.Entities.Catalog do
     }
   end
 
+  @spec catalog_section() :: Spark.Dsl.Section.t()
   def catalog_section do
     %Spark.Dsl.Section{
       name: :catalog,
@@ -32,6 +34,7 @@ defmodule Jido.Connect.Dsl.Entities.Catalog do
     }
   end
 
+  @spec policies_section() :: Spark.Dsl.Section.t()
   def policies_section do
     %Spark.Dsl.Section{
       name: :policies,

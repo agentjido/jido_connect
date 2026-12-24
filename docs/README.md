@@ -5,7 +5,7 @@
 [Documentation workflow](AGENTS.md#documentation-workflow) · [Project role](ROLE.md) · [Inbox and intake log](inbox/README.md)
 
 Choose a [compatibility branch](releases/branch_support.md) first. Use
-`release/2.0` for Jido V2 applications. Use `release/3.0` for maintainer
+`v2.x` for Jido V2 applications. Use `main` for maintainer
 work on V3. The branch name identifies the Jido version.
 
 ## Start here
@@ -67,7 +67,7 @@ Use the following records for context.
 
 ## Maintainer records
 
-- **V3 branch documents** · [Dependency status](https://github.com/agentjido/jido_connect/blob/release/3.0/docs/v3_status.md) · [Catalog packs](https://github.com/agentjido/jido_connect/blob/release/3.0/docs/catalog_packs.md) · [Live tests](https://github.com/agentjido/jido_connect/blob/release/3.0/docs/live_smoke_tests.md) · [Release candidate plan](https://github.com/agentjido/jido_connect/blob/release/3.0/docs/v3_release_plan.md)
+- **V3 branch documents** · [Dependency status](https://github.com/agentjido/jido_connect/blob/main/docs/v3_status.md) · [Catalog packs](https://github.com/agentjido/jido_connect/blob/main/docs/catalog_packs.md) · [Live tests](https://github.com/agentjido/jido_connect/blob/main/docs/live_smoke_tests.md) · [Release candidate plan](https://github.com/agentjido/jido_connect/blob/main/docs/v3_release_plan.md)
 - **November 2026 plans** · [Agent bindings and leases](plans/2026-11-23-1104-connect-agent-bindings-plan.md) · [Typed context](plans/2026-11-23-1258-typed-connect-context-plan.md) · [Upstream connector review](plans/2026-11-24-0710-harper-upstream-stack-plan.md)
 - **Project records** · [Connector roadmap](../CONNECT_TODO.md) · [Google milestone](../MILESTONE_2.md) · [Usage rules](../usage-rules.md) · [Repository instructions](../AGENTS.md)
 - **Fixed paths** · [Project README](../README.md) · [Changelog](../CHANGELOG.md) · [License](../LICENSE) · [Files kept in place and why](inbox/README.md#fixed-paths)

@@ -4,8 +4,14 @@ defmodule Jido.Connect.Jido.RuntimeContext do
   alias Jido.Connect
   alias Jido.Connect.ConnectionSelector
   alias Jido.Connect.Error
+  alias Jido.Connect.Jido.{ActionProjection, SensorProjection}
+  alias Jido.Connect.RuntimeControls
 
   @doc false
+  @spec integration_context(term()) ::
+          {:ok, Connect.Context.t()} | {:error, Error.error() | [Zoi.Error.t()]}
+  def integration_context(%Connect.Context{} = context), do: {:ok, context}
+
   def integration_context(%{integration_context: %Connect.Context{} = context}),
     do: {:ok, context}
 
@@ -25,6 +31,12 @@ defmodule Jido.Connect.Jido.RuntimeContext do
   def integration_context(_context), do: {:error, Error.context_required()}
 
   @doc false
+  @spec resolve_connection(
+          Connect.Context.t(),
+          map(),
+          ActionProjection.t() | SensorProjection.t(),
+          map()
+        ) :: {:ok, Connect.Context.t()} | {:error, Error.error()}
   def resolve_connection(
         %Connect.Context{connection: %Connect.Connection{}} = context,
         _runtime_context,
@@ -39,7 +51,7 @@ defmodule Jido.Connect.Jido.RuntimeContext do
         projection,
         details
       ) do
-    resolver = Map.get(runtime_context, :connection_resolver)
+    resolver = Map.get(runtime_context, :connection_resolver, context.connection_resolver)
 
     case ConnectionSelector.resolve(selector, resolver, projection, runtime_context) do
       {:ok, %Connect.Connection{} = connection} ->
@@ -72,20 +84,19 @@ defmodule Jido.Connect.Jido.RuntimeContext do
     do: {:ok, context}
 
   @doc false
-  def credential_lease(%{credential_lease: %Connect.CredentialLease{} = lease}),
-    do: {:ok, lease}
+  @spec runtime_opts(Connect.Context.t() | map(), Connect.Context.t(), map()) :: map()
+  def runtime_opts(runtime_context, integration_context, extra \\ %{})
 
-  def credential_lease(_context), do: {:error, Error.credential_lease_required()}
+  def runtime_opts(%Connect.Context{}, integration_context, extra),
+    do: runtime_opts(%{}, integration_context, extra)
 
-  @doc false
-  def runtime_opts(runtime_context, integration_context, lease, extra \\ %{}) do
+  def runtime_opts(runtime_context, integration_context, extra) do
     %{
       context: integration_context,
-      credential_lease: lease,
-      policy: Map.get(runtime_context, :policy),
-      policy_context: Map.get(runtime_context, :policy_context, %{}),
-      request_timeout_ms: Map.get(runtime_context, :request_timeout_ms)
+      policy_context: %{}
     }
+    |> Map.merge(Map.take(runtime_context, [:credential_resolver, :credential_lease]))
+    |> Map.merge(RuntimeControls.from_context(runtime_context))
     |> Map.merge(extra)
   end
 end

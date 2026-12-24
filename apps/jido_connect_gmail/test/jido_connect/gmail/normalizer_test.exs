@@ -3,13 +3,16 @@ defmodule Jido.Connect.Gmail.NormalizerTest do
 
   alias Jido.Connect.Gmail.{
     Attachment,
+    AttachmentContent,
     Draft,
     Label,
     Message,
+    MessageContent,
     Normalizer,
     Privacy,
     Profile,
     Thread,
+    ThreadContent,
     Watch
   }
 
@@ -84,6 +87,49 @@ defmodule Jido.Connect.Gmail.NormalizerTest do
     assert thread.snippet == "Budget update"
     assert [%Message{message_id: "msg123"}] = thread.messages
     refute inspect(thread) =~ "body-bytes"
+  end
+
+  test "keeps attachment IDs in nested MIME summaries" do
+    assert {:ok, %Message{} = message} =
+             Normalizer.message(%{
+               "id" => "msg123",
+               "payload" => %{
+                 "mimeType" => "multipart/mixed",
+                 "parts" => [
+                   %{
+                     "mimeType" => "multipart/related",
+                     "parts" => [
+                       %{
+                         "partId" => "0.0",
+                         "filename" => "report.pdf",
+                         "mimeType" => "application/pdf",
+                         "body" => %{"attachmentId" => "att123", "size" => "42"}
+                       },
+                       %{
+                         "partId" => "0.1",
+                         "mimeType" => "text/plain",
+                         "body" => %{"size" => 4, "data" => "dGV4dA"}
+                       }
+                     ]
+                   }
+                 ]
+               }
+             })
+
+    assert [%{parts: [attachment, inline]}] = message.payload_summary.parts
+
+    assert %{
+             part_id: "0.0",
+             attachment_id: "att123",
+             filename: "report.pdf",
+             mime_type: "application/pdf",
+             body_size: 42
+           } = attachment
+
+    assert %{part_id: "0.1", body_size: 4} = inline
+    refute Map.has_key?(inline, :attachment_id)
+    refute Map.has_key?(inline, :body)
+    refute Map.has_key?(inline, :data)
   end
 
   test "returns errors instead of raising for malformed nested thread messages" do
@@ -219,6 +265,43 @@ defmodule Jido.Connect.Gmail.NormalizerTest do
       size: 0,
       metadata: %{}
     )
+  end
+
+  test "content struct constructors expose schema defaults" do
+    ConnectorContracts.assert_struct_defaults(MessageContent, %{message_id: "msg123"},
+      label_ids: [],
+      headers: [],
+      from: nil,
+      references: nil,
+      text_parts: [],
+      attachments: [],
+      messages: [],
+      metadata: %{}
+    )
+
+    assert {:error, _error} = MessageContent.new(%{})
+
+    ConnectorContracts.assert_struct_defaults(ThreadContent, %{thread_id: "thread123"},
+      messages: [],
+      metadata: %{}
+    )
+
+    assert {:error, _error} = ThreadContent.new(%{})
+
+    ConnectorContracts.assert_struct_defaults(
+      AttachmentContent,
+      %{message_id: "msg123", part_id: "1", size: 0, data: ""},
+      thread_id: nil,
+      attachment_id: nil,
+      filename: nil,
+      content_id: nil,
+      metadata: %{}
+    )
+
+    for missing <- [:message_id, :part_id, :size, :data] do
+      attrs = Map.delete(%{message_id: "msg123", part_id: "1", size: 0, data: ""}, missing)
+      assert {:error, _error} = AttachmentContent.new(attrs), "without #{missing}"
+    end
   end
 
   defp message_payload do

@@ -1,9 +1,9 @@
 # Jido Connect
 
 > **Choose a compatibility branch before you start.**
-> `release/2.0` supports Jido v2. `release/3.0` is maintainer development for
-> Jido v3 and uses prerelease dependencies. Do not use the v3 line in a new
-> external application. See [Branch support](docs/releases/branch_support.md).
+> **`main` is the Jido v3 line.** Jido v2 maintenance lives on `v2.x`.
+> The v3 line uses prerelease dependencies. See
+> [Branch support](docs/releases/branch_support.md).
 
 Jido Connect is an integration framework for Elixir and Jido. It turns service
 APIs into typed Jido actions, sensors, plugins, and catalog tools.
@@ -12,10 +12,10 @@ The repository is an Elixir umbrella. It contains a small core runtime, shared
 provider foundations, and independent connector packages. A host application
 can install only the connectors that it needs.
 
-> **Release status:** All packages in this repository use version `0.8.0`.
-> The packages are not yet published on Hex. Use local path dependencies for
-> development and evaluation. Release and Hex publishing automation are not yet
-> part of this repository.
+> **Release status:** Core `jido_connect` is a `0.9.0` release candidate. The
+> connector packages remain at `0.8.0`. The packages are not yet published on
+> Hex. Use local path dependencies for development and evaluation. Release and
+> Hex publishing need explicit approval.
 
 Find setup instructions, provider guides, design records and V3 examples
 in the [documentation index](https://github.com/agentjido/jido_connect/tree/main/docs)
@@ -62,35 +62,36 @@ Every connector uses the same main flow:
 6. The connector returns normalized data or a `Jido.Connect.Error`.
 
 For more detail, see [Architecture](docs/reference/architecture.md),
-[Connector Authoring](docs/guides/authoring_integrations.md), and
-[Generated Modules](docs/guides/generated_jido_modules.md).
+[Connector Authoring](docs/guides/authoring_integrations.md),
+[Generated Modules](docs/guides/generated_jido_modules.md), and the
+[MCP Bridge Guide](apps/jido_connect/guides/mcp_bridge.md).
 
 ## Packages
 
-The umbrella contains 37 Mix projects. All projects use the same `0.8.0`
-release version.
+The umbrella contains 42 Mix projects. Core `jido_connect` is at `0.9.0`. The
+connector packages remain at `0.8.0`.
 
 ### Core and shared foundations
 
 | Package | Purpose |
 | --- | --- |
-| `jido_connect` | Spark DSL, runtime contracts, authorization, catalog, generated modules, telemetry, sanitization, and normalized errors |
+| `jido_connect` | Spark DSL, runtime contracts, authorization, catalog, generated modules, the MCP client bridge, telemetry, sanitization, and normalized errors |
+| `jido_connect_atlassian` | Shared Atlassian Document Format conversion for Jira and Confluence |
 | `jido_connect_google` | Shared Google OAuth, service-account, scope, transport, pagination, and checkpoint support |
 | `jido_connect_microsoft` | Shared Microsoft identity and Graph transport support |
 | `jido_connect_webhook` | Generic inbound webhook verification and normalization primitives |
-| `jido_connect_mcp` | MCP server bridge and MCP catalog tools |
 
 ### Service connectors
 
 | Product area | Packages |
 | --- | --- |
-| Collaboration and development | `jido_connect_github`, `jido_connect_gitlab`, `jido_connect_jira`, `jido_connect_linear`, `jido_connect_slack` |
+| Collaboration and development | `jido_connect_bitbucket`, `jido_connect_confluence`, `jido_connect_github`, `jido_connect_gitlab`, `jido_connect_jira`, `jido_connect_linear`, `jido_connect_slack`, `jido_connect_trello`, `jido_connect_x` |
 | CRM and customer service | `jido_connect_hubspot`, `jido_connect_intercom`, `jido_connect_salesforce`, `jido_connect_zendesk` |
 | Work and data | `jido_connect_airtable`, `jido_connect_asana`, `jido_connect_nextcloud`, `jido_connect_notion`, `jido_connect_posthog`, `jido_connect_things` |
 | Scheduling | `jido_connect_calcom`, `jido_connect_calendly` |
 | Google Workspace | `jido_connect_gmail`, `jido_connect_google_calendar`, `jido_connect_google_contacts`, `jido_connect_google_docs`, `jido_connect_google_drive`, `jido_connect_google_forms`, `jido_connect_google_meet`, `jido_connect_google_sheets`, `jido_connect_google_slides`, `jido_connect_google_tasks` |
 | Google data | `jido_connect_google_analytics`, `jido_connect_google_search_console` |
-| Microsoft 365 | `jido_connect_microsoft_calendar`, `jido_connect_microsoft_onedrive`, `jido_connect_microsoft_outlook` |
+| Microsoft 365 | `jido_connect_microsoft_calendar`, `jido_connect_microsoft_onedrive`, `jido_connect_microsoft_outlook`, `jido_connect_microsoft_sharepoint` |
 
 Each connector has its own README, changelog, package metadata, source tree, and
 tests under `apps/`. Connector coverage and maturity differ. Use the connector
@@ -116,10 +117,26 @@ mix quality
 `mix quality` checks formatting, compiles with warnings as errors, and runs the
 umbrella tests.
 
+## Agent Examples
+
+Follow the [Connect Agent examples](examples/README.md) to use the Jido v3
+`connect do` block with GitHub and Slack. Run the tests offline with
+`mix test.examples --warnings-as-errors`. Each lesson has an opt-in live
+runner that uses credentials from the host environment.
+
 ## Use a Connector in a Host Application
 
-The packages are not on Hex. Use an explicit checkout and path dependencies.
-For example, a host that needs GitHub can use:
+The packages are not on Hex. Check out the full Connect umbrella at the
+revision you want to use. In the host's `mix.exs`, use path dependencies
+directly to the app folders in that same checkout. Avoid paths through a
+symbolic link to the checkout.
+
+Use the full checkout because providers resolve their umbrella dependencies
+as sibling app paths. With separate sparse Git dependencies, Mix resolves
+those sibling paths separately from the host's Git dependencies and reports
+diverged dependencies.
+
+For example, a host next to a `jido_connect` checkout can use GitHub as follows:
 
 ```elixir
 def deps do
@@ -130,9 +147,14 @@ def deps do
 end
 ```
 
-Do not add connector packages that the host does not use. Connector packages
-self-register their integration modules through application metadata. An
-uninstalled connector is not compiled and does not appear in catalog discovery.
+For Google product connectors, also include `jido_connect_google` from
+the same checkout. See the [Google Forms](apps/jido_connect_google_forms/README.md#installation)
+and [Google Sheets](apps/jido_connect_google_sheets/README.md#installation)
+examples. Run `mix deps.get` and `mix compile` in the host application.
+
+An uninstalled connector is not compiled and does not appear in catalog
+discovery. Connector packages self-register their integration modules through
+application metadata.
 
 After the packages are published on Hex, the intended dependency form is:
 
@@ -287,7 +309,7 @@ mix phx.server
 For a public callback URL, run this from the repository root in another shell:
 
 ```sh
-mix jido.connect.ngrok --provider github --port 4000
+mix jido.connect.ngrok --port 4000
 ```
 
 Copy `.env.example` to `.env` for local credentials. Git ignores `.env`. Never
@@ -329,13 +351,12 @@ apps/                   Core, foundation, bridge, and connector packages
 config/                 Umbrella configuration
 dev/demo/               Local Phoenix host
 docs/                   Documentation index, guides, examples and plans
-pi-connector-factory/   Beadwork-driven connector build helper
+examples/               Runnable Jido v3 Agent lessons
 ```
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Durable work is tracked with Beadwork.
-Run `bw prime` before repository work.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

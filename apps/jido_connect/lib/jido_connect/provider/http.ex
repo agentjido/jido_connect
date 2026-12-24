@@ -12,6 +12,11 @@ defmodule Jido.Connect.Http do
 
   @user_agent "jido-connect"
 
+  @doc """
+  Builds a Req request with a bearer token and the Jido Connect user agent.
+
+  Accepts `:headers` to append and `:req_options` to merge.
+  """
   @spec bearer_request(String.t(), String.t(), keyword()) :: Req.Request.t()
   def bearer_request(base_url, access_token, opts \\ [])
       when is_binary(base_url) and is_binary(access_token) do
@@ -26,6 +31,11 @@ defmodule Jido.Connect.Http do
     |> maybe_merge_req_options(Keyword.get(opts, :req_options, []))
   end
 
+  @doc """
+  Builds a Req request with HTTP basic credentials and the Jido Connect user agent.
+
+  Accepts `:headers` to append and `:req_options` to merge.
+  """
   @spec basic_request(String.t(), String.t(), String.t(), keyword()) :: Req.Request.t()
   def basic_request(base_url, username, password, opts \\ [])
       when is_binary(base_url) and is_binary(username) and is_binary(password) do
@@ -42,6 +52,7 @@ defmodule Jido.Connect.Http do
     |> maybe_merge_req_options(Keyword.get(opts, :req_options, []))
   end
 
+  @doc "Merges Req options into a request. An empty list leaves the request unchanged."
   @spec maybe_merge_req_options(Req.Request.t(), keyword()) :: Req.Request.t()
   def maybe_merge_req_options(request, []), do: request
   def maybe_merge_req_options(request, req_options), do: Req.merge(request, req_options)
@@ -66,6 +77,11 @@ defmodule Jido.Connect.Http do
     end
   end
 
+  @doc """
+  Returns the body of a 2xx response with a map body, or a provider error.
+
+  `opts` must include `:provider`; see `provider_error/2`.
+  """
   @spec handle_map_response(term(), keyword()) :: {:ok, map()} | {:error, Error.error()}
   def handle_map_response({:ok, %{status: status, body: body}}, _opts)
       when status in 200..299 and is_map(body) do
@@ -74,6 +90,12 @@ defmodule Jido.Connect.Http do
 
   def handle_map_response(response, opts), do: provider_error(response, opts)
 
+  @doc """
+  Turns a failed Req result into a normalized `Jido.Connect.Error.ProviderError`.
+
+  Requires `:provider` in `opts`. Accepts `:message` and `:detail_message` to
+  override the error text.
+  """
   @spec provider_error(term(), keyword()) :: {:error, Error.ProviderError.t()}
   def provider_error({:ok, %{status: status, body: body} = raw_response}, opts) do
     provider = Keyword.fetch!(opts, :provider)
@@ -83,14 +105,14 @@ defmodule Jido.Connect.Http do
     {:error,
      Error.provider(message,
        provider: provider,
-       reason: Keyword.get(opts, :reason, :http_error),
+       reason: response.reason || :http_error,
        status: status,
        delivery: response.delivery,
        action_risk: response.action_risk,
        mutation?: response.mutation?,
        provider_idempotency?: response.provider_idempotency?,
        details: %{
-         message: error_message(body),
+         message: Keyword.get(opts, :detail_message, error_message(body)),
          body: body,
          retry_after: response.retry_after,
          response: ProviderResponse.to_public_map(response)
@@ -111,7 +133,11 @@ defmodule Jido.Connect.Http do
        action_risk: response.action_risk,
        mutation?: response.mutation?,
        provider_idempotency?: response.provider_idempotency?,
-       details: %{reason: reason, response: ProviderResponse.to_public_map(response)}
+       details: %{
+         reason: response.reason,
+         reason_details: response.reason_details,
+         response: ProviderResponse.to_public_map(response)
+       }
      )}
   end
 
@@ -132,7 +158,12 @@ defmodule Jido.Connect.Http do
      )}
   end
 
-  defp error_message(body) when is_map(body), do: Data.get(body, "message", body)
+  defp error_message(body) when is_map(body) do
+    case Data.get(body, "message") do
+      message when is_binary(message) and message != "" -> message
+      _other -> "provider returned an error response"
+    end
+  end
 
   defp error_message(body) when is_binary(body),
     do: "provider returned #{byte_size(body)} byte body"

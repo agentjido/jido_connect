@@ -1,8 +1,11 @@
 defmodule Jido.Connect.Dsl.Entities.Fields do
   @moduledoc false
 
+  @typep entity :: %Spark.Dsl.Entity{}
+
   alias Jido.Connect.Dsl
 
+  @spec field() :: entity()
   def field do
     %Spark.Dsl.Entity{
       name: :field,
@@ -13,11 +16,19 @@ defmodule Jido.Connect.Dsl.Entities.Fields do
     }
   end
 
+  @spec input() :: entity()
   def input, do: field_group(:input)
+
+  @spec output() :: entity()
   def output, do: field_group(:output)
+
+  @spec config() :: entity()
   def config, do: field_group(:config)
+
+  @spec signal() :: entity()
   def signal, do: field_group(:signal)
 
+  @spec named_schema() :: entity()
   def named_schema do
     %Spark.Dsl.Entity{
       name: :schema,

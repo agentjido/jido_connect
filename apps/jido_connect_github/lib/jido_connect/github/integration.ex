@@ -9,6 +9,7 @@ defmodule Jido.Connect.GitHub do
 
   use Jido.Connect,
     fragments: [
+      Jido.Connect.GitHub.Actions.AccountReads,
       Jido.Connect.GitHub.Actions.Repositories,
       Jido.Connect.GitHub.Actions.Issues,
       Jido.Connect.GitHub.Actions.IssueLabels,
@@ -19,10 +20,20 @@ defmodule Jido.Connect.GitHub do
       Jido.Connect.GitHub.Actions.Releases,
       Jido.Connect.GitHub.Actions.WorkflowRunControls,
       Jido.Connect.GitHub.Actions.PullRequestDetails,
+      Jido.Connect.GitHub.Actions.PullRequestEvidence,
+      Jido.Connect.GitHub.Actions.CheckRuns,
+      Jido.Connect.GitHub.Actions.GitObjects,
       Jido.Connect.GitHub.Actions.IssueUpdates,
       Jido.Connect.GitHub.Actions.IssueComments,
-      Jido.Connect.GitHub.Triggers.Issues
+      Jido.Connect.GitHub.Triggers.Issues,
+      Jido.Connect.GitHub.Triggers.PullRequests
     ]
+
+  defdelegate catalog_packs, to: Jido.Connect.GitHub.CatalogPacks, as: :all
+  defdelegate readonly_pack, to: Jido.Connect.GitHub.CatalogPacks, as: :read_only
+  defdelegate issues_read_pack, to: Jido.Connect.GitHub.CatalogPacks, as: :issues_read
+  defdelegate issues_manage_pack, to: Jido.Connect.GitHub.CatalogPacks, as: :issues_manage
+  defdelegate full_pack, to: Jido.Connect.GitHub.CatalogPacks, as: :full
 
   integration do
     id :github

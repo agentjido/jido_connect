@@ -12,12 +12,20 @@ defmodule Jido.Connect.Catalog.Fingerprint do
 
   @type scope :: :reviewed_descriptor | :remote_input
 
+  @doc "Fingerprints a value in the reviewed-descriptor scope."
   @spec reviewed_descriptor(term()) :: String.t()
   def reviewed_descriptor(value), do: fingerprint(:reviewed_descriptor, value)
 
+  @doc "Fingerprints a value in the remote-input scope."
   @spec remote_input(term()) :: String.t()
   def remote_input(value), do: fingerprint(:remote_input, value)
 
+  @doc """
+  Returns a versioned SHA-256 fingerprint of `value` for `scope`.
+
+  The result has the form `domain:scope:hex_digest` and is computed over
+  canonical JSON, so map key order does not change it.
+  """
   @spec fingerprint(scope(), term()) :: String.t()
   def fingerprint(scope, value) when scope in [:reviewed_descriptor, :remote_input] do
     scope_name = scope_name(scope)

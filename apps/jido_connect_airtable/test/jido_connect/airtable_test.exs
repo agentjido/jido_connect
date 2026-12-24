@@ -174,7 +174,7 @@ defmodule Jido.Connect.AirtableTest do
              }
            } = Airtable.jido_connect_manifest()
 
-    assert %Jido.Plugin.Spec{
+    assert %{
              name: "airtable",
              module: Jido.Connect.Airtable.Plugin,
              actions: @airtable_action_modules
@@ -203,7 +203,8 @@ defmodule Jido.Connect.AirtableTest do
 
     assert Enum.map(Airtable.catalog_packs(), & &1.id) == [
              :airtable_reader,
-             :airtable_editor
+             :airtable_editor,
+             :airtable_destructive
            ]
   end
 

@@ -4,13 +4,15 @@ defmodule JidoConnect.MixProject do
   def project do
     [
       apps_path: "apps",
-      version: "0.8.0",
+      version: "0.9.0",
       start_permanent: Mix.env() == :prod,
       name: "Jido Connect",
       source_url: "https://github.com/agentjido/jido_connect",
       docs: docs(),
       deps: deps(),
-      aliases: aliases()
+      aliases: aliases(),
+      # Umbrella apps share this PLT. Apps that define Mix tasks need :mix.
+      dialyzer: [plt_add_apps: [:mix]]
     ]
   end
 
@@ -18,6 +20,7 @@ defmodule JidoConnect.MixProject do
     [
       preferred_envs: [
         q: :test,
+        "test.examples": :test,
         quality: :test
       ]
     ]
@@ -37,6 +40,7 @@ defmodule JidoConnect.MixProject do
   defp aliases do
     [
       q: ["quality"],
+      "test.examples": "run examples/test.exs",
       quality: [
         "compile --warnings-as-errors",
         "format --check-formatted",
@@ -53,8 +57,11 @@ defmodule JidoConnect.MixProject do
         "CHANGELOG.md",
         "CONTRIBUTING.md",
         "LICENSE",
-        "usage-rules.md",
+        "apps/jido_connect/usage-rules.md",
         "apps/jido_connect/guides/authoring_connector.md",
+        "apps/jido_connect/guides/mcp_bridge.md",
+        "docs/catalog_packs.md",
+        "docs/jido_connect_ecosystem_migration.md",
         "docs/guides/authoring_integrations.md",
         "docs/guides/generated_jido_modules.md",
         "docs/reference/architecture.md",

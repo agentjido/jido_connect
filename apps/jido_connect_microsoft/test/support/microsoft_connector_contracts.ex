@@ -39,13 +39,10 @@ defmodule Jido.Connect.Microsoft.TestSupport.ConnectorContracts do
       assert function_exported?(module, :run, 2)
 
       projection = module.jido_connect_projection()
-      tool = module.to_tool()
-
       assert projection.module == module
       assert projection.action_id in action_ids
       assert module.operation_id() == projection.action_id
       assert module.name() == projection.name
-      assert tool.name == projection.name
     end
 
     for %{module: module, name: name, trigger_id: trigger_id, signal_type: signal_type} <-
@@ -57,7 +54,7 @@ defmodule Jido.Connect.Microsoft.TestSupport.ConnectorContracts do
       assert module.signal_type() == signal_type
     end
 
-    assert %Jido.Plugin.Spec{
+    assert %{
              name: ^plugin_name,
              module: ^plugin_module,
              actions: ^action_modules
@@ -169,7 +166,7 @@ defmodule Jido.Connect.Microsoft.TestSupport.ConnectorContracts do
       assert Map.has_key?(pack.metadata, :risk) or Map.has_key?(pack.metadata, :excludes)
 
       if risk = Map.get(pack.metadata, :risk) do
-        assert_known_risk(risk)
+        assert_known_pack_risk(risk)
       end
 
       for excluded_tool <- Map.get(pack.metadata, :excludes, []) do
@@ -222,6 +219,10 @@ defmodule Jido.Connect.Microsoft.TestSupport.ConnectorContracts do
 
   defp assert_known_risk(risk) do
     assert Taxonomy.known_risk?(risk)
+  end
+
+  defp assert_known_pack_risk(risk) do
+    assert Taxonomy.known_pack_risk?(risk)
   end
 
   defp assert_known_confirmation(confirmation) do

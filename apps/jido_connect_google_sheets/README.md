@@ -8,24 +8,15 @@ pagination, and account helpers.
 
 ## Installation
 
-```elixir
-def deps do
-  [
-    {:jido_connect, "~> 0.8"},
-    {:jido_connect_google, "~> 0.8"},
-    {:jido_connect_google_sheets, "~> 0.8"}
-  ]
-end
-```
-
-For Git dependencies during local integration testing:
+Use path dependencies from [one Connect umbrella checkout](../../README.md#use-a-connector-in-a-host-application).
+This example assumes the host is next to the `jido_connect` checkout.
 
 ```elixir
 def deps do
   [
-    {:jido_connect_google_sheets,
-     github: "agentjido/jido_connect",
-     sparse: "apps/jido_connect_google_sheets"}
+    {:jido_connect, path: "../jido_connect/apps/jido_connect"},
+    {:jido_connect_google, path: "../jido_connect/apps/jido_connect_google"},
+    {:jido_connect_google_sheets, path: "../jido_connect/apps/jido_connect_google_sheets"}
   ]
 end
 ```
@@ -136,14 +127,15 @@ result.update.updated_cells
 
 ## Built-In Packs
 
-`Sheets.catalog_packs/0` returns two storage-free catalog packs:
+`Sheets.catalog_packs/0` returns three storage-free catalog packs:
 
 - `:google_sheets_readonly` exposes spreadsheet metadata reads and single or
   batch value reads that work with `spreadsheets.readonly`.
 - `:google_sheets_writer` exposes read tools, spreadsheet creation, value
-  writes, value batch writes/clears, provider-specific data-filter tools,
-  developer metadata tools, and sheet add/delete/rename. It intentionally
-  excludes raw `google.sheets.batch_update`.
+  writes, value batch writes, provider-specific data-filter tools, developer
+  metadata tools, and sheet add/rename. It excludes clear, delete, and raw
+  `google.sheets.batch_update` actions.
+- `:google_sheets_destructive` adds value clear and sheet delete actions.
 
 Data-filter inputs use Google Sheets DataFilter shape inside this provider
 package, for example `%{a1Range: "Sheet1!A1:B2"}` or

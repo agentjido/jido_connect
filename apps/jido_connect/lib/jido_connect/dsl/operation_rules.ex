@@ -2,7 +2,19 @@ defmodule Jido.Connect.Dsl.OperationRules do
   @moduledoc false
 
   alias Jido.Connect.Dsl
+  alias Jido.Connect.OperationChecks
+  alias Spark.Dsl.Entity
+  alias Spark.Error.DslError
 
+  @typedoc "One DSL rule violation, turned into a `Spark.Error.DslError` by `dsl_error/1`."
+  @type violation :: %{
+          module: module(),
+          path: [atom()],
+          entity: Dsl.Action.t() | Dsl.Trigger.t(),
+          message: String.t()
+        }
+
+  @spec violations(Spark.Dsl.t(), module()) :: [violation()]
   def violations(dsl_state, accessor) do
     module = accessor.get_persisted(dsl_state, :module)
     auth_ids = dsl_state |> accessor.get_entities([:auth]) |> MapSet.new(& &1.id)
@@ -23,12 +35,13 @@ defmodule Jido.Connect.Dsl.OperationRules do
     action_violations ++ trigger_violations
   end
 
+  @spec dsl_error(violation()) :: DslError.t()
   def dsl_error(%{module: module, path: path, entity: entity, message: message}) do
-    Spark.Error.DslError.exception(
+    DslError.exception(
       module: module,
       path: path,
       message: message,
-      location: Spark.Dsl.Entity.anno(entity)
+      location: Entity.anno(entity)
     )
   end
 
@@ -69,7 +82,7 @@ defmodule Jido.Connect.Dsl.OperationRules do
   end
 
   defp missing_metadata_violation(module, path, operation, field, message) do
-    if is_nil(Map.get(operation, field)) do
+    if OperationChecks.missing_metadata?(operation, field) do
       violation(module, path ++ [operation.name], operation, message)
     end
   end
@@ -77,7 +90,7 @@ defmodule Jido.Connect.Dsl.OperationRules do
   defp unknown_auth_profile_violations(module, path, operation, auth_ids) do
     operation
     |> operation_auth_profiles()
-    |> Enum.reject(&MapSet.member?(auth_ids, &1))
+    |> OperationChecks.unknown_references(auth_ids)
     |> Enum.map(fn auth_profile ->
       violation(
         module,
@@ -91,7 +104,7 @@ defmodule Jido.Connect.Dsl.OperationRules do
   defp unknown_policy_violations(module, path, operation, policy_ids) do
     operation
     |> operation_policies()
-    |> Enum.reject(&MapSet.member?(policy_ids, &1))
+    |> OperationChecks.unknown_references(policy_ids)
     |> Enum.map(fn policy ->
       violation(
         module,
@@ -146,24 +159,36 @@ defmodule Jido.Connect.Dsl.OperationRules do
   defp access_compatibility_violations(_module, _path, _operation), do: []
 
   defp effect_compatibility_violations(module, %Dsl.Action{effect: %Dsl.Effect{}} = action) do
-    if action.mutation? || action.risk != :read || action.confirmation != :none do
-      [
-        violation(
-          module,
-          [:actions, action.name],
-          action,
-          "Do not mix effect with legacy risk settings"
-        )
-      ]
-    else
-      []
+    cond do
+      action.provider_idempotency? ->
+        [
+          violation(
+            module,
+            [:actions, action.name],
+            action,
+            "Put provider_idempotency? inside effect; do not mix effect with the legacy setting"
+          )
+        ]
+
+      action.mutation? || action.risk != :read || action.confirmation != :none ->
+        [
+          violation(
+            module,
+            [:actions, action.name],
+            action,
+            "Do not mix effect with legacy risk settings"
+          )
+        ]
+
+      true ->
+        []
     end
   end
 
   defp effect_compatibility_violations(_module, _action), do: []
 
   defp mutating_effect_violations(module, %Dsl.Action{effect: %Dsl.Effect{} = effect} = action) do
-    if mutating_risk?(effect.risk) && effect.confirmation in [nil, :none] do
+    if OperationChecks.unconfirmed_mutating_risk?(effect.risk, effect.confirmation) do
       [
         violation(
           module,
@@ -180,7 +205,7 @@ defmodule Jido.Connect.Dsl.OperationRules do
   defp mutating_effect_violations(_module, _action), do: []
 
   defp trigger_shape_violations(module, %Dsl.Trigger{kind: :poll} = trigger) do
-    if is_nil(trigger.checkpoint) || is_nil(trigger.dedupe) do
+    if OperationChecks.missing_poll_contract?(trigger) do
       [
         violation(
           module,
@@ -195,7 +220,7 @@ defmodule Jido.Connect.Dsl.OperationRules do
   end
 
   defp trigger_shape_violations(module, %Dsl.Trigger{kind: :webhook} = trigger) do
-    if trigger.verification in [nil, %{kind: :none}] do
+    if OperationChecks.missing_webhook_verification?(trigger) do
       [
         violation(
           module,
@@ -223,8 +248,6 @@ defmodule Jido.Connect.Dsl.OperationRules do
     do: policies
 
   defp operation_policies(%{policies: policies}), do: policies
-
-  defp mutating_risk?(risk), do: risk not in [:read, :metadata]
 
   defp violation(module, path, entity, message) do
     %{module: module, path: path, entity: entity, message: message}

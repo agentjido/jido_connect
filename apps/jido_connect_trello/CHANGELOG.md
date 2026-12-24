@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Require core `jido_connect` `0.9.x` for the ArborMCP-backed bridge and Connect
+  endpoint contract.
+- Move OAuth support from the ExMCP namespace to ArborMCP `2.0.0-rc.6`.
+
 ## 0.8.0
 
 - Add the distinct Trello provider identity.

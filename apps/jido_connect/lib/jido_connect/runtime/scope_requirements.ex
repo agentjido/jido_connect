@@ -7,6 +7,12 @@ defmodule Jido.Connect.ScopeRequirements do
 
   @type operation :: map()
 
+  @doc """
+  Returns the scopes an operation needs for this input and connection.
+
+  Uses the operation's static scopes, or calls its `scope_resolver` module when
+  one is set.
+  """
   @spec required_scopes(operation(), map(), Connection.t() | nil) ::
           {:ok, [String.t()]} | {:error, Error.error()}
   def required_scopes(operation, input \\ %{}, connection \\ nil) when is_map(operation) do
@@ -62,7 +68,9 @@ defmodule Jido.Connect.ScopeRequirements do
     end
   end
 
-  defp normalize_result({:ok, scopes}, _resolver), do: {:ok, normalize_scopes(scopes)}
+  defp normalize_result({:ok, scopes}, _resolver) when is_list(scopes),
+    do: {:ok, normalize_scopes(scopes)}
+
   defp normalize_result({:error, %_{} = error}, _resolver), do: {:error, error}
 
   defp normalize_result(scopes, _resolver) when is_list(scopes),

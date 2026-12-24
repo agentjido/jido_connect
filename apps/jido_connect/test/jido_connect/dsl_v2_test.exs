@@ -262,8 +262,6 @@ defmodule Jido.Connect.DslV2Test do
     assert [%{id: "v2.item.list", tags: [:inventory, :read_model]}] =
              Integration.jido_connect_manifest().actions
 
-    assert Integration.Actions.ListItems.tags() == ["inventory", "read_model"]
-
     assert Integration.jido_connect_modules() == %{
              actions: [Jido.Connect.DslV2Test.Integration.Actions.ListItems],
              sensors: [Jido.Connect.DslV2Test.Integration.Sensors.ItemCreated],
@@ -299,6 +297,18 @@ defmodule Jido.Connect.DslV2Test do
     assert action_projection.policies == [:tenant_access]
     assert sensor_projection.kind == :webhook
     assert sensor_projection.policies == [:tenant_access]
+  end
+
+  test "generated adapters keep discovery separate from v3 runtime plugins" do
+    assert %{actions: actions} = Integration.Plugin.plugin_spec()
+    assert actions == Integration.Plugin.actions()
+    refute function_exported?(Integration.Plugin, :__jido_plugin__, 0)
+
+    sensor = Integration.Sensors.ItemCreated
+    assert Connect.Sensor in sensor.__info__(:attributes)[:behaviour]
+    assert {:ok, state} = sensor.init(%{}, %{})
+    assert {:error, error} = sensor.handle_event(:tick, state)
+    assert error.phase == :webhook_runtime
   end
 
   test "DSL fragments can split large provider declarations across modules" do
@@ -376,7 +386,7 @@ defmodule Jido.Connect.DslV2Test do
     assert error.path == [:actions, :mixed_access]
   end
 
-  test "DSL verifier requires confirmation for mutating effects" do
+  test "DSL requires confirmation for mutating effects" do
     error =
       assert_raise Spark.Error.DslError, ~r/Mutating effect must declare confirmation/, fn ->
         compile_bad!(
@@ -403,6 +413,114 @@ defmodule Jido.Connect.DslV2Test do
       end
 
     assert error.path == [:actions, :unconfirmed_write]
+  end
+
+  test "effect rejects top-level provider idempotency instead of discarding it" do
+    error =
+      assert_raise Spark.Error.DslError, ~r/Put provider_idempotency\? inside effect/, fn ->
+        compile_bad!(
+          quote do
+            actions do
+              action :mixed_idempotency do
+                id "bad.item.create"
+                resource :item
+                verb :create
+                data_classification :workspace_content
+                handler Jido.Connect.DslV2Test.Handler
+                provider_idempotency?(true)
+                effect :external_write, confirmation: :required_for_ai
+              end
+            end
+          end
+        )
+      end
+
+    assert error.path == [:actions, :mixed_idempotency]
+  end
+
+  test "legacy write risk cannot omit mutation and confirmation" do
+    assert_raise Spark.Error.DslError, ~r/Write-risk action must declare mutation/, fn ->
+      compile_bad!(
+        quote do
+          actions do
+            action :legacy_write do
+              id "bad.item.create"
+              resource :item
+              verb :create
+              data_classification :workspace_content
+              label "Legacy write"
+              handler Jido.Connect.DslV2Test.Handler
+              risk :external_write
+
+              access do
+                auth :tenant
+                policies [:tenant_access]
+                scopes ["items:write"]
+              end
+            end
+          end
+        end
+      )
+    end
+  end
+
+  test "an auth default cannot add an undeclared action profile" do
+    assert_raise Spark.Error.DslError,
+                 ~r/auth default :other must be in the declared profiles/,
+                 fn ->
+                   compile_bad!(
+                     quote do
+                       actions do
+                         action :invalid_auth_default do
+                           id "bad.item.list"
+                           resource :item
+                           verb :list
+                           data_classification :workspace_metadata
+                           label "Invalid auth default"
+                           handler Jido.Connect.DslV2Test.Handler
+                           effect :read
+
+                           access do
+                             auth [:tenant], default: :other
+                             policies [:tenant_access]
+                           end
+                         end
+                       end
+                     end,
+                     other_profile?: true
+                   )
+                 end
+  end
+
+  test "an auth default can select a declared action profile" do
+    compiled =
+      compile_bad!(
+        quote do
+          actions do
+            action :valid_auth_default do
+              id "good.item.list"
+              resource :item
+              verb :list
+              data_classification :workspace_metadata
+              label "Valid auth default"
+              handler Jido.Connect.DslV2Test.Handler
+              effect :read
+
+              access do
+                auth [:tenant, :other], default: :other
+                policies [:tenant_access]
+              end
+            end
+          end
+        end,
+        other_profile?: true
+      )
+
+    {module, _} =
+      Enum.find(compiled, fn {module, _} -> function_exported?(module, :integration, 0) end)
+
+    assert {:ok, %{auth_profile: :other, auth_profiles: [:other, :tenant]}} =
+             Connect.action(module, "good.item.list")
   end
 
   test "DSL spec builder preserves structured build errors" do
@@ -447,8 +565,89 @@ defmodule Jido.Connect.DslV2Test do
     assert error.path == [:actions, :bad_schema_reference]
   end
 
-  defp compile_bad!(body) do
+  test "DSL rejects duplicate action and named-schema fields" do
+    assert_raise Spark.Error.DslError, ~r/Duplicate field name/, fn ->
+      compile_bad!(
+        quote do
+          actions do
+            action :duplicate_input do
+              id "bad.item.list"
+              resource :item
+              verb :list
+              data_classification :workspace_metadata
+              label "Duplicate input"
+              handler Jido.Connect.DslV2Test.Handler
+              effect :read
+
+              input do
+                field :id, :string, required?: true
+                field :id, :integer
+              end
+
+              access do
+                auth :tenant
+                policies [:tenant_access]
+              end
+            end
+          end
+        end
+      )
+    end
+
+    assert_raise Spark.Error.DslError, ~r/Duplicate field name/, fn ->
+      compile_bad!(
+        quote do
+          schemas do
+            schema :item do
+              field :id, :string, required?: true
+              field :id, :integer
+            end
+          end
+        end
+      )
+    end
+  end
+
+  test "DSL rejects webhook verification with kind none and other keys" do
+    assert_raise Spark.Error.DslError, ~r/Webhook trigger must declare verification/, fn ->
+      compile_bad!(
+        quote do
+          triggers do
+            webhook :unverified do
+              id "bad.item.created"
+              resource :item
+              verb :watch
+              data_classification :workspace_metadata
+              label "Unverified webhook"
+              handler Jido.Connect.DslV2Test.Handler
+              verification %{kind: :none, header: "x-signature"}
+
+              access do
+                auth :tenant
+                policies [:tenant_access]
+              end
+            end
+          end
+        end
+      )
+    end
+  end
+
+  defp compile_bad!(body, opts \\ []) do
     module = Module.concat(__MODULE__, "BadDsl#{System.unique_integer([:positive])}")
+
+    other_profile =
+      if Keyword.get(opts, :other_profile?, false) do
+        quote do
+          api_key :other do
+            owner :tenant
+            subject :account
+            credential_fields [:api_key]
+            lease_fields [:api_key]
+            scopes ["items:read", "items:write"]
+          end
+        end
+      end
 
     Code.compile_quoted(
       quote do
@@ -469,6 +668,8 @@ defmodule Jido.Connect.DslV2Test do
               lease_fields [:api_key]
               scopes ["items:read", "items:write"]
             end
+
+            unquote(other_profile)
           end
 
           policies do

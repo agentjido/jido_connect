@@ -3,7 +3,7 @@
 **Design proposal · 17 December 2026** · [V3 source](https://github.com/agentjido/jido_connect/tree/d69c98f0383655d4b6172efc9c231238d2f9e143) · [11 proposed groups](../reference/connector-catalog.md#recommended-order)
 
 Implement shared operations in the **Jido Connect umbrella** on
-`release/3.0`. Use **one `Jido.Connect.Plugin` per agent**. Give the agent
+`main`. Use **one `Jido.Connect.Plugin` per agent**. Give the agent
 a named binding for each role, such as `:files` or `:calendar`. The host
 selects an account for each binding on each turn.
 

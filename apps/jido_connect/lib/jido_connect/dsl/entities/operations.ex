@@ -1,9 +1,12 @@
 defmodule Jido.Connect.Dsl.Entities.Operations do
   @moduledoc false
 
+  @typep entity :: %Spark.Dsl.Entity{}
+
   alias Jido.Connect.Dsl
   alias Jido.Connect.Dsl.Entities.{Auth, Fields}
 
+  @spec action() :: entity()
   def action do
     %Spark.Dsl.Entity{
       name: :action,
@@ -23,6 +26,7 @@ defmodule Jido.Connect.Dsl.Entities.Operations do
     }
   end
 
+  @spec poll() :: entity()
   def poll do
     %Spark.Dsl.Entity{
       name: :poll,
@@ -36,6 +40,7 @@ defmodule Jido.Connect.Dsl.Entities.Operations do
     }
   end
 
+  @spec webhook() :: entity()
   def webhook do
     %Spark.Dsl.Entity{
       name: :webhook,

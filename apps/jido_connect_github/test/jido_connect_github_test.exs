@@ -1226,6 +1226,13 @@ defmodule Jido.Connect.GitHubTest do
               scope_resolver: Jido.Connect.GitHub.ScopeResolver
             }} =
              Connect.trigger(spec, "github.workflow_run.updated")
+
+    assert {:ok,
+            %{
+              kind: :webhook,
+              verification: %{signature_header: "x-hub-signature-256"},
+              dedupe: %{key: [:delivery_id]}
+            }} = Connect.trigger(spec, "github.webhook.pull_request")
   end
 
   test "GitHub catalog entry exposes setup, auth, and runtime capabilities" do
@@ -1248,6 +1255,10 @@ defmodule Jido.Connect.GitHubTest do
            ]
 
     assert Jido.Connect.GitHub.jido_action_modules() == [
+             Jido.Connect.GitHub.Actions.GetUser,
+             Jido.Connect.GitHub.Actions.ListUserInstallations,
+             Jido.Connect.GitHub.Actions.ListUserInstallationRepositories,
+             Jido.Connect.GitHub.Actions.GetRateLimit,
              Jido.Connect.GitHub.Actions.ListRepositories,
              Jido.Connect.GitHub.Actions.SearchRepositories,
              Jido.Connect.GitHub.Actions.ListInstallationRepositories,
@@ -1280,6 +1291,12 @@ defmodule Jido.Connect.GitHubTest do
              Jido.Connect.GitHub.Actions.RequestPullRequestReviewers,
              Jido.Connect.GitHub.Actions.CreatePullRequestReviewComment,
              Jido.Connect.GitHub.Actions.MergePullRequest,
+             Jido.Connect.GitHub.Actions.ListPullRequestReviews,
+             Jido.Connect.GitHub.Actions.ListPullRequestRequestedReviewers,
+             Jido.Connect.GitHub.Actions.ListCheckRuns,
+             Jido.Connect.GitHub.Actions.GetCommit,
+             Jido.Connect.GitHub.Actions.GetGitTree,
+             Jido.Connect.GitHub.Actions.GetGitBlob,
              Jido.Connect.GitHub.Actions.UpdateIssue,
              Jido.Connect.GitHub.Actions.CreateIssueComment,
              Jido.Connect.GitHub.Actions.ListIssueComments
@@ -1288,7 +1305,8 @@ defmodule Jido.Connect.GitHubTest do
     assert Jido.Connect.GitHub.jido_sensor_modules() == [
              Jido.Connect.GitHub.Sensors.NewIssues,
              Jido.Connect.GitHub.Sensors.UpdatedPullRequests,
-             Jido.Connect.GitHub.Sensors.WorkflowRunUpdates
+             Jido.Connect.GitHub.Sensors.WorkflowRunUpdates,
+             Jido.Connect.GitHub.Sensors.PullRequestWebhook
            ]
 
     assert Jido.Connect.GitHub.jido_plugin_module() == Jido.Connect.GitHub.Plugin
@@ -1298,6 +1316,10 @@ defmodule Jido.Connect.GitHubTest do
              package: :jido_connect_github,
              generated_modules: %{
                actions: [
+                 Jido.Connect.GitHub.Actions.GetUser,
+                 Jido.Connect.GitHub.Actions.ListUserInstallations,
+                 Jido.Connect.GitHub.Actions.ListUserInstallationRepositories,
+                 Jido.Connect.GitHub.Actions.GetRateLimit,
                  Jido.Connect.GitHub.Actions.ListRepositories,
                  Jido.Connect.GitHub.Actions.SearchRepositories,
                  Jido.Connect.GitHub.Actions.ListInstallationRepositories,
@@ -1330,6 +1352,12 @@ defmodule Jido.Connect.GitHubTest do
                  Jido.Connect.GitHub.Actions.RequestPullRequestReviewers,
                  Jido.Connect.GitHub.Actions.CreatePullRequestReviewComment,
                  Jido.Connect.GitHub.Actions.MergePullRequest,
+                 Jido.Connect.GitHub.Actions.ListPullRequestReviews,
+                 Jido.Connect.GitHub.Actions.ListPullRequestRequestedReviewers,
+                 Jido.Connect.GitHub.Actions.ListCheckRuns,
+                 Jido.Connect.GitHub.Actions.GetCommit,
+                 Jido.Connect.GitHub.Actions.GetGitTree,
+                 Jido.Connect.GitHub.Actions.GetGitBlob,
                  Jido.Connect.GitHub.Actions.UpdateIssue,
                  Jido.Connect.GitHub.Actions.CreateIssueComment,
                  Jido.Connect.GitHub.Actions.ListIssueComments
@@ -1337,7 +1365,8 @@ defmodule Jido.Connect.GitHubTest do
                sensors: [
                  Jido.Connect.GitHub.Sensors.NewIssues,
                  Jido.Connect.GitHub.Sensors.UpdatedPullRequests,
-                 Jido.Connect.GitHub.Sensors.WorkflowRunUpdates
+                 Jido.Connect.GitHub.Sensors.WorkflowRunUpdates,
+                 Jido.Connect.GitHub.Sensors.PullRequestWebhook
                ],
                plugin: Jido.Connect.GitHub.Plugin
              }
@@ -1479,6 +1508,34 @@ defmodule Jido.Connect.GitHubTest do
     assert function_exported?(Jido.Connect.GitHub.Sensors.UpdatedPullRequests, :init, 2)
     assert function_exported?(Jido.Connect.GitHub.Sensors.WorkflowRunUpdates, :init, 2)
     assert function_exported?(Jido.Connect.GitHub.Plugin, :plugin_spec, 1)
+  end
+
+  test "the Hozen collection catalog exists and every operation is read only" do
+    ids = [
+      "github.user.get",
+      "github.user_installation.list",
+      "github.user_installation_repository.list",
+      "github.rate_limit.get",
+      "github.repo.search",
+      "github.repo.get",
+      "github.issue.list",
+      "github.pull_request.list",
+      "github.pull_request.get",
+      "github.pull_request_review.list",
+      "github.pull_request_requested_reviewer.list",
+      "github.check_run.list",
+      "github.workflow_run.list",
+      "github.commit.get",
+      "github.git_tree.get",
+      "github.git_blob.get"
+    ]
+
+    assert {:ok, spec} = Connect.spec(Jido.Connect.GitHub)
+    actions = Map.new(spec.actions, &{&1.id, &1})
+
+    assert Enum.all?(ids, fn id ->
+             match?(%{risk: :read, mutation?: false}, Map.get(actions, id))
+           end)
   end
 
   test "generated action metadata tracks the DSL action" do
@@ -1641,7 +1698,7 @@ defmodule Jido.Connect.GitHubTest do
              :per_page
            ]
 
-    assert Enum.map(projection.output, & &1.name) == [:pull_requests]
+    assert Enum.map(projection.output, & &1.name) == [:pull_requests, :page]
     assert projection.risk == :read
     assert projection.resource == :pull_request
     assert projection.verb == :list
@@ -1870,7 +1927,7 @@ defmodule Jido.Connect.GitHubTest do
              :per_page
            ]
 
-    assert Enum.map(projection.output, & &1.name) == [:workflow_runs, :total_count]
+    assert Enum.map(projection.output, & &1.name) == [:workflow_runs, :total_count, :page]
     assert projection.risk == :read
     assert projection.resource == :workflow_run
     assert projection.verb == :list
@@ -2275,6 +2332,50 @@ defmodule Jido.Connect.GitHubTest do
                context: context,
                credential_lease: lease
              )
+  end
+
+  test "invokes GitHub list issues with pagination on the first call to an unloaded client" do
+    {context, lease} = context_and_lease(github_client: Connect.GitHub.Client)
+
+    # Use a fresh VM so test order and coverage instrumentation cannot load the client first.
+    {:ok, peer, _node} =
+      :peer.start(%{connection: :standard_io, args: [~c"+S", ~c"2", ~c"-pa" | :code.get_path()]})
+
+    on_exit(fn -> :peer.stop(peer) end)
+
+    probe =
+      quote do
+        import ExUnit.Assertions
+
+        {:ok, _apps} = Application.ensure_all_started(:jido_connect_github)
+        Application.put_env(:jido_connect_github, :github_req_options, plug: {Req.Test, :issues})
+        test_pid = self()
+
+        Req.Test.expect(:issues, fn conn ->
+          assert conn.method == "GET"
+          assert conn.request_path == "/repos/org/repo/issues"
+          send(test_pid, {:issue_list_query, URI.decode_query(conn.query_string)})
+          Req.Test.json(conn, [])
+        end)
+
+        assert :code.is_loaded(Connect.GitHub.Client) == false
+
+        assert {:ok,
+                %{issues: [], page: %{number: 2, per_page: 10, item_count: 0, complete: true}}} =
+                 Connect.invoke(
+                   Connect.GitHub.integration(),
+                   "github.issue.list",
+                   %{repo: "org/repo", page: 2, per_page: 10},
+                   context: var!(context),
+                   credential_lease: var!(lease)
+                 )
+
+        assert_received {:issue_list_query, %{"page" => "2", "per_page" => "10"}}
+        Req.Test.verify!()
+      end
+
+    assert {:ok, _binding} =
+             :peer.call(peer, Code, :eval_quoted, [probe, [context: context, lease: lease]])
   end
 
   test "invokes GitHub read file action through injected client and lease" do
@@ -3694,6 +3795,10 @@ defmodule Jido.Connect.GitHubTest do
     spec = Jido.Connect.GitHub.Plugin.plugin_spec(%{})
 
     assert spec.actions == [
+             Jido.Connect.GitHub.Actions.GetUser,
+             Jido.Connect.GitHub.Actions.ListUserInstallations,
+             Jido.Connect.GitHub.Actions.ListUserInstallationRepositories,
+             Jido.Connect.GitHub.Actions.GetRateLimit,
              Jido.Connect.GitHub.Actions.ListRepositories,
              Jido.Connect.GitHub.Actions.SearchRepositories,
              Jido.Connect.GitHub.Actions.ListInstallationRepositories,
@@ -3726,6 +3831,12 @@ defmodule Jido.Connect.GitHubTest do
              Jido.Connect.GitHub.Actions.RequestPullRequestReviewers,
              Jido.Connect.GitHub.Actions.CreatePullRequestReviewComment,
              Jido.Connect.GitHub.Actions.MergePullRequest,
+             Jido.Connect.GitHub.Actions.ListPullRequestReviews,
+             Jido.Connect.GitHub.Actions.ListPullRequestRequestedReviewers,
+             Jido.Connect.GitHub.Actions.ListCheckRuns,
+             Jido.Connect.GitHub.Actions.GetCommit,
+             Jido.Connect.GitHub.Actions.GetGitTree,
+             Jido.Connect.GitHub.Actions.GetGitBlob,
              Jido.Connect.GitHub.Actions.UpdateIssue,
              Jido.Connect.GitHub.Actions.CreateIssueComment,
              Jido.Connect.GitHub.Actions.ListIssueComments
@@ -3847,6 +3958,7 @@ defmodule Jido.Connect.GitHubTest do
     profile = Keyword.get(opts, :profile, :user)
     scopes = Keyword.get(opts, :scopes, default_scopes(profile))
     lease_metadata = Keyword.get(opts, :lease_metadata, %{})
+    github_client = Keyword.get(opts, :github_client, FakeGitHubClient)
 
     connection =
       Connect.Connection.new!(%{
@@ -3871,7 +3983,7 @@ defmodule Jido.Connect.GitHubTest do
       Connect.CredentialLease.new!(%{
         connection_id: "conn_1",
         expires_at: DateTime.add(DateTime.utc_now(), 300, :second),
-        fields: %{access_token: "token", github_client: FakeGitHubClient},
+        fields: %{access_token: "token", github_client: github_client},
         metadata: lease_metadata,
         profile: profile
       })

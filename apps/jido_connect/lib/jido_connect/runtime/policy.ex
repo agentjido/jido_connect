@@ -7,9 +7,11 @@ defmodule Jido.Connect.Policy do
   tenant, installation, or system connection. Policies can be passed to
   `Jido.Connect.invoke/4`, `Jido.Connect.poll/4`, and generated plugin
   availability as a function, module, or `{module, function}` tuple.
+  When the policy option is absent or `nil`, the runtime uses the policy
+  module from `Jido.Connect.Context`.
   """
 
-  alias Jido.Connect.{Callback, Connection, Context, Error}
+  alias Jido.Connect.{Callback, Connection, Context, Error, Sanitizer}
 
   @type operation :: map()
   @type policy ::
@@ -26,6 +28,11 @@ defmodule Jido.Connect.Policy do
   @doc "Applies a host-owned policy callback to a resolved connection."
   @spec authorize(policy(), operation(), map(), Context.t() | nil, Connection.t(), map()) ::
           :ok | {:error, Error.error()}
+  def authorize(nil, operation, input, %Context{policy: policy} = context, connection, attrs)
+      when not is_nil(policy) do
+    authorize(policy, operation, input, context, connection, attrs)
+  end
+
   def authorize(nil, operation, _input, _context, %Connection{} = connection, _policy_context) do
     if Map.get(operation, :host_policy_required?, false) do
       deny(:policy_required, operation, connection)
@@ -61,28 +68,10 @@ defmodule Jido.Connect.Policy do
   end
 
   defp call_policy(module, operation, input, context, connection, attrs) when is_atom(module) do
-    with {:module, ^module} <- Code.ensure_loaded(module) do
-      cond do
-        function_exported?(module, :authorize, 5) ->
-          Callback.call(module, :authorize, [operation, input, context, connection, attrs],
-            phase: :policy,
-            details: %{operation_id: operation_id(operation), connection_id: connection.id}
-          )
+    case Code.ensure_loaded(module) do
+      {:module, ^module} ->
+        call_policy_module(module, operation, input, context, connection, attrs)
 
-        function_exported?(module, :authorize, 4) ->
-          Callback.call(module, :authorize, [operation, input, context, connection],
-            phase: :policy,
-            details: %{operation_id: operation_id(operation), connection_id: connection.id}
-          )
-
-        true ->
-          {:error,
-           Error.config("Policy module does not export authorize/4 or authorize/5",
-             key: :policy,
-             details: %{module: module}
-           )}
-      end
-    else
       {:error, reason} ->
         {:error,
          Error.config("Policy module could not be loaded",
@@ -116,15 +105,35 @@ defmodule Jido.Connect.Policy do
      )}
   end
 
+  defp call_policy_module(module, operation, input, context, connection, attrs) do
+    cond do
+      function_exported?(module, :authorize, 5) ->
+        Callback.call(module, :authorize, [operation, input, context, connection, attrs],
+          phase: :policy,
+          details: %{operation_id: operation_id(operation), connection_id: connection.id}
+        )
+
+      function_exported?(module, :authorize, 4) ->
+        Callback.call(module, :authorize, [operation, input, context, connection],
+          phase: :policy,
+          details: %{operation_id: operation_id(operation), connection_id: connection.id}
+        )
+
+      true ->
+        {:error,
+         Error.config("Policy module does not export authorize/4 or authorize/5",
+           key: :policy,
+           details: %{module: module}
+         )}
+    end
+  end
+
   defp normalize_result({:error, %_{} = error}, operation, connection) do
     if Error.error?(error), do: {:error, error}, else: deny(error, operation, connection)
   end
 
   defp normalize_result({:ok, result}, operation, connection),
     do: normalize_policy_return(result, operation, connection)
-
-  defp normalize_result(other, operation, connection),
-    do: normalize_policy_return(other, operation, connection)
 
   defp normalize_policy_return(result, _operation, _connection)
        when result in [:ok, true, :allow, :allowed],
@@ -153,7 +162,7 @@ defmodule Jido.Connect.Policy do
        details: %{
          operation_id: operation_id(operation),
          connection_id: connection.id,
-         returned: Jido.Connect.Sanitizer.sanitize(result, :transport)
+         returned: Sanitizer.sanitize(result, :transport)
        }
      )}
   end
@@ -162,7 +171,7 @@ defmodule Jido.Connect.Policy do
     {:error,
      Error.policy_denied(connection.id,
        operation_id: operation_id(operation),
-       reason: Jido.Connect.Sanitizer.sanitize(reason, :transport)
+       reason: Sanitizer.sanitize(reason, :transport)
      )}
   end
 

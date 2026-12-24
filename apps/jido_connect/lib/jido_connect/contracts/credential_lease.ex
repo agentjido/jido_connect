@@ -9,7 +9,7 @@ defmodule Jido.Connect.CredentialLease do
   keys, or other credential material.
   """
 
-  alias Jido.Connect.{Connection, Data, Error}
+  alias Jido.Connect.{Connection, Data, Error, Sanitizer}
 
   @schema Zoi.struct(
             __MODULE__,
@@ -37,8 +37,16 @@ defmodule Jido.Connect.CredentialLease do
   @enforce_keys Zoi.Struct.enforce_keys(@schema)
   defstruct Zoi.Struct.struct_fields(@schema)
 
+  @doc "Returns the Zoi schema for this struct."
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
+
+  @doc "Builds the struct from attributes. Raises on invalid input."
+  @spec new!(map()) :: t()
   def new!(attrs), do: Zoi.parse!(@schema, attrs)
+
+  @doc "Builds the struct from attributes."
+  @spec new(map()) :: {:ok, t()} | {:error, [Zoi.Error.t()]}
   def new(attrs), do: Zoi.parse(@schema, attrs)
 
   @doc "Fetches a credential field by atom or string key."
@@ -67,6 +75,9 @@ defmodule Jido.Connect.CredentialLease do
   Returns a JSON-safe, non-secret description of the lease.
 
   Raw credential fields are intentionally represented only by key names.
+  Hosts that use prepare/commit must advance a non-secret revision in `metadata`
+  each time credential values change. The prepared-action lease hash uses this
+  public map, so changed `fields` values alone do not invalidate an approval.
   """
   @spec to_public_map(t()) :: map()
   def to_public_map(%__MODULE__{} = lease) do
@@ -82,7 +93,7 @@ defmodule Jido.Connect.CredentialLease do
       issued_at: iso8601(lease.issued_at),
       expires_at: iso8601(lease.expires_at),
       field_keys: field_keys(lease),
-      metadata: Jido.Connect.Sanitizer.sanitize(lease.metadata, :transport)
+      metadata: Sanitizer.sanitize(lease.metadata, :transport)
     }
   end
 
@@ -187,8 +198,6 @@ defmodule Jido.Connect.CredentialLease do
   defp present?(_value), do: true
 
   defp connection_lease_attrs(%Connection{} = connection, fields, opts) do
-    expires_at = Keyword.fetch!(opts, :expires_at)
-
     %{
       connection_id: Keyword.get(opts, :connection_id, connection.id),
       provider: connection.provider,
@@ -199,7 +208,7 @@ defmodule Jido.Connect.CredentialLease do
       subject: connection.subject,
       scopes: Keyword.get(opts, :scopes, connection.scopes),
       issued_at: Keyword.get(opts, :issued_at),
-      expires_at: expires_at,
+      expires_at: Keyword.get(opts, :expires_at),
       fields: fields,
       metadata: Keyword.get(opts, :metadata, %{})
     }

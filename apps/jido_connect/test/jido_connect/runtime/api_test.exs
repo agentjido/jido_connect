@@ -4,6 +4,97 @@ defmodule Jido.Connect.Runtime.ApiTest do
   alias Jido.Connect
   alias Jido.Connect.RuntimeFixtures
 
+  defmodule DelayedPolicy do
+    def authorize(_operation, _input, %{metadata: %{test_pid: test_pid}}, _connection) do
+      send(test_pid, :policy_started)
+      Process.sleep(600)
+      :ok
+    end
+  end
+
+  defmodule ObservedActionHandler do
+    def run(_input, %{context: %{metadata: %{test_pid: test_pid}}}) do
+      send(test_pid, :action_handler_called)
+      {:ok, %{repo: "org/repo"}}
+    end
+  end
+
+  defmodule ObservedPollHandler do
+    def poll(_config, %{context: %{metadata: %{test_pid: test_pid}}}) do
+      send(test_pid, :poll_handler_called)
+      {:ok, %{signals: [], checkpoint: nil}}
+    end
+  end
+
+  defmodule StructErrorHandler do
+    def run(_input, _context), do: {:error, %URI{host: "api.example.com"}}
+  end
+
+  defmodule OptionalOutputHandler do
+    def run(%{repo: "string"}, _context), do: {:ok, "not a map"}
+    def run(%{repo: repo}, _context), do: {:ok, %{repo: repo, note: nil}}
+  end
+
+  defmodule ErrorPollHandler do
+    def poll(_config, _context), do: {:error, :rate_limited}
+  end
+
+  test "invoke and poll reject a lease that expires during policy authorization" do
+    spec =
+      RuntimeFixtures.spec(%{
+        action: %{handler: ObservedActionHandler},
+        trigger: %{handler: ObservedPollHandler}
+      })
+
+    {context, lease} = RuntimeFixtures.context_and_lease()
+    context = %{context | metadata: %{test_pid: self()}}
+
+    for {operation, handler_message} <- [
+          {:invoke, :action_handler_called},
+          {:poll, :poll_handler_called}
+        ] do
+      short_lease = %{lease | expires_at: DateTime.add(DateTime.utc_now(), 500, :millisecond)}
+
+      result =
+        case operation do
+          :invoke ->
+            Connect.invoke(spec, "demo.repo.show", %{repo: "org/repo"},
+              context: context,
+              credential_lease: short_lease,
+              policy: DelayedPolicy
+            )
+
+          :poll ->
+            Connect.poll(spec, "demo.repo.changed", %{repo: "org/repo"},
+              context: context,
+              credential_lease: short_lease,
+              policy: DelayedPolicy
+            )
+        end
+
+      assert_received :policy_started
+      assert {:error, %Connect.Error.AuthError{reason: :credential_lease_expired}} = result
+      refute_received ^handler_message
+    end
+  end
+
+  test "poll normalizes a handler result without an envelope" do
+    spec =
+      RuntimeFixtures.spec(%{trigger: %{handler: RuntimeFixtures.InvalidEnvelopePollHandler}})
+
+    {context, lease} = RuntimeFixtures.context_and_lease()
+
+    assert {:error,
+            %Connect.Error.ExecutionError{
+              phase: :handler,
+              details: %{operation_id: "demo.repo.changed", expected: :map, returned: nil}
+            }} =
+             Connect.poll(spec, "demo.repo.changed", %{repo: "org/repo"},
+               context: context,
+               credential_lease: lease
+             )
+  end
+
   test "top-level API accepts provider modules or compiled specs" do
     spec = RuntimeFixtures.spec()
     {context, lease} = RuntimeFixtures.context_and_lease()
@@ -175,7 +266,7 @@ defmodule Jido.Connect.Runtime.ApiTest do
     assert {:error,
             %Connect.Error.ExecutionError{
               phase: :handler,
-              details: %{operation_id: "demo.repo.show", message: "handler exploded"}
+              details: %{operation_id: "demo.repo.show", message: "Jido Connect callback raised"}
             }} =
              RuntimeFixtures.spec(%{action: %{handler: RuntimeFixtures.ExplodingHandler}})
              |> Connect.invoke("demo.repo.show", %{repo: "org/repo"},
@@ -186,7 +277,7 @@ defmodule Jido.Connect.Runtime.ApiTest do
     assert {:error,
             %Connect.Error.ExecutionError{
               phase: :scope_resolver,
-              details: %{operation_id: "demo.repo.show", message: "scope resolver exploded"}
+              details: %{operation_id: "demo.repo.show", message: "Jido Connect callback raised"}
             }} =
              RuntimeFixtures.spec(%{
                action: %{scope_resolver: RuntimeFixtures.ExplodingScopeResolver}
@@ -290,6 +381,99 @@ defmodule Jido.Connect.Runtime.ApiTest do
                %{repo: "org/repo"},
                context: context,
                credential_lease: lease
+             )
+  end
+
+  test "top-level prepare and commit reject malformed arguments" do
+    assert {:error,
+            %Connect.Error.ValidationError{reason: :invalid_preparation, subject: :not_a_string}} =
+             Connect.prepare(RuntimeFixtures.Integration, :not_a_string, %{})
+
+    assert {:error, %Connect.Error.ValidationError{reason: :invalid_commit, subject: %{}}} =
+             Connect.commit(RuntimeFixtures.Integration, %{}, %{})
+  end
+
+  test "prepare reports unknown actions" do
+    assert {:error,
+            %Connect.Error.ValidationError{reason: :unknown_action, subject: "demo.repo.missing"}} =
+             Connect.prepare(RuntimeFixtures.spec(), "demo.repo.missing", %{repo: "a/b"})
+  end
+
+  test "invalid poll arguments report their types" do
+    for {config, opts, details} <- [
+          {%{}, "opts", %{config_type: :map, opts_type: :string}},
+          {1, :opts, %{config_type: :integer, opts_type: :atom}},
+          {1.5, {:opts}, %{config_type: :float, opts_type: :unknown}}
+        ] do
+      assert {:error, %Connect.Error.ValidationError{reason: :invalid_poll, details: ^details}} =
+               Connect.poll(RuntimeFixtures.Integration, "demo.repo.changed", config, opts)
+    end
+  end
+
+  test "validate_spec! returns a valid spec" do
+    spec = RuntimeFixtures.spec()
+    assert Connect.validate_spec!(spec) == spec
+  end
+
+  test "handler error structs that are not Connect errors become execution errors" do
+    spec = RuntimeFixtures.spec(%{action: %{handler: StructErrorHandler}})
+    {context, lease} = RuntimeFixtures.context_and_lease()
+
+    assert {:error,
+            %Connect.Error.ExecutionError{
+              phase: :handler,
+              message: "Provider handler failed",
+              details: %{operation_id: "demo.repo.show", error: error}
+            }} =
+             Connect.invoke(spec, "demo.repo.show", %{repo: "a/b"},
+               context: context,
+               credential_lease: lease
+             )
+
+    assert %{"host" => "api.example.com"} = error
+  end
+
+  test "poll handler errors carry the trigger id" do
+    spec = RuntimeFixtures.spec(%{trigger: %{handler: ErrorPollHandler}})
+    {context, lease} = RuntimeFixtures.context_and_lease()
+
+    assert {:error,
+            %Connect.Error.ExecutionError{
+              phase: :handler,
+              details: %{operation_id: "demo.repo.changed", error: "rate_limited"}
+            }} =
+             Connect.poll(spec, "demo.repo.changed", %{repo: "a/b"},
+               context: context,
+               credential_lease: lease
+             )
+  end
+
+  test "output projection drops nil optional fields and validates non-map output" do
+    optional = Connect.Field.new!(%{name: :note, type: :string, required?: false})
+
+    spec =
+      RuntimeFixtures.spec(%{
+        action: %{
+          handler: OptionalOutputHandler,
+          output: [RuntimeFixtures.field(:repo), optional],
+          output_schema: Zoi.object(%{repo: Zoi.string(), note: Zoi.string() |> Zoi.optional()})
+        }
+      })
+
+    {context, lease} = RuntimeFixtures.context_and_lease()
+    opts = [context: context, credential_lease: lease]
+
+    assert {:ok, output} = Connect.invoke(spec, "demo.repo.show", %{repo: "a/b"}, opts)
+    assert output == %{repo: "a/b"}
+
+    assert {:error, %Connect.Error.ValidationError{reason: :output}} =
+             Connect.invoke(spec, "demo.repo.show", %{repo: "string"}, opts)
+  end
+
+  test "invalid context attribute maps are validation errors" do
+    assert {:error, %Connect.Error.ValidationError{reason: :context}} =
+             Connect.invoke(RuntimeFixtures.spec(), "demo.repo.show", %{repo: "a/b"},
+               context: %{tenant_id: 7}
              )
   end
 end

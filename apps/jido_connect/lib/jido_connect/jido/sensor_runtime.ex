@@ -6,6 +6,7 @@ defmodule Jido.Connect.JidoSensorRuntime do
   alias Jido.Connect.Jido.RuntimeContext
   alias Jido.Connect.Jido.SensorProjection
 
+  @spec init(SensorProjection.t(), map(), term()) :: Jido.Connect.Sensor.result()
   def init(%SensorProjection{} = projection, config, context) when is_map(config) do
     state = %{
       projection: projection,
@@ -21,6 +22,8 @@ defmodule Jido.Connect.JidoSensorRuntime do
     end
   end
 
+  @spec handle_event(SensorProjection.t(), term(), term()) ::
+          Jido.Connect.Sensor.result() | {:ok, term()}
   def handle_event(%SensorProjection{kind: :poll} = projection, :tick, state)
       when is_map(state) do
     context = Map.get(state, :context, %{})
@@ -30,13 +33,12 @@ defmodule Jido.Connect.JidoSensorRuntime do
            RuntimeContext.resolve_connection(integration_context, context, projection, %{
              trigger_id: projection.trigger_id
            }),
-         {:ok, lease} <- RuntimeContext.credential_lease(context),
          {:ok, result} <-
            Connect.poll(
              projection.integration_module,
              projection.trigger_id,
              Map.get(state, :config, %{}),
-             RuntimeContext.runtime_opts(context, integration_context, lease, %{
+             RuntimeContext.runtime_opts(context, integration_context, %{
                checkpoint: Map.get(state, :checkpoint)
              })
            ) do
@@ -60,7 +62,7 @@ defmodule Jido.Connect.JidoSensorRuntime do
          trigger_id: projection.trigger_id,
          kind: projection.kind,
          runtime_mode: projection.runtime_mode,
-         event: inspect(event)
+         event_type: event_type(event)
        }
      )}
   end
@@ -77,4 +79,13 @@ defmodule Jido.Connect.JidoSensorRuntime do
 
   defp context_value(context, key) when is_map(context), do: Map.get(context, key)
   defp context_value(_context, _key), do: nil
+
+  defp event_type(event) when is_struct(event), do: :struct
+  defp event_type(event) when is_map(event), do: :map
+  defp event_type(event) when is_tuple(event), do: :tuple
+  defp event_type(event) when is_list(event), do: :list
+  defp event_type(event) when is_atom(event), do: :atom
+  defp event_type(event) when is_binary(event), do: :binary
+  defp event_type(event) when is_number(event), do: :number
+  defp event_type(_event), do: :other
 end

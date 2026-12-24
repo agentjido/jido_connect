@@ -13,7 +13,9 @@ defmodule Jido.Connect.Dsl.SpecBuilder do
   }
 
   alias Jido.Connect.Dsl
+  alias Spark.Error.DslError
 
+  @spec build(Spark.Dsl.t(), module()) :: {:ok, Spec.t()} | {:error, DslError.t()}
   def build(dsl_state, transformer) do
     with {:ok, integration_attrs} <- integration_attrs(dsl_state, transformer) do
       build_spec(dsl_state, transformer, integration_attrs)
@@ -45,7 +47,7 @@ defmodule Jido.Connect.Dsl.SpecBuilder do
        }}
     else
       {:error,
-       Spark.Error.DslError.exception(
+       DslError.exception(
          module: transformer.get_persisted(dsl_state, :module),
          path: [:integration],
          message: "integration section with id and name is required"
@@ -122,7 +124,7 @@ defmodule Jido.Connect.Dsl.SpecBuilder do
 
     {:ok, spec}
   rescue
-    error in [Spark.Error.DslError] ->
+    error in [DslError] ->
       {:error, error}
 
     error ->
@@ -132,15 +134,15 @@ defmodule Jido.Connect.Dsl.SpecBuilder do
   defp build_entity!(dsl_state, transformer, path, fun) do
     fun.()
   rescue
-    error in [Spark.Error.DslError] ->
-      raise error
+    error in [DslError] ->
+      reraise error, __STACKTRACE__
 
     error ->
-      raise dsl_error(dsl_state, transformer, path, error)
+      reraise dsl_error(dsl_state, transformer, path, error), __STACKTRACE__
   end
 
   defp dsl_error(dsl_state, transformer, path, error) do
-    Spark.Error.DslError.exception(
+    DslError.exception(
       module: transformer.get_persisted(dsl_state, :module),
       path: path,
       message: error
@@ -287,6 +289,11 @@ defmodule Jido.Connect.Dsl.SpecBuilder do
 
   defp auth_profiles(%Dsl.AuthProfiles{profiles: profiles, default: default}, fallback) do
     profiles = List.wrap(profiles || [])
+
+    if default && default not in profiles do
+      raise ArgumentError, "auth default #{inspect(default)} must be in the declared profiles"
+    end
+
     primary = default || List.first(profiles) || fallback
 
     {primary,

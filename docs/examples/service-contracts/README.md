@@ -39,7 +39,7 @@ setup can require network access.
 )
 ```
 
-If Git cannot find the commit, fetch the history of `release/3.0` first.
+If Git cannot find the commit, fetch the full history of `main` first.
 Run each example in its own Mix process to isolate its application settings.
 The temporary directory contains only the extracted source, dependencies
 and build output. You can remove it after the checks.

@@ -17,6 +17,7 @@ defmodule Mix.Tasks.Jido.Connect.Catalog do
   alias Jido.Connect.Catalog
 
   @shortdoc "Lists searchable Jido Connect catalog entries"
+  @requirements ["app.config"]
 
   @impl Mix.Task
   def run(args) do
@@ -41,6 +42,10 @@ defmodule Mix.Tasks.Jido.Connect.Catalog do
           format: :string
         ]
       )
+
+    if Keyword.has_key?(opts, :resource) or Keyword.has_key?(opts, :verb) do
+      Mix.raise("--resource and --verb do not filter provider entries; use Catalog.items/1")
+    end
 
     entries =
       Catalog.discover(
@@ -93,8 +98,6 @@ defmodule Mix.Tasks.Jido.Connect.Catalog do
   end
 
   defp auth_modes(entry) do
-    entry.auth_profiles
-    |> Enum.map(&"#{&1.id}:#{&1.kind}")
-    |> Enum.join(", ")
+    Enum.map_join(entry.auth_profiles, ", ", &"#{&1.id}:#{&1.kind}")
   end
 end

@@ -1,35 +1,10 @@
-unless Code.ensure_loaded?(Jido.Action.Catalog) do
-  defmodule Jido.Action.Catalog do
-    defstruct id: nil, name: nil, description: "", entries: %{}, metadata: %{}
-
-    def new(attrs) when is_map(attrs) do
-      {:ok,
-       %__MODULE__{
-         id: Map.fetch!(attrs, :id),
-         name: Map.get(attrs, :name),
-         description: Map.get(attrs, :description, ""),
-         entries: %{},
-         metadata: Map.get(attrs, :metadata, %{})
-       }}
-    end
-
-    def register(%__MODULE__{} = _catalog, nil, _overrides) do
-      {:error, :invalid_module}
-    end
-
-    def register(%__MODULE__{} = catalog, module, overrides) do
-      entry = Map.merge(%{module: module}, overrides)
-      {:ok, %{catalog | entries: Map.put(catalog.entries, entry.id, entry)}}
-    end
-  end
-end
-
 defmodule Jido.Connect.CatalogTest do
   use ExUnit.Case, async: false
 
   alias Jido.Connect.Catalog
-  alias Jido.Connect.CatalogFixtures
   alias Jido.Connect.Catalog.Actions.{CallTool, DescribeTool, SearchTools}
+  alias Jido.Connect.CatalogFixtures
+  alias Jido.Plugin.Normalizer
 
   defmodule PreferActionRanker do
     def rank(_query, candidates) do
@@ -53,6 +28,54 @@ defmodule Jido.Connect.CatalogTest do
 
   defmodule Handler do
     def run(input, _context), do: {:ok, input}
+  end
+
+  defmodule HostCatalogSearch do
+    use Jido.Action,
+      name: "host_catalog_search",
+      schema: Zoi.object(%{query: Zoi.string()}),
+      output_schema: Zoi.object(%{workspace: Zoi.string(), catalog_results: Zoi.list(Zoi.any())})
+
+    def run(params, %{agent_state: state} = context) do
+      with {:ok, %{results: results}} <-
+             SearchTools.run(params, context) do
+        {:ok, %{state | catalog_results: results}}
+      end
+    end
+  end
+
+  defmodule CatalogHostAgent do
+    use Jido.Agent,
+      name: "connect_catalog_host",
+      plugins: [{Jido.Connect.Catalog.Plugin, %{modules: [Jido.Connect.MCP]}}]
+
+    state do
+      schema(
+        Jido.Joi.object(%{
+          workspace: Jido.Joi.string(),
+          catalog_results: Jido.Joi.list(Jido.Joi.any()) |> Jido.Joi.default([])
+        })
+      )
+    end
+
+    routes do
+      signal_source("/host")
+      route("connect.catalog.search", Jido.Connect.CatalogTest.HostCatalogSearch)
+    end
+  end
+
+  test "host catalog route keeps domain state through Agent.cmd" do
+    agent =
+      CatalogHostAgent.instantiate!(
+        id: "catalog-host-test",
+        state: %{workspace: "tenant-1", catalog_results: []}
+      )
+
+    signal = Jido.Signal.new!("connect.catalog.search", %{query: "mcp.tools"}, source: "/host")
+
+    assert {:ok, next_agent, []} = Jido.Agent.cmd(agent, signal)
+    assert next_agent.state.workspace == "tenant-1"
+    assert Enum.any?(next_agent.state.catalog_results, &(&1.tool.id == "mcp.tools.list"))
   end
 
   defmodule GeneratedIntegration do
@@ -368,6 +391,31 @@ defmodule Jido.Connect.CatalogTest do
            ] = Catalog.tools(modules: [CatalogFixtures.Integration])
   end
 
+  test "item diagnostics report a failure after a valid entry is built" do
+    modules = [CatalogFixtures.Integration, CatalogFixtures.ProjectionFailureIntegration]
+
+    assert [%Catalog.Entry{}, %Catalog.Entry{}] = Catalog.discover(modules: modules)
+
+    assert %Catalog.ItemDiscoveryResult{
+             items: [%Catalog.Item{provider: :catalog}, %Catalog.Item{provider: :catalog}],
+             diagnostics: [%Catalog.Diagnostic{} = diagnostic]
+           } = Catalog.items_with_diagnostics(modules: modules)
+
+    assert diagnostic.module == CatalogFixtures.ProjectionFailureIntegration
+    assert diagnostic.reason == :item_projection_failed
+    assert is_map(diagnostic.details.error)
+    assert Enum.map(Catalog.items(modules: modules), & &1.provider) == [:catalog, :catalog]
+  end
+
+  test "item discovery reads each integration spec once" do
+    Process.delete(:catalog_integration_reads)
+
+    assert %Catalog.ItemDiscoveryResult{items: [_action, _trigger], diagnostics: []} =
+             Catalog.items_with_diagnostics(modules: [CatalogFixtures.CountingIntegration])
+
+    assert Process.get(:catalog_integration_reads) == 1
+  end
+
   test "tool availability evaluates connection scopes without a credential lease" do
     {context, _lease} = CatalogFixtures.context_and_lease()
 
@@ -441,24 +489,6 @@ defmodule Jido.Connect.CatalogTest do
                modules: [CatalogFixtures.Integration],
                connection: disconnected
              )
-  end
-
-  test "action catalog bridge projects generated action modules" do
-    assert {:ok, catalog} = Catalog.action_catalog(modules: [GeneratedIntegration])
-    assert %{entries: %{"generated.item.get" => entry}} = catalog
-    assert entry.module == GeneratedIntegration.Actions.GetItem
-    assert entry.title == "Get generated item"
-    assert entry.namespace == "generated_catalog"
-    assert entry.scopes == ["read"]
-    assert entry.read_only? == true
-    assert entry.metadata.provider == :generated_catalog
-    assert "read_model" in entry.tags
-    assert entry.metadata.package_version == "1.2.3"
-  end
-
-  test "action catalog bridge skips non-generated catalog tools" do
-    assert {:ok, catalog} = Catalog.action_catalog(modules: [CatalogFixtures.Integration])
-    assert catalog.entries == %{}
   end
 
   test "ranked tool search prefers exact matches and combines with filters" do
@@ -737,6 +767,72 @@ defmodule Jido.Connect.CatalogTest do
              SearchTools.run(%{"query" => "item", "filters" => "bad"}, action_context)
   end
 
+  test "catalog action filters cannot replace host runtime options" do
+    alias Jido.Connect.Catalog.Input
+
+    action_context = %{policy: AllowPolicy, config: %{modules: [CatalogFixtures.Integration]}}
+    params = %{tool_id: "catalog.item.get", input: %{id: "item_1"}}
+
+    for filters <- [%{policy: nil}, %{"policy" => nil}, [policy: nil], %{unknown: true}] do
+      assert {:error, %Jido.Connect.Error.ValidationError{reason: :invalid_filters}} =
+               Input.call_params(Map.put(params, :filters, filters), action_context)
+    end
+
+    assert {:ok, "catalog.item.get", %{id: "item_1"}, opts} =
+             Input.call_params(Map.put(params, :filters, %{"type" => :action}), action_context)
+
+    assert Keyword.fetch!(opts, :policy) == AllowPolicy
+    assert Keyword.fetch!(opts, :type) == :action
+  end
+
+  test "catalog actions forward trusted provider client and timeout controls" do
+    alias Jido.Connect.Catalog.Input
+
+    action_context = %{
+      config: %{modules: [CatalogFixtures.Integration]},
+      provider_client: __MODULE__,
+      request_timeout_ms: 5_432
+    }
+
+    assert {:ok, "catalog.item.get", %{id: "item_1"}, opts} =
+             Input.call_params(
+               %{tool_id: "catalog.item.get", input: %{id: "item_1"}},
+               action_context
+             )
+
+    assert Keyword.fetch!(opts, :provider_client) == __MODULE__
+    assert Keyword.fetch!(opts, :request_timeout_ms) == 5_432
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :invalid_filters}} =
+             Input.call_params(
+               %{
+                 tool_id: "catalog.item.get",
+                 input: %{id: "item_1"},
+                 filters: %{provider_client: __MODULE__}
+               },
+               action_context
+             )
+  end
+
+  test "catalog actions validate and execute through Jido Action v3" do
+    modules = [CatalogFixtures.Integration]
+
+    action_context = %{
+      config: %{modules: modules},
+      policy: AllowPolicy
+    }
+
+    assert {:ok, %{limit: 1, query: "catalog.item.get"}} =
+             SearchTools.validate_params(%{"query" => "catalog.item.get", "limit" => 1})
+
+    assert {:ok, %{results: [%{tool: %{id: "catalog.item.get"}} | _rest]}} =
+             Jido.Exec.run(
+               SearchTools,
+               %{"query" => "catalog.item.get", "limit" => 1},
+               action_context
+             )
+  end
+
   test "catalog plugin exposes exactly search, describe, and call actions" do
     spec = Catalog.Plugin.plugin_spec(%{modules: [CatalogFixtures.Integration]})
 
@@ -747,6 +843,140 @@ defmodule Jido.Connect.CatalogTest do
              {"connect.catalog.describe", DescribeTool},
              {"connect.catalog.call", CallTool}
            ]
+  end
+
+  test "catalog plugin supplies configuration through the v3 preparation contract" do
+    assert {:ok,
+            [
+              %Jido.Plugin.Spec{
+                manifest: %Jido.Plugin.Manifest{module: Catalog.Plugin, agent: Catalog.Plugin}
+              }
+            ]} =
+             Normalizer.normalize_all([
+               {Catalog.Plugin, modules: [CatalogFixtures.Integration]}
+             ])
+
+    preparation = %Jido.Agent.Plugin.Preparation{
+      plugin: Catalog.Plugin,
+      agent_id: "catalog-preparation-test",
+      agent_module: __MODULE__,
+      agent_state: %{},
+      plugin_state: nil,
+      route_candidates: [],
+      signal: Jido.Signal.new!("connect.catalog.search", %{}, source: "/test")
+    }
+
+    assert {:ok, prepared} =
+             Catalog.Plugin.prepare(preparation, modules: [CatalogFixtures.Integration])
+
+    assert prepared == %{modules: [CatalogFixtures.Integration]}
+
+    context = %{
+      request_id: "request-1",
+      plugin_inputs: %{Catalog.Plugin => %Jido.Plugin.Input{prepared: prepared}}
+    }
+
+    assert {:ok, %{results: [_ | _]}} =
+             Jido.Exec.run(SearchTools, %{}, context, timeout: 5_000)
+
+    custom = Map.put(context, :catalog_config, %{modules: []})
+    assert {:ok, %{results: []}} = Jido.Exec.run(SearchTools, %{}, custom)
+
+    unrelated = %{preparation | signal: Jido.Signal.new!("other.event", %{}, source: "/test")}
+    assert {:ok, %{}} = Catalog.Plugin.prepare(unrelated, modules: [])
+
+    agent =
+      CatalogHostAgent.instantiate!(
+        id: "catalog-preparation-test",
+        state: %{workspace: "tenant-1", catalog_results: []}
+      )
+
+    signal =
+      Jido.Signal.new!("connect.catalog.search", %{query: "mcp.tools"}, source: "/host")
+
+    assert {:ok, next, []} = Jido.Agent.cmd(agent, signal)
+    assert [_ | _] = next.state.catalog_results
+  end
+
+  test "canonical items include stable refs and complete operation metadata" do
+    modules = [CatalogFixtures.Integration]
+
+    assert [
+             %Catalog.Item{
+               ref: "catalog:action:catalog.item.get",
+               provider: :catalog,
+               type: :action,
+               id: "catalog.item.get",
+               input: [%Jido.Connect.Field{name: :id}],
+               policies: [%Jido.Connect.PolicyRequirement{id: :item_access}],
+               auth: [%Catalog.AuthProfileSummary{id: :user, kind: :oauth2}],
+               schema_digest: digest,
+               strict?: true
+             }
+           ] = Catalog.items(modules: modules, type: :action)
+
+    assert is_binary(digest)
+
+    assert %{
+             ref: "catalog:action:catalog.item.get",
+             provider: :catalog,
+             type: :action,
+             id: "catalog.item.get",
+             policies: [%{id: :item_access}],
+             input_json_schema: %{"type" => "object"}
+           } =
+             Catalog.items(modules: modules, type: :action)
+             |> hd()
+             |> Catalog.to_map()
+  end
+
+  test "canonical item lookup, search, describe, and call use one projection" do
+    modules = [CatalogFixtures.Integration]
+    ref = "catalog:action:catalog.item.get"
+    {context, lease} = CatalogFixtures.context_and_lease()
+
+    assert {:ok, %Catalog.Item{ref: ^ref} = by_ref} = Catalog.lookup_item(ref, modules: modules)
+
+    assert {:ok, %Catalog.Item{ref: ^ref}} =
+             Catalog.lookup_item({:catalog, :action, "catalog.item.get"}, modules: modules)
+
+    assert {:ok, %Catalog.Item{ref: ^ref}} =
+             Catalog.lookup_item("catalog.catalog.item.get", modules: modules)
+
+    assert {:ok, ^by_ref} = Catalog.describe_item(ref, modules: modules)
+
+    assert [
+             %Catalog.ItemSearchResult{
+               item: %Catalog.Item{ref: ^ref},
+               matched_fields: matched_fields
+             }
+           ] = Catalog.search_items(ref, modules: modules)
+
+    assert :ref in matched_fields
+
+    assert {:ok, %{id: "item_1"}} =
+             Catalog.call_item(ref, %{id: "item_1"},
+               modules: modules,
+               context: context,
+               credential_lease: lease,
+               policy: AllowPolicy
+             )
+
+    assert {:ok, %Catalog.ToolEntry{id: "catalog.item.get"}} =
+             Catalog.lookup_tool(by_ref |> Catalog.ToolEntry.from_item(), modules: modules)
+
+    legacy_ref = Catalog.ToolEntry.from_item(by_ref)
+
+    assert {:ok, %Catalog.ToolDescriptor{tool: %Catalog.ToolEntry{id: "catalog.item.get"}}} =
+             Catalog.describe_tool(legacy_ref, modules: modules)
+
+    assert {:ok, %{id: "item_1"}} =
+             Catalog.call_tool(legacy_ref, %{id: "item_1"},
+               modules: modules,
+               context: context,
+               credential_lease: lease,
+               policy: AllowPolicy
+             )
   end
 
   test "ranker extension reorders valid candidates and receives sanitized metadata only" do
@@ -770,6 +1000,64 @@ defmodule Jido.Connect.CatalogTest do
     refute Map.has_key?(candidate, "credential_lease")
   end
 
+  test "loads a ranker module before it checks the rank callback" do
+    module = Module.concat(__MODULE__, "LazyRankerFixture")
+    dir = Path.join(System.tmp_dir!(), "jido_ranker_#{System.unique_integer([:positive])}")
+    File.mkdir_p!(dir)
+
+    {:module, ^module, beam, _} =
+      Module.create(
+        module,
+        quote do
+          def rank(_query, _candidates),
+            do: [%{provider: :catalog, id: "catalog.item.get", reason: "loaded"}]
+        end,
+        Macro.Env.location(__ENV__)
+      )
+
+    File.write!(Path.join(dir, "#{module}.beam"), beam)
+    Code.prepend_path(dir)
+    :code.purge(module)
+    :code.delete(module)
+    refute function_exported?(module, :rank, 2)
+
+    on_exit(fn ->
+      Code.delete_path(dir)
+      :code.purge(module)
+      :code.delete(module)
+      File.rm_rf!(dir)
+    end)
+
+    assert [
+             %Catalog.ToolSearchResult{
+               tool: %Catalog.ToolEntry{id: "catalog.item.get"},
+               metadata: %{ranker: %{rank: 1, reason: "loaded"}}
+             }
+             | _
+           ] =
+             Catalog.search_tools("item",
+               modules: [CatalogFixtures.Integration],
+               ranker: module
+             )
+  end
+
+  test "ranker receives every candidate as a map beyond the sanitizer list limit" do
+    [first | _] = Catalog.search_tools("item", modules: [CatalogFixtures.Integration])
+    results = List.duplicate(first, 60)
+    observer = self()
+
+    ranker = fn _query, candidates ->
+      send(observer, {:ranker_candidates, candidates})
+      []
+    end
+
+    assert length(Catalog.Ranker.apply(results, "item", ranker)) == 60
+    assert_receive {:ranker_candidates, candidates}
+    assert length(candidates) == 60
+    assert Enum.all?(candidates, &is_map/1)
+    assert Enum.all?(candidates, &is_map(&1["tool"]))
+  end
+
   test "ranker failures fall back to deterministic results with diagnostic metadata" do
     modules = [CatalogFixtures.Integration]
 
@@ -783,6 +1071,205 @@ defmodule Jido.Connect.CatalogTest do
                metadata: %{ranker: %{status: :fallback, error: %{type: :execution_error}}}
              }
            ] = Catalog.search_tools("item", modules: modules, ranker: ExplodingRanker)
+  end
+
+  test "legacy tool lookup keeps all documented reference forms and errors" do
+    alias Catalog.ToolLookup
+
+    tools =
+      Catalog.tools(modules: [CatalogFixtures.Integration, CatalogFixtures.OtherIntegration])
+
+    action = Enum.find(tools, &(&1.provider == :catalog and &1.type == :action))
+
+    assert {:ok, ^action} = ToolLookup.lookup(tools, action)
+    assert {:ok, ^action} = ToolLookup.lookup(tools, {:catalog, "catalog.item.get"})
+    assert {:ok, ^action} = ToolLookup.lookup(tools, "catalog.catalog.item.get")
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :ambiguous_tool}} =
+             ToolLookup.lookup(tools, "catalog.item.get")
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :unknown_tool}} =
+             ToolLookup.lookup(tools, "missing")
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :invalid_tool_ref}} =
+             ToolLookup.lookup(tools, %{invalid: true})
+
+    assert ToolLookup.key(action) == {"catalog", "catalog.item.get"}
+    assert ToolLookup.provider_key(" catalog ") == "catalog"
+    assert ToolLookup.tool_id_key(:item) == "item"
+  end
+
+  test "legacy tool search covers plain and ranked compatibility results" do
+    alias Catalog.Search
+
+    tools = Catalog.tools(modules: [CatalogFixtures.Integration])
+
+    assert Search.tools(tools, nil) == tools
+    assert [%Catalog.ToolEntry{type: :action}] = Search.tools(tools, "read_model")
+    assert [] = Search.tools(tools, "not present")
+
+    assert Enum.map(Search.ranked_tools(tools, nil), & &1.score) == [0, 0]
+
+    assert [
+             %Catalog.ToolSearchResult{
+               tool: %Catalog.ToolEntry{id: "catalog.item.get"},
+               matched_fields: fields
+             }
+           ] = Search.ranked_tools(tools, "catalog.item.get")
+
+    assert :id in fields
+
+    assert [
+             %Catalog.ToolSearchResult{
+               tool: %Catalog.ToolEntry{id: "catalog.item.get"},
+               matched_fields: phrase_fields
+             }
+           ] = Search.ranked_tools(tools, "get item")
+
+    assert :label in phrase_fields
+    assert [] = Search.ranked_tools(tools, "missing terms")
+  end
+
+  test "pack serialization preserves tuple tool references as stable strings" do
+    pack =
+      Catalog.Pack.new!(%{
+        id: :catalog_reader,
+        allowed_tools: [{:catalog, "catalog.item.get"}]
+      })
+
+    serialized = Catalog.to_map(pack)
+    assert serialized.allowed_tools == ["catalog.catalog.item.get"]
+    assert Jason.decode!(Jason.encode!(serialized))["allowed_tools"] == serialized.allowed_tools
+    assert {:ok, normalized} = Catalog.Pack.resolve_exact(serialized)
+    assert normalized.allowed_tools == serialized.allowed_tools
+  end
+
+  test "catalog packs keep the legacy tool adapter safe and deterministic" do
+    alias Catalog.{ItemSearchResult, Pack, ToolSearchResult}
+
+    modules = [CatalogFixtures.Integration]
+    tools = Catalog.tools(modules: modules)
+    items = Catalog.items(modules: modules)
+    action_tool = Enum.find(tools, &(&1.type == :action))
+    trigger_tool = Enum.find(tools, &(&1.type == :trigger))
+    action_item = Enum.find(items, &(&1.type == :action))
+    trigger_item = Enum.find(items, &(&1.type == :trigger))
+
+    assert %Zoi.Types.Struct{} = Pack.schema()
+    assert {:error, _errors} = Pack.new(%{})
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :invalid_reviewed_pack}} =
+             Pack.resolve_exact(:missing)
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :invalid_pack}} =
+             Pack.resolve_exact(%{})
+
+    {:ok, action_pack} =
+      Pack.resolve_exact(%{
+        id: :actions,
+        filters: %{"type" => :action},
+        allowed_tools: [{:catalog, "catalog.item.get"}],
+        metadata: %{owner: "test"}
+      })
+
+    assert Pack.reviewed_provenance(action_pack) == %{
+             id: "actions",
+             label: nil,
+             description: nil,
+             filters: %{type: :action},
+             allowed_tools: ["catalog.catalog.item.get"]
+           }
+
+    assert :ok = Pack.validate_reviewed_tools(action_pack, tools)
+    assert :ok = Pack.validate_reviewed_items(action_pack, items)
+
+    {:ok, trigger_pack} =
+      Pack.resolve_exact(%{id: :triggers, allowed_tools: [trigger_item.ref]})
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :trigger_not_executable}} =
+             Pack.validate_reviewed_items(trigger_pack, items)
+
+    {:ok, legacy_trigger_pack} =
+      Pack.resolve_exact(%{id: :legacy_triggers, allowed_tools: [trigger_tool]})
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :trigger_not_executable}} =
+             Pack.validate_reviewed_tools(legacy_trigger_pack, tools)
+
+    ambiguous_tools =
+      Catalog.tools(modules: [CatalogFixtures.Integration, CatalogFixtures.OtherIntegration])
+
+    {:ok, ambiguous_pack} =
+      Pack.resolve_exact(%{id: :ambiguous, allowed_tools: ["catalog.item.get"]})
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :ambiguous_pack_action}} =
+             Pack.validate_reviewed_tools(ambiguous_pack, ambiguous_tools)
+
+    {:ok, missing_pack} = Pack.resolve_exact(%{id: :missing, allowed_tools: ["missing"]})
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :pack_action_missing}} =
+             Pack.validate_reviewed_tools(missing_pack, tools)
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :pack_action_missing}} =
+             Pack.validate_reviewed_items(missing_pack, items)
+
+    assert {:ok, nil} = Pack.resolve(nil, [])
+    assert {:ok, nil} = Pack.resolve("", [])
+    assert {:ok, ^action_pack} = Pack.resolve(action_pack, [])
+    assert {:ok, %Pack{id: "inline"}} = Pack.resolve(%{id: :inline}, [])
+    assert {:ok, %Pack{id: "mapped"}} = Pack.resolve(:mapped, packs: %{mapped: []})
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :unknown_pack}} =
+             Pack.resolve(:unknown, packs: [action_pack])
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :invalid_packs}} =
+             Pack.resolve(:bad, packs: :bad)
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :invalid_pack}} =
+             Pack.resolve(:bad, packs: [:bad])
+
+    assert Pack.apply_filters([pack: :actions, packs: []], action_pack) == [
+             type: :action
+           ]
+
+    assert Pack.apply_filters([provider: :catalog], nil) == [provider: :catalog]
+    assert Pack.filter_tools(tools, nil) == tools
+    assert Pack.filter_items(items, nil) == items
+    assert Pack.filter_search_results([], nil) == []
+
+    empty_pack = Pack.new!(%{id: :all})
+    assert Pack.filter_tools(tools, empty_pack) == tools
+    assert Pack.filter_items(items, empty_pack) == items
+
+    assert Pack.filter_tools(tools, action_pack) == [action_tool]
+    assert Pack.filter_items(items, action_pack) == [action_item]
+
+    tool_results = [
+      ToolSearchResult.new!(%{tool: action_tool}),
+      ToolSearchResult.new!(%{tool: trigger_tool})
+    ]
+
+    item_results = [
+      ItemSearchResult.new!(%{item: action_item}),
+      ItemSearchResult.new!(%{item: trigger_item})
+    ]
+
+    assert [%ToolSearchResult{tool: ^action_tool}] =
+             Pack.filter_search_results(tool_results, action_pack)
+
+    assert [%ItemSearchResult{item: ^action_item}] =
+             Pack.filter_search_results(item_results, action_pack)
+
+    assert :ok = Pack.require_tool_allowed(nil, action_tool)
+    assert :ok = Pack.require_tool_allowed(action_pack, action_tool)
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :tool_not_in_pack}} =
+             Pack.require_tool_allowed(action_pack, trigger_tool)
+
+    assert :ok = Pack.require_item_allowed(nil, action_item)
+    assert :ok = Pack.require_item_allowed(action_pack, action_item)
+
+    assert {:error, %Jido.Connect.Error.ValidationError{reason: :item_not_in_pack}} =
+             Pack.require_item_allowed(action_pack, trigger_item)
   end
 
   defp restore_env(key, nil), do: Application.delete_env(:jido_connect, key)

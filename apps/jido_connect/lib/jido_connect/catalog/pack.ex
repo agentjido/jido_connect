@@ -5,10 +5,41 @@ defmodule Jido.Connect.Catalog.Pack do
   Packs are data/configuration only. Hosts can keep them in app config,
   database rows, feature flags, or any other storage layer and pass them into
   catalog calls when they want to expose a restricted subset of tools.
+
+  Pack filters accept the supported provider and item keys. Unknown keys are
+  errors. A pack has the same restrictions before and after JSON storage.
   """
 
   alias Jido.Connect.{Data, Error, Sanitizer}
-  alias Jido.Connect.Catalog.{ToolEntry, ToolLookup}
+
+  alias Jido.Connect.Catalog.{
+    Item,
+    ItemLookup,
+    ItemSearchResult,
+    ToolEntry,
+    ToolLookup,
+    ToolSearchResult
+  }
+
+  @filter_keys [
+    :status,
+    :category,
+    :visibility,
+    :package,
+    :tag,
+    :provider,
+    :type,
+    :resource,
+    :verb,
+    :data_classification,
+    :risk,
+    :confirmation,
+    :auth_kind,
+    :auth_profile,
+    :scope,
+    :tool_tag,
+    :tool
+  ]
 
   @schema Zoi.struct(
             __MODULE__,
@@ -36,17 +67,31 @@ defmodule Jido.Connect.Catalog.Pack do
   defstruct Zoi.Struct.struct_fields(@schema)
 
   @doc "Returns the Zoi schema for a catalog pack."
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
 
   @doc "Builds a catalog pack or returns a validation error."
-  def new(attrs), do: Zoi.parse(@schema, attrs)
+  @spec new(map()) :: {:ok, t()} | {:error, [Zoi.Error.t()] | Error.error()}
+  def new(attrs) do
+    with {:ok, pack} <- Zoi.parse(@schema, attrs),
+         :ok <- validate_filter_keys(pack.filters) do
+      {:ok, pack}
+    end
+  end
 
   @doc "Builds a catalog pack or raises on invalid data."
-  def new!(attrs), do: Zoi.parse!(@schema, attrs)
+  @spec new!(map()) :: t()
+  def new!(attrs) do
+    pack = Zoi.parse!(@schema, attrs)
+    validate_filter_keys!(pack.filters)
+    pack
+  end
 
   @doc "Resolves one supplied reviewed pack without pack discovery."
   @spec resolve_exact(t() | map()) :: {:ok, t()} | {:error, Error.error()}
-  def resolve_exact(%__MODULE__{} = pack), do: {:ok, normalize_pack(pack)}
+  def resolve_exact(%__MODULE__{} = pack) do
+    with :ok <- validate_filter_keys(pack.filters), do: {:ok, normalize_pack(pack)}
+  end
 
   def resolve_exact(%{} = attrs) do
     attrs
@@ -116,9 +161,51 @@ defmodule Jido.Connect.Catalog.Pack do
   end
 
   @doc false
+  @spec validate_reviewed_items(t(), [Item.t()]) :: :ok | {:error, Error.error()}
+  def validate_reviewed_items(%__MODULE__{} = pack, items) do
+    Enum.reduce_while(pack.allowed_tools, :ok, fn item_ref, :ok ->
+      case ItemLookup.lookup(items, item_ref) do
+        {:ok, %Item{type: :action}} ->
+          {:cont, :ok}
+
+        {:ok, %Item{type: :trigger}} ->
+          {:halt,
+           {:error,
+            Error.validation("Reviewed catalog packs cannot select triggers",
+              reason: :trigger_not_executable,
+              subject: item_ref,
+              details: %{pack: pack.id}
+            )}}
+
+        {:error, %Error.ValidationError{reason: :ambiguous_item}} ->
+          {:halt,
+           {:error,
+            Error.validation("Reviewed pack action must identify one exact action",
+              reason: :ambiguous_pack_action,
+              subject: item_ref,
+              details: %{pack: pack.id}
+            )}}
+
+        {:error, _error} ->
+          {:halt,
+           {:error,
+            Error.validation("Reviewed pack action is missing from the supplied integrations",
+              reason: :pack_action_missing,
+              subject: item_ref,
+              details: %{pack: pack.id}
+            )}}
+      end
+    end)
+  end
+
+  @doc false
+  @spec resolve(term(), keyword()) :: {:ok, t() | nil} | {:error, Error.error()}
   def resolve(nil, _opts), do: {:ok, nil}
   def resolve("", _opts), do: {:ok, nil}
-  def resolve(%__MODULE__{} = pack, _opts), do: {:ok, normalize_pack(pack)}
+
+  def resolve(%__MODULE__{} = pack, _opts) do
+    with :ok <- validate_filter_keys(pack.filters), do: {:ok, normalize_pack(pack)}
+  end
 
   def resolve(%{} = attrs, _opts) do
     attrs
@@ -155,6 +242,7 @@ defmodule Jido.Connect.Catalog.Pack do
   end
 
   @doc false
+  @spec apply_filters(keyword(), t() | nil) :: keyword()
   def apply_filters(opts, nil), do: opts
 
   def apply_filters(opts, %__MODULE__{} = pack) do
@@ -164,6 +252,7 @@ defmodule Jido.Connect.Catalog.Pack do
   end
 
   @doc false
+  @spec filter_tools([ToolEntry.t()], t() | nil) :: [ToolEntry.t()]
   def filter_tools(tools, nil), do: tools
 
   def filter_tools(tools, %__MODULE__{} = pack) do
@@ -171,13 +260,24 @@ defmodule Jido.Connect.Catalog.Pack do
   end
 
   @doc false
-  def filter_search_results(results, nil), do: results
+  @spec filter_items([Item.t()], t() | nil) :: [Item.t()]
+  def filter_items(items, nil), do: items
 
-  def filter_search_results(results, %__MODULE__{} = pack) do
-    Enum.filter(results, &tool_allowed?(pack, &1.tool))
+  def filter_items(items, %__MODULE__{} = pack) do
+    Enum.filter(items, &item_allowed?(pack, &1))
   end
 
   @doc false
+  @spec filter_search_results([ItemSearchResult.t() | ToolSearchResult.t()], t() | nil) ::
+          [ItemSearchResult.t() | ToolSearchResult.t()]
+  def filter_search_results(results, nil), do: results
+
+  def filter_search_results(results, %__MODULE__{} = pack) do
+    Enum.filter(results, &search_result_allowed?(pack, &1))
+  end
+
+  @doc false
+  @spec require_tool_allowed(t() | nil, ToolEntry.t()) :: :ok | {:error, Error.error()}
   def require_tool_allowed(nil, %ToolEntry{}), do: :ok
 
   def require_tool_allowed(%__MODULE__{} = pack, %ToolEntry{} = tool) do
@@ -189,6 +289,23 @@ defmodule Jido.Connect.Catalog.Pack do
          reason: :tool_not_in_pack,
          subject: tool.id,
          details: %{provider: tool.provider, pack: pack.id}
+       )}
+    end
+  end
+
+  @doc false
+  @spec require_item_allowed(t() | nil, Item.t()) :: :ok | {:error, Error.error()}
+  def require_item_allowed(nil, %Item{}), do: :ok
+
+  def require_item_allowed(%__MODULE__{} = pack, %Item{} = item) do
+    if item_allowed?(pack, item) do
+      :ok
+    else
+      {:error,
+       Error.validation("Catalog item is not allowed by pack",
+         reason: :item_not_in_pack,
+         subject: item.ref,
+         details: %{provider: item.provider, type: item.type, id: item.id, pack: pack.id}
        )}
     end
   end
@@ -223,7 +340,9 @@ defmodule Jido.Connect.Catalog.Pack do
     end
   end
 
-  defp normalize_one_pack(%__MODULE__{} = pack), do: {:ok, normalize_pack(pack)}
+  defp normalize_one_pack(%__MODULE__{} = pack) do
+    with :ok <- validate_filter_keys(pack.filters), do: {:ok, normalize_pack(pack)}
+  end
 
   defp normalize_one_pack(%{} = attrs) do
     attrs
@@ -268,36 +387,82 @@ defmodule Jido.Connect.Catalog.Pack do
       MapSet.member?(allowed, "#{ToolLookup.provider_key(tool.provider)}.#{tool.id}")
   end
 
+  defp item_allowed?(%__MODULE__{allowed_tools: []}, %Item{}), do: true
+
+  defp item_allowed?(%__MODULE__{} = pack, %Item{} = item) do
+    allowed = MapSet.new(pack.allowed_tools)
+
+    MapSet.member?(allowed, ItemLookup.item_id_key(item.id)) or
+      MapSet.member?(allowed, Item.legacy_ref(item)) or
+      MapSet.member?(allowed, item.ref)
+  end
+
+  defp search_result_allowed?(pack, %ItemSearchResult{item: item}),
+    do: item_allowed?(pack, item)
+
+  defp search_result_allowed?(pack, %ToolSearchResult{tool: tool}),
+    do: tool_allowed?(pack, tool)
+
   defp normalize_filter_opts(filters) when is_map(filters) or is_list(filters) do
-    Enum.map(filters, fn {key, value} -> {normalize_filter_key(key), value} end)
+    Enum.map(filters, fn {key, value} ->
+      case normalize_filter_key(key) do
+        {:ok, normalized_key} ->
+          {normalized_key, value}
+
+        :error ->
+          {:error, error} = unsupported_filter(key)
+          raise error
+      end
+    end)
   end
 
   defp normalize_filter_opts(_filters), do: []
 
-  defp normalize_filter_key(key) when is_atom(key), do: key
+  defp normalize_filter_key(key) when is_atom(key) do
+    if key in @filter_keys, do: {:ok, key}, else: :error
+  end
 
   defp normalize_filter_key(key) when is_binary(key) do
-    case key do
-      "provider" -> :provider
-      "type" -> :type
-      "resource" -> :resource
-      "verb" -> :verb
-      "data_classification" -> :data_classification
-      "risk" -> :risk
-      "confirmation" -> :confirmation
-      "auth_kind" -> :auth_kind
-      "auth_profile" -> :auth_profile
-      "scope" -> :scope
-      "tool_tag" -> :tool_tag
-      "tool" -> :tool
-      _other -> :unknown_filter
+    Enum.find_value(@filter_keys, :error, fn allowed ->
+      if Atom.to_string(allowed) == key, do: {:ok, allowed}
+    end)
+  end
+
+  defp normalize_filter_key(_key), do: :error
+
+  defp validate_filter_keys(filters) when is_map(filters) or is_list(filters) do
+    Enum.reduce_while(filters, :ok, fn
+      {key, _value}, :ok ->
+        case normalize_filter_key(key) do
+          {:ok, _normalized_key} -> {:cont, :ok}
+          :error -> {:halt, unsupported_filter(key)}
+        end
+
+      key, :ok ->
+        {:halt, unsupported_filter(key)}
+    end)
+  end
+
+  defp validate_filter_keys(_filters), do: unsupported_filter(:filters)
+
+  defp validate_filter_keys!(filters) do
+    case validate_filter_keys(filters) do
+      :ok -> :ok
+      {:error, error} -> raise error
     end
+  end
+
+  defp unsupported_filter(key) do
+    {:error,
+     Error.validation("Unsupported catalog pack filter",
+       reason: :unsupported_pack_filter,
+       subject: key
+     )}
   end
 
   defp reviewed_filters(filters) when is_map(filters) or is_list(filters) do
     filters
     |> normalize_filter_opts()
-    |> Enum.reject(&(elem(&1, 0) == :unknown_filter))
     |> Map.new()
   end
 
@@ -305,6 +470,11 @@ defmodule Jido.Connect.Catalog.Pack do
 
   defp allowed_tool_ref({provider, tool_id}),
     do: "#{ToolLookup.provider_key(provider)}.#{ToolLookup.tool_id_key(tool_id)}"
+
+  defp allowed_tool_ref({provider, type, item_id}) when type in [:action, :trigger],
+    do: Item.ref(ItemLookup.provider_key(provider), type, ItemLookup.item_id_key(item_id))
+
+  defp allowed_tool_ref(%Item{} = item), do: item.ref
 
   defp allowed_tool_ref(%ToolEntry{} = tool),
     do: "#{ToolLookup.provider_key(tool.provider)}.#{tool.id}"

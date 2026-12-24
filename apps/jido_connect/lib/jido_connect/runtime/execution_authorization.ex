@@ -12,8 +12,21 @@ defmodule Jido.Connect.ExecutionAuthorization do
 
   @ai_actor_types [:agent, :ai, :assistant, "agent", "ai", "assistant"]
 
+  @doc """
+  Checks host-issued execution authorization evidence against a prepared action.
+
+  Return `:ok`, `true`, `:allow`, `:allowed`, or `{:ok, value}` to allow the
+  commit. Any other value denies it.
+  """
   @callback validate(term(), PreparedAction.t(), Context.t(), map()) :: term()
 
+  @doc """
+  Returns whether an action needs host execution authorization in this context.
+
+  Destructive actions and actions with `:always` or an unknown confirmation
+  setting always need it. `:required_for_ai` actions need it when the context
+  actor type is an agent, AI, or assistant.
+  """
   @spec confirmation_required?(ActionSpec.t(), Context.t()) :: boolean()
   def confirmation_required?(%ActionSpec{} = action, %Context{} = context) do
     destructive?(action) or
@@ -22,6 +35,13 @@ defmodule Jido.Connect.ExecutionAuthorization do
       action.confirmation not in [:none, :required_for_ai, :always]
   end
 
+  @doc """
+  Checks whether a direct `invoke/4` call may run an action that needs confirmation.
+
+  The `:direct_mutation_mode` option, or the `:jido_connect` application setting
+  of the same name, selects `:allow` (logs a deprecation warning) or `:deny`.
+  Actions that need no confirmation always return `:ok`.
+  """
   @spec require_direct_allowed(ActionSpec.t(), Context.t(), keyword() | map()) ::
           :ok | {:error, Error.error()}
   def require_direct_allowed(%ActionSpec{} = action, %Context{} = context, opts) do
@@ -51,11 +71,25 @@ defmodule Jido.Connect.ExecutionAuthorization do
     end
   end
 
-  @spec validate(PreparedAction.t(), Context.t(), keyword() | map()) ::
-          :ok | {:error, Error.error()}
-  def validate(%PreparedAction{confirmation_required?: false}, %Context{}, _opts), do: :ok
+  @doc """
+  Validates execution authorization for a prepared action before commit.
 
-  def validate(%PreparedAction{} = prepared, %Context{} = context, opts) do
+  When the action needs confirmation, `:execution_authorization` must hold host
+  evidence and `:authorization_validator` must accept it. The validator may be
+  a 3 or 4 arity function, a module implementing this behaviour, or a
+  `{module, function}` tuple.
+  """
+  @spec validate(PreparedAction.t(), ActionSpec.t(), Context.t(), keyword() | map()) ::
+          :ok | {:error, Error.error()}
+  def validate(%PreparedAction{} = prepared, %ActionSpec{} = action, %Context{} = context, opts) do
+    if confirmation_required?(action, context) do
+      validate_required(prepared, context, opts)
+    else
+      :ok
+    end
+  end
+
+  defp validate_required(%PreparedAction{} = prepared, %Context{} = context, opts) do
     authorization = option(opts, :execution_authorization)
     validator = option(opts, :authorization_validator)
     validator_context = option(opts, :authorization_context) || %{}
@@ -96,6 +130,36 @@ defmodule Jido.Connect.ExecutionAuthorization do
 
   defp call_validator(module, authorization, prepared, context, validator_context)
        when is_atom(module) do
+    case Code.ensure_loaded(module) do
+      {:module, ^module} ->
+        call_loaded_validator(module, authorization, prepared, context, validator_context)
+
+      {:error, reason} ->
+        {:error,
+         Error.config("Authorization validator module could not be loaded",
+           key: :authorization_validator,
+           details: %{module: module, reason: reason}
+         )}
+    end
+  end
+
+  defp call_validator({module, function}, authorization, prepared, context, validator_context)
+       when is_atom(module) and is_atom(function) do
+    Callback.call(module, function, [authorization, prepared, context, validator_context],
+      phase: :authorization,
+      details: %{action_id: prepared.action_id, prepared_action_id: prepared.id}
+    )
+  end
+
+  defp call_validator(_validator, _authorization, prepared, _context, _validator_context) do
+    {:error,
+     Error.config("Invalid execution authorization validator",
+       key: :authorization_validator,
+       details: %{action_id: prepared.action_id}
+     )}
+  end
+
+  defp call_loaded_validator(module, authorization, prepared, context, validator_context) do
     cond do
       function_exported?(module, :validate, 4) ->
         Callback.call(
@@ -119,22 +183,6 @@ defmodule Jido.Connect.ExecutionAuthorization do
            details: %{module: module}
          )}
     end
-  end
-
-  defp call_validator({module, function}, authorization, prepared, context, validator_context)
-       when is_atom(module) and is_atom(function) do
-    Callback.call(module, function, [authorization, prepared, context, validator_context],
-      phase: :authorization,
-      details: %{action_id: prepared.action_id, prepared_action_id: prepared.id}
-    )
-  end
-
-  defp call_validator(_validator, _authorization, prepared, _context, _validator_context) do
-    {:error,
-     Error.config("Invalid execution authorization validator",
-       key: :authorization_validator,
-       details: %{action_id: prepared.action_id}
-     )}
   end
 
   defp normalize_result({:ok, result}, _prepared)

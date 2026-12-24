@@ -34,10 +34,20 @@ defmodule Jido.Connect.ConnectionSelector do
   @enforce_keys Zoi.Struct.enforce_keys(@schema)
   defstruct Zoi.Struct.struct_fields(@schema)
 
+  @doc "Returns the Zoi schema for this struct."
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
+
+  @doc "Builds the struct from attributes. Raises on invalid input."
+  @spec new!(map()) :: t()
   def new!(attrs), do: Zoi.parse!(@schema, attrs)
+
+  @doc "Builds the struct from attributes."
+  @spec new(map()) :: {:ok, t()} | {:error, [Zoi.Error.t()]}
   def new(attrs), do: Zoi.parse(@schema, attrs)
 
+  @doc "Builds a selector for one explicit connection id."
+  @spec explicit(atom(), String.t(), keyword() | map()) :: {:ok, t()} | {:error, [Zoi.Error.t()]}
   def explicit(provider, connection_id, attrs \\ []) do
     attrs
     |> attrs_map()
@@ -45,6 +55,9 @@ defmodule Jido.Connect.ConnectionSelector do
     |> new()
   end
 
+  @doc "Builds a selector for the connection owned by one actor in a tenant."
+  @spec per_actor(atom(), String.t(), String.t(), keyword() | map()) ::
+          {:ok, t()} | {:error, [Zoi.Error.t()]}
   def per_actor(provider, tenant_id, actor_id, attrs \\ []) do
     attrs
     |> attrs_map()
@@ -59,6 +72,9 @@ defmodule Jido.Connect.ConnectionSelector do
     |> new()
   end
 
+  @doc "Builds a selector for the tenant-owned default connection."
+  @spec tenant_default(atom(), String.t(), keyword() | map()) ::
+          {:ok, t()} | {:error, [Zoi.Error.t()]}
   def tenant_default(provider, tenant_id, attrs \\ []) do
     attrs
     |> attrs_map()
@@ -72,6 +88,9 @@ defmodule Jido.Connect.ConnectionSelector do
     |> new()
   end
 
+  @doc "Builds a selector for the default connection owned by an org in a tenant."
+  @spec org_default(atom(), String.t(), String.t(), keyword() | map()) ::
+          {:ok, t()} | {:error, [Zoi.Error.t()]}
   def org_default(provider, tenant_id, org_id, attrs \\ []) do
     attrs
     |> attrs_map()
@@ -85,6 +104,9 @@ defmodule Jido.Connect.ConnectionSelector do
     |> new()
   end
 
+  @doc "Builds a selector for a provider app installation in a tenant."
+  @spec installation(atom(), String.t(), String.t(), keyword() | map()) ::
+          {:ok, t()} | {:error, [Zoi.Error.t()]}
   def installation(provider, tenant_id, installation_id, attrs \\ []) do
     attrs
     |> attrs_map()
@@ -98,6 +120,8 @@ defmodule Jido.Connect.ConnectionSelector do
     |> new()
   end
 
+  @doc "Builds a selector for the system-owned connection."
+  @spec system(atom(), keyword() | map()) :: {:ok, t()} | {:error, [Zoi.Error.t()]}
   def system(provider, attrs \\ []) do
     attrs
     |> attrs_map()
@@ -123,6 +147,7 @@ defmodule Jido.Connect.ConnectionSelector do
     |> new()
   end
 
+  @doc "Returns a selector struct from a struct or attribute map, or `:error`."
   @spec normalize(t() | map() | nil) :: {:ok, t()} | :error
   def normalize(%__MODULE__{} = selector), do: {:ok, selector}
 
@@ -137,7 +162,14 @@ defmodule Jido.Connect.ConnectionSelector do
 
   def normalize(_other), do: :error
 
-  @spec resolve(t() | String.t(), term(), term(), map()) ::
+  @doc """
+  Resolves a selector or connection id to a connection through a host resolver.
+
+  The resolver may be a function of arity 1, 2, or 3, a `{module, function}`
+  tuple, or a `{module, function, extra_args}` tuple. Normalized Connect errors
+  are returned as `{:error, error}`; other results return `:error`.
+  """
+  @spec resolve(t() | String.t() | map(), term(), term(), map()) ::
           {:ok, Connection.t()} | {:error, Error.error()} | :error
   def resolve(selector_or_id, resolver, operation \\ nil, config \\ %{})
 

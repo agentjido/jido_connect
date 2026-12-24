@@ -5,10 +5,12 @@ defmodule Jido.Connect.Polling do
 
   alias Jido.Connect.Data
 
+  @doc "Puts the checkpoint into request params under `key`, unless it is nil or empty."
   @spec put_checkpoint_param(keyword(), atom(), term()) :: keyword()
   def put_checkpoint_param(params, _key, checkpoint) when checkpoint in [nil, ""], do: params
   def put_checkpoint_param(params, key, checkpoint), do: Keyword.put(params, key, checkpoint)
 
+  @doc "Returns the largest `field` value among the items, or `fallback` when none has one."
   @spec latest_checkpoint([map()], atom() | String.t(), term()) :: term()
   def latest_checkpoint([], _field, fallback), do: fallback
 

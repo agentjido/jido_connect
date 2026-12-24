@@ -1,5 +1,10 @@
 # Jido Connect
 
+> `main` is the Jido v3 maintainer development line. It follows Jido v3
+> prereleases and is not ready for external adoption. See
+> [branch support](https://github.com/agentjido/jido_connect/blob/main/docs/releases/branch_support.md)
+> and [the v3 dependency record](https://github.com/agentjido/jido_connect/blob/main/docs/v3_status.md).
+
 `jido_connect` is the core package for authoring integration providers with a
 Spark DSL and compiling them into concrete Jido actions, sensors, and plugins.
 
@@ -27,15 +32,101 @@ operation fields are treated as compatibility inputs and should not be mixed
 with the canonical form. Every action and trigger must declare `resource`,
 `verb`, and `data_classification`.
 
+See the [provider authoring guide](guides/authoring_connector.md) for the
+package layout, a minimal provider module, and the
+`mix jido.connect.gen.provider` scaffold task.
+
 ## Installation
 
+This development branch has not been published to Hex. For a local checkout,
+add the core app as a path dependency:
+
 ```elixir
-def deps do
-  [
-    {:jido_connect, "~> 0.8"}
-  ]
-end
+{:jido_connect, path: "../jido_connect/apps/jido_connect"}
 ```
+
+The core app currently requires Elixir 1.19 or later. Jido uses the exact
+`3.0.0-beta.3` Hex release, and ArborMCP uses the exact `2.0.0-rc.10` release
+candidate. A normal Hex dependency can replace the local path after the v3
+package is published.
+
+## MCP Client Bridge
+
+Core `jido_connect` includes client actions for MCP tools, resources, resource
+templates, prompts, completion, and endpoint inspection. It also offers a
+host-supervised notification session with connection lifecycle status. See the
+[MCP bridge guide](guides/mcp_bridge.md) for the action list, scopes, and
+session contract. ArborMCP owns the protocol and transports.
+
+Connect checks endpoint and tool allowlists, connections, credential leases,
+scopes, policy, confirmation, schema drift, and uncertain write results. It
+does not publish an MCP server or create dynamic proxy Actions.
+
+For a host-owned ArborMCP client, put the public endpoint ID in connection
+metadata. Put the supervised client name or process reference in the
+short-lived credential lease:
+
+```elixir
+connection =
+  Jido.Connect.Connection.new!(%{
+    id: "mcp-slack-tenant-1",
+    provider: :mcp,
+    profile: :endpoint,
+    tenant_id: "tenant_1",
+    owner_type: :tenant,
+    owner_id: "tenant_1",
+    status: :connected,
+    scopes: ["mcp:tools:list", "mcp:tools:call", "mcp:endpoint:slack"],
+    metadata: %{mcp_endpoint_id: "slack", connection_revision: 1}
+  })
+
+lease =
+  Jido.Connect.CredentialLease.from_connection!(
+    connection,
+    %{mcp_client_ref: MyApp.SupervisedMCPClient},
+    expires_at: DateTime.add(DateTime.utc_now(), 300, :second),
+    metadata: %{credential_version: 1}
+  )
+```
+
+A `mcp.tool.call` also needs a scope for the tool, such as
+`mcp:tool:post_message`, or the `mcp:tool:*` wildcard. Add it to the
+connection scopes before you call a tool.
+
+The host must start and supervise this ArborMCP client. Connect does not stop a
+host-owned client. The client reference must be secret-free. Keep credentials
+in the supervised client process or in a connection-scoped endpoint definition.
+A custom internal adapter can use `mcp_client_module`, but the default adapter
+calls `Arbor.MCP.Client` directly.
+
+If a host cannot keep a shared supervised reference, the lease can contain an
+`mcp_endpoint` definition instead. Connect then starts one ArborMCP client for the
+connection generation and stops only that client after the generation drains.
+The endpoint definition supports ArborMCP stdio, streamable HTTP, and BEAM-local
+transports.
+
+An application can also map a public endpoint ID to a host-supervised client:
+
+```elixir
+config :jido_connect,
+  mcp_clients: %{
+    filesystem: %{client_ref: MyApp.FilesystemMCPClient}
+  }
+```
+
+Public endpoint IDs never act as ArborMCP process references. Each lease-backed
+connection also gets an opaque internal endpoint ID. Rotation, expiry,
+revocation, or connection removal fences the old generation before Connect
+stops a connection-scoped client. A remote write is sent at most one time. If
+its result becomes unknown after the send boundary, Connect returns an
+uncertain provider error and does not repeat the call.
+
+Tool discovery returns `schema_hash`. A typed caller can give that value as
+`expected_schema_hash` to `mcp.tool.call`. Connect lists the tool again and
+rejects schema drift before the remote call.
+
+The v3 development branch uses ArborMCP `== 2.0.0-rc.10`. It does not depend on
+`jido_mcp`.
 
 ## Host Boundary
 
@@ -54,15 +145,33 @@ Jido.Connect.invoke(Jido.Connect.GitHub, "github.issue.list", %{repo: "org/repo"
 )
 ```
 
-MCP-backed providers also accept `request_timeout_ms` from the host. The value
+X and Trello adapters also accept `request_timeout_ms` from the host. The value
 must be a positive integer of at most 120,000 milliseconds. The provider keeps
-its documented default when the option is absent.
+its documented default when the option is absent. Core validates this option
+for `invoke/4` and `commit/4` and passes it to the action handler. It does not
+set a deadline for the whole runtime call. X and Trello use the value for their
+remote request. The core MCP bridge uses its action input `timeout` and its
+endpoint default. Other provider REST helpers do not currently use
+`request_timeout_ms`; their own client timeouts apply.
+`prepare/4` does not send a remote request, and polling does not use this
+option.
 
 Use `prepare/4` and `commit/4` for mutations that need confirmation. Prepare
 does not call the provider. It returns an expiring, secret-free snapshot with a
 safe preview. Commit requires the input and current runtime state again. It
 rejects changes to the action, input, connection, lease, host binding,
 execution ID, or idempotency key.
+
+The lease check hashes `CredentialLease.to_public_map/1`. The hash covers the
+connection binding, scopes, `issued_at`, `expires_at`, field key names, and
+`metadata`. It does not hash raw values in `CredentialLease.fields`. Pass the
+same lease to `commit/4` that you passed to `prepare/4`. A newly minted lease
+has new timestamps, so commit rejects it with `:prepared_action_stale`, even
+when its metadata is unchanged. When the host rotates or replaces a
+credential, it must mint a lease with a new, non-secret revision in
+`metadata`, such as `credential_version: 2`. A prepared action bound to the
+prior lease then fails the stale-state check, and the host must prepare again.
+Do not place tokens or other secrets in the revision or lease metadata.
 
 ```elixir
 {:ok, prepared} =
@@ -76,7 +185,7 @@ execution ID, or idempotency key.
 
 Jido.Connect.commit(MyConnector, prepared, input,
   context: context,
-  credential_lease: current_lease,
+  credential_lease: lease,
   binding_ref: persona_binding_id,
   execution_id: execution_id,
   idempotency_key: idempotency_key,
@@ -105,9 +214,26 @@ The format version is available from
 versions and invalid fields.
 
 Boolean confirmation is not valid evidence. The host validates its own scoped
-authorization record. Direct mutation calls are a temporary compatibility path
-and emit a warning. Set `config :jido_connect, direct_mutation_mode: :deny` in a
-strict host.
+authorization record. Core calls the validator as
+`validate(execution_authorization, prepared, context)`, where `prepared` is the
+`Jido.Connect.PreparedAction` and `context` is the `Jido.Connect.Context`. The
+validator can be a 3- or 4-arity function, a module that exports `validate/3`
+or `validate/4`, or a `{module, function}` tuple. The 4-arity forms and the
+tuple also get the `:authorization_context` commit option, or `%{}`, as the
+fourth argument. Return `:ok`, `true`, `:allow`, `:allowed`, or
+`{:ok, value}` to allow the commit. Any other return denies it with
+`:invalid_execution_authorization`.
+
+```elixir
+defmodule MyApp.Approvals do
+  def validate(approval, prepared, _context) do
+    if approval.prepared_action_id == prepared.id, do: :ok, else: {:error, :mismatch}
+  end
+end
+```
+
+Direct mutation calls are a temporary compatibility path and emit a warning.
+Set `config :jido_connect, direct_mutation_mode: :deny` in a strict host.
 
 ### Replay And Retry Safety
 
@@ -142,60 +268,92 @@ an uncertain or failed 5xx non-idempotent mutation.
 
 For host UI discovery, use `Jido.Connect.spec/1`, `actions/1`, `triggers/1`,
 `auth_profiles/1`, or the richer `Jido.Connect.Catalog` APIs. `Catalog.discover/1`
-returns provider entries; `Catalog.tools/1` returns a flattened action/trigger
-catalog for search and tool pickers, including filters such as `:tag`,
+returns provider entries; `Catalog.items/1` returns canonical action and trigger
+items for search and operation pickers, including filters such as `:tag`,
 `:resource`, `:verb`, `:auth_kind`, `:auth_profile`, and `:scope`.
+
+## Canonical Catalog Items
+
+`Jido.Connect.Catalog.Item` is the public read-only projection of one Connect
+operation. The Connect specifications remain the execution definitions. An
+item includes its provider identity, operation kind and ID, JSON schemas,
+effect, confirmation, availability, auth profiles, scopes, policies, and
+source metadata.
+
+The stable item reference has the form `provider:kind:operation-id`:
+
+```elixir
+[
+  %Jido.Connect.Catalog.Item{
+    ref: "github:action:github.issue.create",
+    provider: :github,
+    type: :action,
+    id: "github.issue.create"
+  }
+] =
+  Jido.Connect.Catalog.items(
+    modules: [Jido.Connect.GitHub],
+    type: :action,
+    tool: "github.issue.create"
+  )
+
+{:ok, item} =
+  Jido.Connect.Catalog.describe_item("github:action:github.issue.create",
+    modules: [Jido.Connect.GitHub]
+  )
+```
+
+Use `items/1`, `search_items/2`, `lookup_item/2`, `describe_item/2`,
+`call_item/3`, and `reviewed_items/2` for new code. A unique operation ID, the
+old `provider.operation-id` form, and provider tuples still work during the
+migration. Packs can use the canonical item reference and remain selection and
+review data only.
+
+The old `tools/1`, `search_tools/2`, `lookup_tool/2`, `describe_tool/2`,
+`call_tool/3`, and `reviewed_descriptors/2` functions keep their prior return
+types. They are narrow adapters over `Catalog.Item`. The catalog plugin also
+keeps its search, describe, and call contract as Jido Action v3 modules.
+
+The v2-only `action_catalog/1` adapter was removed. Use `items/1`,
+`search_items/2`, and `reviewed_items/2` for Action discovery and selection.
 
 ## Catalog Plugin, Search, And Tool Calling
 
 `Jido.Connect.Catalog` is the host-facing lookup layer for installed connector
 tools. `Jido.Connect.Catalog.Plugin` is the canonical Jido plugin surface for
 agents and hosts that want catalog lookup as actions. Both surfaces use the
-same storage-free catalog data and the same `call_tool/4` execution boundary.
+same storage-free item data and the same core Connect execution boundary.
 
 Search is deterministic in core. Exact ids and names rank first, then
 resource/verb/label matches, then description, provider, tags, scopes, policies,
 and source metadata. Results are stable by score, provider, then id:
 
 ```elixir
-Jido.Connect.Catalog.search_tools("create github issue",
+Jido.Connect.Catalog.search_items("create github issue",
   type: :action,
   provider: :github
 )
 #=> [
-#=>   %Jido.Connect.Catalog.ToolSearchResult{
-#=>     tool: %Jido.Connect.Catalog.ToolEntry{
+#=>   %Jido.Connect.Catalog.ItemSearchResult{
+#=>     item: %Jido.Connect.Catalog.Item{
+#=>       ref: "github:action:github.issue.create",
 #=>       provider: :github,
 #=>       id: "github.issue.create",
 #=>       resource: :issue,
 #=>       verb: :create,
 #=>       scopes: ["repo"]
 #=>     },
-#=>     score: 1650,
-#=>     matched_fields: [:id, :label, :resource, :verb]
-#=>   }
+#=>     score: 1275,
+#=>     matched_fields: [:ref, :id, :description]
+#=>   },
+#=>   ...
 #=> ]
 ```
 
-Install the catalog plugin when an agent should search, describe, or call tools
-through stable Jido actions:
-
-```elixir
-Jido.Connect.Catalog.Plugin.plugin_spec(%{
-  modules: [Jido.Connect.GitHub],
-  packs: [
-    %Jido.Connect.Catalog.Pack{
-      id: "safe_github_issues",
-      label: "Safe GitHub issue tools",
-      filters: %{provider: :github, type: :action, resource: :issue},
-      allowed_tools: ["github.issue.list", "github.issue.create"],
-      metadata: %{}
-    }
-  ]
-})
-```
-
-The plugin exposes these routes:
+`Jido.Connect.Catalog.Plugin.plugin_spec/1` returns Connect discovery data;
+it does not install a Jido plugin. A host registers
+`Jido.Connect.Catalog.Plugin` in its Agent and declares the routes it needs.
+The plugin suggests these signal types and Action modules:
 
 ```elixir
 [
@@ -204,6 +362,66 @@ The plugin exposes these routes:
   {"connect.catalog.call", Jido.Connect.Catalog.Actions.CallTool}
 ]
 ```
+
+A routed catalog Action returns only its catalog result. Jido Action v3 uses
+that output as the next Agent state. A host with other state must wrap the
+catalog Action and return the complete next state. This example uses only the
+core package and keeps `workspace` while it searches MCP tools:
+
+```elixir
+defmodule MyApp.CatalogSearch do
+  use Jido.Action,
+    name: "host_catalog_search",
+    schema: Zoi.object(%{query: Zoi.string()}),
+    output_schema:
+      Zoi.object(%{workspace: Zoi.string(), catalog_results: Zoi.list(Zoi.any())})
+
+  def run(params, %{agent_state: state} = context) do
+    with {:ok, %{results: results}} <-
+           Jido.Connect.Catalog.Actions.SearchTools.run(params, context) do
+      {:ok, %{state | catalog_results: results}}
+    end
+  end
+end
+
+defmodule MyApp.CatalogAgent do
+  use Jido.Agent, name: "connect_catalog_host"
+
+  agent do
+    schema Zoi.object(%{
+      workspace: Zoi.string(),
+      catalog_results: Zoi.list(Zoi.any()) |> Zoi.default([])
+    })
+
+    plugin Jido.Connect.Catalog.Plugin,
+      config: %{modules: [Jido.Connect.MCP]}
+  end
+
+  routes do
+    signal_source "/host"
+    route "connect.catalog.search", MyApp.CatalogSearch
+  end
+end
+
+agent =
+  MyApp.CatalogAgent.new!(
+    state: %{workspace: "tenant-1", catalog_results: []}
+  )
+
+signal = Jido.Signal.new!("connect.catalog.search", %{query: "mcp.tools"}, source: "/host")
+{:ok, agent, []} = Jido.Agent.cmd(agent, signal)
+# agent.state.workspace remains "tenant-1".
+```
+
+The host supplies current connection, lease, policy, and request controls in
+the Action context when it calls a catalog tool. It keeps credentials out of
+Agent state and plugin configuration. The test suite runs this wrapper through
+`Jido.Agent.cmd/3`.
+
+The lookup, describe, and pack examples below use the compatibility adapters.
+`lookup_item/2` and `describe_item/2` accept the canonical item reference, the
+same string and tuple forms, or an `%Jido.Connect.Catalog.Item{}`, and return
+an `Item`.
 
 Lookups accept a bare tool id when it is unique, a provider-qualified string, a
 `{provider, id}` tuple, or a `%Jido.Connect.Catalog.ToolEntry{}`:
@@ -255,11 +473,13 @@ Field `minimum`, `maximum`, `min_length`, and `max_length` rules are in these
 schemas. `schema_digest` is a stable SHA-256 digest of the canonical schema pair
 and lets a client detect a contract change.
 
-Only action tools are executable through `call_tool/4`. Trigger tools are
-discoverable and describable, but return a structured validation error if a
-caller tries to execute them through this path. `call_tool/4` delegates to
-`Jido.Connect.invoke/4`, so it still enforces connection, credential lease,
-expiry, auth profile, scopes, policy, and confirmation checks:
+Only action items are executable through `call_item/3` and the `call_tool/3`
+adapter. Trigger items are discoverable and describable, but return a
+structured validation error if a caller tries to execute them through this
+path. `call_item/3` delegates to `Jido.Connect.invoke/4`, so it still enforces
+connection, credential lease, expiry, auth profile, scopes, policy, and
+confirmation checks. GitHub handlers also read the client module from the
+lease fields:
 
 ```elixir
 connection =
@@ -277,17 +497,21 @@ connection =
 
 lease =
   Jido.Connect.CredentialLease.from_connection!(connection,
-    %{access_token: System.fetch_env!("GITHUB_ACCESS_TOKEN")},
+    %{
+      access_token: System.fetch_env!("GITHUB_ACCESS_TOKEN"),
+      github_client: Jido.Connect.GitHub.Client
+    },
     expires_at: DateTime.add(DateTime.utc_now(), 300, :second)
   )
 
 context = %Jido.Connect.Context{
+  tenant_id: "tenant_123",
   actor: %{type: :user, id: "user_123"},
   connection: connection
 }
 
-Jido.Connect.Catalog.call_tool(
-  {:github, "github.issue.create"},
+Jido.Connect.Catalog.call_item(
+  "github:action:github.issue.create",
   %{repo: "acme/app", title: "Follow up", body: "Opened from a catalog call"},
   modules: [Jido.Connect.GitHub],
   context: context,
@@ -339,6 +563,35 @@ Jido.Connect.Catalog.describe_tool("github.issue.create",
 )
 ```
 
+## Jido AI Catalog Packs
+
+`Jido.Connect.AI.CatalogToolSource` exposes the generated Actions from one
+reviewed pack as native Jido AI tools. Build the source before the Agent request:
+
+```elixir
+{:ok, github_source} =
+  Jido.Connect.AI.CatalogToolSource.new(
+    Jido.Connect.GitHub,
+    Jido.Connect.GitHub.CatalogPacks.issues_read()
+  )
+
+MyApp.GitHubAgent.cmd(agent, request,
+  context: %{
+    jido_ai_tool_sources: [github_source],
+    integration_context: context,
+    credential_lease: lease,
+    policy: MyApp.ConnectPolicy
+  }
+)
+```
+
+The source configuration contains only portable catalog data. It does not
+contain credentials. It stores each reviewed tool fingerprint and checks the
+current fingerprint before it runs the generated Connect Action. The source
+accepts only read and metadata Actions. It rejects mutation packs until Jido AI
+review is connected to `Jido.Connect.prepare/4` and `Jido.Connect.commit/4`
+authorization.
+
 Rankers can optionally reorder deterministic candidates. Rankers receive only
 sanitized catalog metadata: tool ids, labels, schemas, auth/scopes/policy names,
 scores, and matched fields. They never receive credentials, leases, provider
@@ -362,7 +615,7 @@ Jido.Connect.Catalog.search_tools("open issue",
 
 AI-assisted lookup belongs in an optional package, not core. A future
 `jido_connect_ai` package can use `req_llm` to suggest ranked candidate ids and
-reasons, but execution should still go through `Jido.Connect.Catalog.call_tool/4`
+reasons, but execution should still go through `Jido.Connect.Catalog.call_item/3`
 and the same runtime safety checks.
 
 Host apps can install only the provider packages they need. For example, a
@@ -395,7 +648,8 @@ path dependencies to the app folders:
 {:jido_connect_github, path: "../jido_connect/apps/jido_connect_github"}
 ```
 
-Once published, prefer the provider package directly:
+Provider packages are separate from the core Hex package. A host that uses a
+provider adds that package as a separate dependency after it is published:
 
 ```elixir
 {:jido_connect_github, "~> 0.8"}
@@ -468,9 +722,11 @@ Every `use Jido.Connect` provider compiles thin generated modules:
 Generated modules expose `jido_connect_projection/0` for stable host
 introspection and delegate execution to `Jido.Connect` runtimes.
 
-Poll sensors are operational generated modules: Jido schedules ticks, core
-delegates to `Jido.Connect.poll/4`, and the runtime emits `Jido.Signal`s while
-carrying the in-memory checkpoint forward.
+Poll sensors are operational generated modules. Their `init/2` and
+`handle_event/2` callbacks return schedule and emit instructions. The host
+applies those instructions, schedules the next tick, and persists the
+checkpoint when durability is required. Core delegates polling to
+`Jido.Connect.poll/4` and emits `Jido.Signal`s.
 
 Generated plugin subscriptions accept a shared `trigger_config` fallback or
 per-trigger configs keyed by trigger id:
@@ -494,3 +750,6 @@ the resulting `Jido.Connect.WebhookDelivery` or normalized signal into its own
 HTTP, idempotency, and persistence flow. Calling a metadata-only generated
 webhook sensor directly returns a structured execution error instead of silently
 pretending the event was handled.
+
+See the [generated-module contract](https://github.com/agentjido/jido_connect/blob/main/docs/guides/generated_jido_modules.md)
+for the host-owned route, scheduling, and credential boundaries.

@@ -34,13 +34,14 @@ defmodule Jido.Connect do
   @typedoc "Trigger transport supported by generated sensors."
   @type trigger_kind :: :webhook | :poll
   @typedoc "Provider module implementing `integration/0` or an already compiled spec."
-  @type integration_ref :: module() | Spec.t()
+  @type integration_ref :: module() | Jido.Connect.Spec.t()
   @typedoc "Runtime options accepted by `invoke/4` and `poll/4`."
   @type runtime_opts :: keyword() | map()
 
   alias Jido.Connect.{
     ActionSpec,
     Error,
+    Field,
     PreparedAction,
     Provider,
     Runtime,
@@ -48,6 +49,8 @@ defmodule Jido.Connect do
     Spec,
     TriggerSpec
   }
+
+  alias Jido.Connect.Spec.Validator
 
   use Spark.Dsl,
     default_extensions: [extensions: Jido.Connect.Dsl.Extension]
@@ -90,7 +93,7 @@ defmodule Jido.Connect do
   @spec action(integration_ref(), String.t()) :: {:ok, ActionSpec.t()} | {:error, Error.error()}
   def action(integration_ref, action_id) when is_binary(action_id) do
     with {:ok, %Spec{} = integration} <- spec(integration_ref) do
-      find_action(integration, action_id)
+      Runtime.find_action(integration, action_id)
     end
   end
 
@@ -107,7 +110,7 @@ defmodule Jido.Connect do
           {:ok, TriggerSpec.t()} | {:error, Error.error()}
   def trigger(integration_ref, trigger_id) when is_binary(trigger_id) do
     with {:ok, %Spec{} = integration} <- spec(integration_ref) do
-      find_trigger(integration, trigger_id)
+      Runtime.find_trigger(integration, trigger_id)
     end
   end
 
@@ -119,26 +122,14 @@ defmodule Jido.Connect do
      )}
   end
 
-  defp find_action(%Spec{} = integration, action_id) do
-    case Enum.find(integration.actions, &(&1.id == action_id)) do
-      %ActionSpec{} = action -> {:ok, action}
-      nil -> {:error, Error.unknown_action(action_id)}
-    end
-  end
-
-  defp find_trigger(%Spec{} = integration, trigger_id) do
-    case Enum.find(integration.triggers, &(&1.id == trigger_id)) do
-      %TriggerSpec{} = trigger -> {:ok, trigger}
-      nil -> {:error, Error.unknown_trigger(trigger_id)}
-    end
-  end
-
   @doc """
   Invokes an action through the core runtime boundary.
 
-  `integration_ref` may be a provider module or `%Jido.Connect.Spec{}`. `opts`
-  must include `:context` and `:credential_lease`; both may be structs or maps
-  that coerce into `Jido.Connect.Context` and `Jido.Connect.CredentialLease`.
+  `integration_ref` may be a provider module or `%Jido.Connect.Spec{}`.
+  Supply `:context` with a resolved connection. The runtime requests a fresh
+  lease for the parsed input when the host supplies a `:credential_resolver`
+  option or sets `credential_resolver` on the context. The option takes
+  precedence. Supply `:credential_lease` when the call has no resolver.
   """
   @spec invoke(integration_ref(), String.t(), map(), runtime_opts()) ::
           {:ok, map()} | {:error, Error.error()}
@@ -223,7 +214,7 @@ defmodule Jido.Connect do
   @doc """
   Executes one poll trigger through the core runtime boundary.
 
-  `opts` accepts the same `:context` and `:credential_lease` values as
+  `opts` accepts the same context and credential options as
   `invoke/4`, plus an optional `:checkpoint`.
   """
   @spec poll(integration_ref(), String.t(), map(), runtime_opts()) ::
@@ -256,9 +247,10 @@ defmodule Jido.Connect do
 
   @doc "Validates a compiled integration spec and raises on structural errors."
   @spec validate_spec!(Spec.t()) :: Spec.t()
-  def validate_spec!(%Spec{} = spec), do: Jido.Connect.Spec.Validator.validate!(spec)
+  def validate_spec!(%Spec{} = spec), do: Validator.validate!(spec)
 
   @doc false
+  @spec zoi_schema_from_fields([Field.t()]) :: Zoi.schema()
   def zoi_schema_from_fields(fields), do: Schema.zoi_schema_from_fields(fields)
 
   defp type_name(value) when is_map(value), do: :map

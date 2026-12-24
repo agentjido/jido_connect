@@ -2,6 +2,22 @@ defmodule Jido.Connect.Runtime do
   @moduledoc false
 
   @max_request_timeout_ms 120_000
+  @snapshot_fields [
+    :integration_id,
+    :action_id,
+    :connection_id,
+    :actor_hash,
+    :input_hash,
+    :action_hash,
+    :connection_hash,
+    :lease_hash,
+    :binding_hash,
+    :risk,
+    :confirmation,
+    :confirmation_required?,
+    :execution_id,
+    :idempotency_key
+  ]
 
   alias Jido.Connect.{
     ActionSpec,
@@ -14,12 +30,15 @@ defmodule Jido.Connect.Runtime do
     ExecutionSnapshot,
     Field,
     PreparedAction,
+    Sanitizer,
     Spec,
     Telemetry,
     TriggerSpec
   }
 
   @doc false
+  @spec invoke(Spec.t(), String.t(), map(), Jido.Connect.runtime_opts()) ::
+          {:ok, map()} | {:error, Error.error()}
   def invoke(%Spec{} = integration, action_id, input, opts) do
     Telemetry.span(:invoke, telemetry_metadata(integration, action_id, opts), fn ->
       do_invoke(integration, action_id, input, opts)
@@ -27,6 +46,8 @@ defmodule Jido.Connect.Runtime do
   end
 
   @doc false
+  @spec prepare(Spec.t(), String.t(), map(), Jido.Connect.runtime_opts()) ::
+          {:ok, PreparedAction.t()} | {:error, Error.error()}
   def prepare(%Spec{} = integration, action_id, input, opts) do
     Telemetry.span(:prepare, telemetry_metadata(integration, action_id, opts), fn ->
       do_prepare(integration, action_id, input, opts)
@@ -34,6 +55,8 @@ defmodule Jido.Connect.Runtime do
   end
 
   @doc false
+  @spec commit(Spec.t(), PreparedAction.t(), map(), Jido.Connect.runtime_opts()) ::
+          {:ok, map()} | {:error, Error.error()}
   def commit(%Spec{} = integration, %PreparedAction{} = prepared, input, opts) do
     Telemetry.span(:commit, telemetry_metadata(integration, prepared.action_id, opts), fn ->
       do_commit(integration, prepared, input, opts)
@@ -41,6 +64,8 @@ defmodule Jido.Connect.Runtime do
   end
 
   @doc false
+  @spec poll(Spec.t(), String.t(), map(), Jido.Connect.runtime_opts()) ::
+          {:ok, %{signals: [map()], checkpoint: term()}} | {:error, Error.error()}
   def poll(%Spec{} = integration, trigger_id, config, opts) do
     Telemetry.span(:poll, telemetry_metadata(integration, trigger_id, opts), fn ->
       do_poll(integration, trigger_id, config, opts)
@@ -51,10 +76,10 @@ defmodule Jido.Connect.Runtime do
     with {:ok, action} <- find_action(integration, action_id),
          {:ok, parsed_input} <- parse_schema(action.input_schema, input, :input),
          {:ok, context} <- fetch_context(opts),
-         {:ok, lease} <- fetch_credential_lease(opts),
          {:ok, request_timeout_ms} <- request_timeout_ms(opts),
          :ok <- ExecutionAuthorization.require_direct_allowed(action, context, opts),
-         :ok <- Authorization.authorize(action, parsed_input, context, lease, auth_opts(opts)),
+         {:ok, lease} <- fetch_execution_lease(opts, action, parsed_input, context),
+         :ok <- CredentialLease.require_unexpired(lease),
          {:ok, output} <-
            run_action_handler(action, parsed_input, %{
              integration: integration,
@@ -64,9 +89,8 @@ defmodule Jido.Connect.Runtime do
              credentials: lease.fields,
              provider_client: get_option(opts, :provider_client),
              request_timeout_ms: request_timeout_ms
-           }),
-         {:ok, parsed_output} <- parse_output_schema(action, output) do
-      {:ok, parsed_output}
+           }) do
+      parse_output_schema(action, output)
     end
   end
 
@@ -93,6 +117,7 @@ defmodule Jido.Connect.Runtime do
          connection_hash: ExecutionSnapshot.connection_hash(connection),
          lease_hash: ExecutionSnapshot.lease_hash(lease),
          binding_hash: ExecutionSnapshot.hash(get_option(opts, :binding_ref)),
+         actor_hash: ExecutionSnapshot.hash(context.actor),
          risk: action.risk,
          confirmation: action.confirmation,
          confirmation_required?: ExecutionAuthorization.confirmation_required?(action, context),
@@ -106,6 +131,9 @@ defmodule Jido.Connect.Runtime do
   end
 
   defp do_commit(%Spec{} = integration, %PreparedAction{} = prepared, input, opts) do
+    started_at = System.monotonic_time()
+    now = get_option(opts, :now) || DateTime.utc_now()
+
     with :ok <- require_unexpired_prepared(prepared, opts),
          {:ok, action} <- find_action(integration, prepared.action_id),
          {:ok, parsed_input} <- parse_schema(action.input_schema, input, :input),
@@ -123,7 +151,9 @@ defmodule Jido.Connect.Runtime do
              prepared,
              opts
            ),
-         :ok <- ExecutionAuthorization.validate(prepared, context, opts),
+         :ok <- ExecutionAuthorization.validate(prepared, action, context, opts),
+         :ok <- require_unexpired_prepared(prepared, now: elapsed_now(now, started_at)),
+         :ok <- CredentialLease.require_unexpired(lease),
          {:ok, output} <-
            run_action_handler(action, parsed_input, %{
              integration: integration,
@@ -138,18 +168,26 @@ defmodule Jido.Connect.Runtime do
                prepared_action_id: prepared.id,
                idempotency_key: prepared.idempotency_key
              }
-           }),
-         {:ok, parsed_output} <- parse_output_schema(action, output) do
-      {:ok, parsed_output}
+           }) do
+      parse_output_schema(action, output)
     end
+  end
+
+  defp elapsed_now(now, started_at) do
+    elapsed_us =
+      System.monotonic_time()
+      |> Kernel.-(started_at)
+      |> System.convert_time_unit(:native, :microsecond)
+
+    DateTime.add(now, elapsed_us, :microsecond)
   end
 
   defp do_poll(%Spec{} = integration, trigger_id, config, opts) do
     with {:ok, trigger} <- find_trigger(integration, trigger_id),
          {:ok, parsed_config} <- parse_schema(trigger.config_schema, config, :config),
          {:ok, context} <- fetch_context(opts),
-         {:ok, lease} <- fetch_credential_lease(opts),
-         :ok <- Authorization.authorize(trigger, parsed_config, context, lease, auth_opts(opts)),
+         {:ok, lease} <- fetch_execution_lease(opts, trigger, parsed_config, context),
+         :ok <- CredentialLease.require_unexpired(lease),
          {:ok, result} <-
            run_poll_handler(trigger, parsed_config, %{
              integration: integration,
@@ -159,19 +197,38 @@ defmodule Jido.Connect.Runtime do
              credentials: lease.fields,
              checkpoint: get_option(opts, :checkpoint)
            }),
+         {:ok, result} <- validate_poll_envelope(trigger, result),
          {:ok, signals} <- validate_signals(trigger, Map.get(result, :signals, [])) do
       {:ok, %{signals: signals, checkpoint: Map.get(result, :checkpoint)}}
     end
   end
 
-  defp find_action(%Spec{} = integration, action_id) do
+  defp validate_poll_envelope(_trigger, result) when is_map(result), do: {:ok, result}
+
+  defp validate_poll_envelope(trigger, result) do
+    {:error,
+     Error.execution("Provider poll handler returned an invalid result",
+       phase: :handler,
+       details: %{
+         operation_id: trigger.id,
+         expected: :map,
+         returned: Sanitizer.sanitize(result, :transport)
+       }
+     )}
+  end
+
+  @doc false
+  @spec find_action(Spec.t(), String.t()) :: {:ok, ActionSpec.t()} | {:error, Error.error()}
+  def find_action(%Spec{} = integration, action_id) do
     case Enum.find(integration.actions, &(&1.id == action_id)) do
       %ActionSpec{} = action -> {:ok, action}
       nil -> {:error, Error.unknown_action(action_id)}
     end
   end
 
-  defp find_trigger(%Spec{} = integration, trigger_id) do
+  @doc false
+  @spec find_trigger(Spec.t(), String.t()) :: {:ok, TriggerSpec.t()} | {:error, Error.error()}
+  def find_trigger(%Spec{} = integration, trigger_id) do
     case Enum.find(integration.triggers, &(&1.id == trigger_id)) do
       %TriggerSpec{} = trigger -> {:ok, trigger}
       nil -> {:error, Error.unknown_trigger(trigger_id)}
@@ -186,7 +243,7 @@ defmodule Jido.Connect.Runtime do
       {:ok, attrs} when is_map(attrs) ->
         attrs |> Context.new() |> normalize_schema_result(:context)
 
-      :error ->
+      _missing_or_invalid ->
         {:error, Error.context_required()}
     end
   end
@@ -199,8 +256,28 @@ defmodule Jido.Connect.Runtime do
       {:ok, attrs} when is_map(attrs) ->
         attrs |> CredentialLease.new() |> normalize_schema_result(:credential_lease)
 
-      :error ->
+      _missing_or_invalid ->
         {:error, Error.credential_lease_required()}
+    end
+  end
+
+  defp fetch_execution_lease(opts, operation, input, context) do
+    case fetch_credential_resolver(opts, context) do
+      {:ok, resolver} ->
+        Authorization.resolve_lease(operation, input, context, resolver, auth_opts(opts))
+
+      :error ->
+        with {:ok, lease} <- fetch_credential_lease(opts),
+             :ok <- Authorization.authorize(operation, input, context, lease, auth_opts(opts)) do
+          {:ok, lease}
+        end
+    end
+  end
+
+  defp fetch_credential_resolver(opts, %Context{credential_resolver: resolver}) do
+    case fetch_option(opts, :credential_resolver) do
+      :error when not is_nil(resolver) -> {:ok, resolver}
+      result -> result
     end
   end
 
@@ -220,11 +297,11 @@ defmodule Jido.Connect.Runtime do
              phase: :handler,
              details: %{operation_id: trigger.id}
            ) do
-      normalize_handler_result(result, :handler, trigger.id)
+      normalize_handler_result(result, :handler, trigger)
     end
   end
 
-  defp normalize_handler_result({:ok, value}, _phase, _operation_id), do: {:ok, value}
+  defp normalize_handler_result({:ok, value}, _phase, _operation), do: {:ok, value}
 
   defp normalize_handler_result(
          {:error, %Error.ProviderError{} = error},
@@ -234,38 +311,35 @@ defmodule Jido.Connect.Runtime do
     {:error, Error.with_action_context(error, action)}
   end
 
-  defp normalize_handler_result({:error, %_module{} = error}, phase, operation_id) do
+  defp normalize_handler_result({:error, %_module{} = error}, phase, operation) do
     if Error.error?(error) do
       {:error, error}
     else
-      normalize_handler_result({:error, Map.from_struct(error)}, phase, operation_id)
+      normalize_handler_result({:error, Map.from_struct(error)}, phase, operation)
     end
   end
 
-  defp normalize_handler_result({:error, reason}, phase, operation_id) do
+  defp normalize_handler_result({:error, reason}, phase, operation) do
     {:error,
      Error.execution("Provider handler failed",
        phase: phase,
        details: %{
-         operation_id: operation_id(operation_id),
-         error: Jido.Connect.Sanitizer.sanitize(reason, :transport)
+         operation_id: operation.id,
+         error: Sanitizer.sanitize(reason, :transport)
        }
      )}
   end
 
-  defp normalize_handler_result(result, phase, operation_id) do
+  defp normalize_handler_result(result, phase, operation) do
     {:error,
      Error.execution("Provider handler returned an invalid result",
        phase: phase,
        details: %{
-         operation_id: operation_id(operation_id),
-         returned: Jido.Connect.Sanitizer.sanitize(result, :transport)
+         operation_id: operation.id,
+         returned: Sanitizer.sanitize(result, :transport)
        }
      )}
   end
-
-  defp operation_id(%ActionSpec{id: id}), do: id
-  defp operation_id(operation_id), do: operation_id
 
   defp validate_signals(%TriggerSpec{} = trigger, signals) when is_list(signals) do
     Enum.reduce_while(signals, {:ok, []}, fn signal, {:ok, acc} ->
@@ -283,7 +357,7 @@ defmodule Jido.Connect.Runtime do
        details: %{
          operation_id: trigger.id,
          expected: :list,
-         returned: Jido.Connect.Sanitizer.sanitize(signals, :transport)
+         returned: Sanitizer.sanitize(signals, :transport)
        }
      )}
   end
@@ -390,12 +464,16 @@ defmodule Jido.Connect.Runtime do
       connection_hash: ExecutionSnapshot.connection_hash(context.connection),
       lease_hash: ExecutionSnapshot.lease_hash(lease),
       binding_hash: ExecutionSnapshot.hash(get_option(opts, :binding_ref)),
+      actor_hash: ExecutionSnapshot.hash(context.actor),
+      risk: action.risk,
+      confirmation: action.confirmation,
+      confirmation_required?: ExecutionAuthorization.confirmation_required?(action, context),
       execution_id: get_option(opts, :execution_id),
       idempotency_key: get_option(opts, :idempotency_key)
     }
 
     changed =
-      Enum.find(Map.keys(current), fn field ->
+      Enum.find(@snapshot_fields, fn field ->
         Map.fetch!(current, field) != Map.fetch!(prepared, field)
       end)
 
@@ -446,7 +524,6 @@ defmodule Jido.Connect.Runtime do
   defp context_connection(%{connection: connection}), do: connection
   defp context_connection(_context), do: nil
 
-  defp context_field(%Context{} = context, field), do: Map.get(context, field)
   defp context_field(context, field) when is_map(context), do: Map.get(context, field)
   defp context_field(_context, _field), do: nil
 
@@ -456,14 +533,8 @@ defmodule Jido.Connect.Runtime do
   defp actor_type(%{"type" => type}), do: type
   defp actor_type(_context), do: nil
 
-  defp connection_field(%Jido.Connect.Connection{} = connection, field),
-    do: Map.get(connection, field)
-
   defp connection_field(connection, field) when is_map(connection), do: Map.get(connection, field)
   defp connection_field(_connection, _field), do: nil
-
-  defp credential_lease_connection_id(%CredentialLease{connection_id: connection_id}),
-    do: connection_id
 
   defp credential_lease_connection_id(%{connection_id: connection_id}), do: connection_id
   defp credential_lease_connection_id(_lease), do: nil
