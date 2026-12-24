@@ -21,15 +21,32 @@ defmodule Jido.Connect.Telemetry do
   @spec span(operation(), map(), (-> result)) :: result when result: term()
   def span(operation, metadata, fun)
       when operation in [:invoke, :poll, :prepare, :commit] and is_function(fun, 0) do
+    span_with_stop_metadata(operation, metadata, fn -> {fun.(), %{}} end)
+  end
+
+  # Runs `fun` like `span/3`, where `fun` returns `{result, stop_metadata}`.
+  # `stop_metadata` holds values known only after the operation ran, such as the
+  # connection of a resolved credential lease. It is merged into the stop event
+  # metadata and sanitized like the rest. Returns `result`.
+  @doc false
+  @spec span_with_stop_metadata(operation(), map(), (-> {result, map()})) :: result
+        when result: term()
+  def span_with_stop_metadata(operation, metadata, fun)
+      when operation in [:invoke, :poll, :prepare, :commit] and is_function(fun, 0) do
     start_time = System.monotonic_time()
 
     emit(operation, :start, %{system_time: System.system_time()}, metadata)
 
     try do
-      result = fun.()
+      {result, stop_metadata} = fun.()
       duration = System.monotonic_time() - start_time
 
-      emit(operation, :stop, %{duration: duration}, Map.merge(metadata, result_metadata(result)))
+      emit(
+        operation,
+        :stop,
+        %{duration: duration},
+        metadata |> Map.merge(stop_metadata) |> Map.merge(result_metadata(result))
+      )
 
       result
     rescue

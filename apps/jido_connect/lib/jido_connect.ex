@@ -142,11 +142,12 @@ defmodule Jido.Connect do
     end
   end
 
-  def invoke(_integration_ref, action_id, _input, _opts) when not is_binary(action_id) do
+  def invoke(_integration_ref, action_id, input, opts) when not is_binary(action_id) do
     {:error,
      Error.validation("Action id must be a string",
        reason: :invalid_action_id,
-       subject: action_id
+       subject: action_id,
+       details: %{input_type: type_name(input), opts_type: type_name(opts)}
      )}
   end
 
@@ -163,8 +164,11 @@ defmodule Jido.Connect do
   Prepares an action without calling its provider handler.
 
   The returned value contains hashes and public identifiers only. The host can
-  persist it with an approval record. Commit requires the input, context,
-  credential lease, and optional host binding again.
+  persist it with an approval record. Prepare obtains the credential lease the
+  same way `invoke/4` does: from a `:credential_resolver` option or the
+  context's `credential_resolver` (the option takes precedence), otherwise from
+  `:credential_lease`. Commit requires the input, context, credentials, and
+  optional host binding again.
   """
   @spec prepare(integration_ref(), String.t(), map(), runtime_opts()) ::
           {:ok, PreparedAction.t()} | {:error, Error.error()}
@@ -177,20 +181,35 @@ defmodule Jido.Connect do
     end
   end
 
-  def prepare(_integration_ref, action_id, _input, _opts) do
+  def prepare(_integration_ref, action_id, input, opts) when not is_binary(action_id) do
+    {:error,
+     Error.validation("Action id must be a string",
+       reason: :invalid_action_id,
+       subject: action_id,
+       details: %{input_type: type_name(input), opts_type: type_name(opts)}
+     )}
+  end
+
+  def prepare(_integration_ref, action_id, input, opts) do
     {:error,
      Error.validation("Invalid action preparation",
        reason: :invalid_preparation,
-       subject: action_id
+       subject: action_id,
+       details: %{input_type: type_name(input), opts_type: type_name(opts)}
      )}
   end
 
   @doc """
   Commits a prepared action after it revalidates all runtime state.
 
-  `opts` must include the same context and credential lease used at prepare.
-  It must also include `:execution_authorization` and
-  `:authorization_validator` when the prepared action requires confirmation.
+  `opts` must include the same context used at prepare and either the same
+  `:credential_lease` or a credential resolver, resolved the same way as in
+  `invoke/4`. Commit hashes the lease it obtains and compares it with the
+  prepared snapshot, so a resolver must return the lease it returned at prepare;
+  a rotated lease returns `:prepared_action_stale`. `opts` must also include
+  `:execution_authorization` and `:authorization_validator` when the prepared
+  action requires confirmation. An optional `:now` sets the clock for every
+  expiry check in commit.
   """
   @spec commit(integration_ref(), PreparedAction.t(), map(), runtime_opts()) ::
           {:ok, map()} | {:error, Error.error()}
@@ -203,11 +222,12 @@ defmodule Jido.Connect do
     end
   end
 
-  def commit(_integration_ref, prepared, _input, _opts) do
+  def commit(_integration_ref, prepared, input, opts) do
     {:error,
      Error.validation("Invalid prepared action commit",
        reason: :invalid_commit,
-       subject: prepared
+       subject: prepared,
+       details: %{input_type: type_name(input), opts_type: type_name(opts)}
      )}
   end
 

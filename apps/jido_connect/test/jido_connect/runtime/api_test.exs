@@ -386,7 +386,7 @@ defmodule Jido.Connect.Runtime.ApiTest do
 
   test "top-level prepare and commit reject malformed arguments" do
     assert {:error,
-            %Connect.Error.ValidationError{reason: :invalid_preparation, subject: :not_a_string}} =
+            %Connect.Error.ValidationError{reason: :invalid_action_id, subject: :not_a_string}} =
              Connect.prepare(RuntimeFixtures.Integration, :not_a_string, %{})
 
     assert {:error, %Connect.Error.ValidationError{reason: :invalid_commit, subject: %{}}} =
