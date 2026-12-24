@@ -1,6 +1,6 @@
 # MCP Client Bridge
 
-Core `jido_connect` requires ArborMCP `2.0.0-rc.7` for the MCP client protocol
+Core `jido_connect` requires ArborMCP `2.0.0-rc.10` for the MCP client protocol
 and transports.
 The `release/3.0` branch is for maintainer development with Action v3.
 
@@ -125,9 +125,25 @@ The bridge checks these scopes:
 - `mcp:tool:<tool-name>` for a tool call
 
 All operations require the `:endpoint_access` policy. Pass a host policy with
-`policy:` when you invoke, prepare, or commit an operation. The callback gets
-the operation, input, actor context, connection, and policy data. It returns
-`:ok` to allow access or an error to deny access.
+`policy:` when you invoke, prepare, or commit an operation. A policy module
+exports `authorize/5` or `authorize/4` (see `Jido.Connect.Policy`). Core
+calls `authorize(operation, input, context, connection, policy_context)`.
+`operation` is the `Jido.Connect.ActionSpec` or `TriggerSpec`, `context` is
+the `Jido.Connect.Context`, and `policy_context` is the `:policy_context`
+option, or `%{}`. `authorize/4` omits the last argument. A 4- or 5-arity
+function also works, and so does a `{module, function}` tuple, which gets the
+first four arguments. Return `:ok`, `true`, `:allow`, `:allowed`, or
+`{:ok, value}` to allow access. Return `:deny`, `false`, `{:deny, reason}`, or
+`{:error, reason}` to deny it with `:policy_denied`.
+
+```elixir
+defmodule MyApp.ConnectPolicy do
+  def authorize(_operation, %{endpoint_id: "files"}, %{actor: %{type: :user}}, _connection),
+    do: :ok
+
+  def authorize(_operation, _input, _context, _connection), do: {:deny, :not_allowed}
+end
+```
 
 ## List Tools
 
@@ -174,7 +190,7 @@ input = %{
 {:ok, result} =
   Jido.Connect.commit(Jido.Connect.MCP, prepared, input,
     context: context,
-    credential_lease: current_lease,
+    credential_lease: lease,
     policy: MyApp.ConnectPolicy,
     execution_id: execution_id,
     idempotency_key: idempotency_key,

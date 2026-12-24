@@ -26,5 +26,6 @@ actions or poll triggers through the runtime authorization boundary.
 - Return `{:ok, value}` or `{:error, %Jido.Connect.Error.*Error{}}`.
 - Convert public errors with `Jido.Connect.Error.to_map/1`.
 - Use `Jido.Connect.Sanitizer.sanitize/2` for telemetry and transport payloads.
-- Runtime telemetry events use `[:jido, :connect, :invoke | :poll, phase]`,
+- Runtime telemetry events use
+  `[:jido, :connect, :invoke | :prepare | :commit | :poll, phase]`,
   where `phase` is `:start`, `:stop`, or `:exception`.

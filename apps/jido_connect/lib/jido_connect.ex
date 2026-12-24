@@ -93,7 +93,7 @@ defmodule Jido.Connect do
   @spec action(integration_ref(), String.t()) :: {:ok, ActionSpec.t()} | {:error, Error.error()}
   def action(integration_ref, action_id) when is_binary(action_id) do
     with {:ok, %Spec{} = integration} <- spec(integration_ref) do
-      find_action(integration, action_id)
+      Runtime.find_action(integration, action_id)
     end
   end
 
@@ -110,7 +110,7 @@ defmodule Jido.Connect do
           {:ok, TriggerSpec.t()} | {:error, Error.error()}
   def trigger(integration_ref, trigger_id) when is_binary(trigger_id) do
     with {:ok, %Spec{} = integration} <- spec(integration_ref) do
-      find_trigger(integration, trigger_id)
+      Runtime.find_trigger(integration, trigger_id)
     end
   end
 
@@ -120,20 +120,6 @@ defmodule Jido.Connect do
        reason: :invalid_trigger_id,
        subject: trigger_id
      )}
-  end
-
-  defp find_action(%Spec{} = integration, action_id) do
-    case Enum.find(integration.actions, &(&1.id == action_id)) do
-      %ActionSpec{} = action -> {:ok, action}
-      nil -> {:error, Error.unknown_action(action_id)}
-    end
-  end
-
-  defp find_trigger(%Spec{} = integration, trigger_id) do
-    case Enum.find(integration.triggers, &(&1.id == trigger_id)) do
-      %TriggerSpec{} = trigger -> {:ok, trigger}
-      nil -> {:error, Error.unknown_trigger(trigger_id)}
-    end
   end
 
   @doc """

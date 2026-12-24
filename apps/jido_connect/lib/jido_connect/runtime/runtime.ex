@@ -217,14 +217,18 @@ defmodule Jido.Connect.Runtime do
      )}
   end
 
-  defp find_action(%Spec{} = integration, action_id) do
+  @doc false
+  @spec find_action(Spec.t(), String.t()) :: {:ok, ActionSpec.t()} | {:error, Error.error()}
+  def find_action(%Spec{} = integration, action_id) do
     case Enum.find(integration.actions, &(&1.id == action_id)) do
       %ActionSpec{} = action -> {:ok, action}
       nil -> {:error, Error.unknown_action(action_id)}
     end
   end
 
-  defp find_trigger(%Spec{} = integration, trigger_id) do
+  @doc false
+  @spec find_trigger(Spec.t(), String.t()) :: {:ok, TriggerSpec.t()} | {:error, Error.error()}
+  def find_trigger(%Spec{} = integration, trigger_id) do
     case Enum.find(integration.triggers, &(&1.id == trigger_id)) do
       %TriggerSpec{} = trigger -> {:ok, trigger}
       nil -> {:error, Error.unknown_trigger(trigger_id)}
@@ -239,7 +243,7 @@ defmodule Jido.Connect.Runtime do
       {:ok, attrs} when is_map(attrs) ->
         attrs |> Context.new() |> normalize_schema_result(:context)
 
-      :error ->
+      _missing_or_invalid ->
         {:error, Error.context_required()}
     end
   end
@@ -252,7 +256,7 @@ defmodule Jido.Connect.Runtime do
       {:ok, attrs} when is_map(attrs) ->
         attrs |> CredentialLease.new() |> normalize_schema_result(:credential_lease)
 
-      :error ->
+      _missing_or_invalid ->
         {:error, Error.credential_lease_required()}
     end
   end
@@ -293,11 +297,11 @@ defmodule Jido.Connect.Runtime do
              phase: :handler,
              details: %{operation_id: trigger.id}
            ) do
-      normalize_handler_result(result, :handler, trigger.id)
+      normalize_handler_result(result, :handler, trigger)
     end
   end
 
-  defp normalize_handler_result({:ok, value}, _phase, _operation_id), do: {:ok, value}
+  defp normalize_handler_result({:ok, value}, _phase, _operation), do: {:ok, value}
 
   defp normalize_handler_result(
          {:error, %Error.ProviderError{} = error},
@@ -307,38 +311,35 @@ defmodule Jido.Connect.Runtime do
     {:error, Error.with_action_context(error, action)}
   end
 
-  defp normalize_handler_result({:error, %_module{} = error}, phase, operation_id) do
+  defp normalize_handler_result({:error, %_module{} = error}, phase, operation) do
     if Error.error?(error) do
       {:error, error}
     else
-      normalize_handler_result({:error, Map.from_struct(error)}, phase, operation_id)
+      normalize_handler_result({:error, Map.from_struct(error)}, phase, operation)
     end
   end
 
-  defp normalize_handler_result({:error, reason}, phase, operation_id) do
+  defp normalize_handler_result({:error, reason}, phase, operation) do
     {:error,
      Error.execution("Provider handler failed",
        phase: phase,
        details: %{
-         operation_id: operation_id(operation_id),
+         operation_id: operation.id,
          error: Sanitizer.sanitize(reason, :transport)
        }
      )}
   end
 
-  defp normalize_handler_result(result, phase, operation_id) do
+  defp normalize_handler_result(result, phase, operation) do
     {:error,
      Error.execution("Provider handler returned an invalid result",
        phase: phase,
        details: %{
-         operation_id: operation_id(operation_id),
+         operation_id: operation.id,
          returned: Sanitizer.sanitize(result, :transport)
        }
      )}
   end
-
-  defp operation_id(%ActionSpec{id: id}), do: id
-  defp operation_id(operation_id), do: operation_id
 
   defp validate_signals(%TriggerSpec{} = trigger, signals) when is_list(signals) do
     Enum.reduce_while(signals, {:ok, []}, fn signal, {:ok, acc} ->
@@ -523,7 +524,6 @@ defmodule Jido.Connect.Runtime do
   defp context_connection(%{connection: connection}), do: connection
   defp context_connection(_context), do: nil
 
-  defp context_field(%Context{} = context, field), do: Map.get(context, field)
   defp context_field(context, field) when is_map(context), do: Map.get(context, field)
   defp context_field(_context, _field), do: nil
 
@@ -533,14 +533,8 @@ defmodule Jido.Connect.Runtime do
   defp actor_type(%{"type" => type}), do: type
   defp actor_type(_context), do: nil
 
-  defp connection_field(%Jido.Connect.Connection{} = connection, field),
-    do: Map.get(connection, field)
-
   defp connection_field(connection, field) when is_map(connection), do: Map.get(connection, field)
   defp connection_field(_connection, _field), do: nil
-
-  defp credential_lease_connection_id(%CredentialLease{connection_id: connection_id}),
-    do: connection_id
 
   defp credential_lease_connection_id(%{connection_id: connection_id}), do: connection_id
   defp credential_lease_connection_id(_lease), do: nil

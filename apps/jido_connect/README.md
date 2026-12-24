@@ -32,6 +32,10 @@ operation fields are treated as compatibility inputs and should not be mixed
 with the canonical form. Every action and trigger must declare `resource`,
 `verb`, and `data_classification`.
 
+See the [provider authoring guide](guides/authoring_connector.md) for the
+package layout, a minimal provider module, and the
+`mix jido.connect.gen.provider` scaffold task.
+
 ## Installation
 
 This development branch has not been published to Hex. For a local checkout,
@@ -41,10 +45,10 @@ add the core app as a path dependency:
 {:jido_connect, path: "../jido_connect/apps/jido_connect"}
 ```
 
-The core app currently requires Elixir 1.19 or later. Jido and Jido Action use
-the exact Git revisions in `mix.exs`. Jido Signal uses `3.0.0-beta.5`, and
-ArborMCP uses the exact `2.0.0-rc.6` release candidate. A normal Hex dependency
-can replace the local path after the v3 package is published.
+The core app currently requires Elixir 1.19 or later. Jido uses the exact
+`3.0.0-beta.3` Hex release, and ArborMCP uses the exact `2.0.0-rc.10` release
+candidate. A normal Hex dependency can replace the local path after the v3
+package is published.
 
 ## MCP Client Bridge
 
@@ -85,6 +89,10 @@ lease =
   )
 ```
 
+A `mcp.tool.call` also needs a scope for the tool, such as
+`mcp:tool:post_message`, or the `mcp:tool:*` wildcard. Add it to the
+connection scopes before you call a tool.
+
 The host must start and supervise this ArborMCP client. Connect does not stop a
 host-owned client. The client reference must be secret-free. Keep credentials
 in the supervised client process or in a connection-scoped endpoint definition.
@@ -117,7 +125,7 @@ Tool discovery returns `schema_hash`. A typed caller can give that value as
 `expected_schema_hash` to `mcp.tool.call`. Connect lists the tool again and
 rejects schema drift before the remote call.
 
-The v3 development branch uses ArborMCP `== 2.0.0-rc.6`. It does not depend on
+The v3 development branch uses ArborMCP `== 2.0.0-rc.10`. It does not depend on
 `jido_mcp`.
 
 ## Host Boundary
@@ -154,13 +162,16 @@ safe preview. Commit requires the input and current runtime state again. It
 rejects changes to the action, input, connection, lease, host binding,
 execution ID, or idempotency key.
 
-The lease check hashes `CredentialLease.to_public_map/1`. It does not hash raw
-values in `CredentialLease.fields`. When the host rotates or replaces a
+The lease check hashes `CredentialLease.to_public_map/1`. The hash covers the
+connection binding, scopes, `issued_at`, `expires_at`, field key names, and
+`metadata`. It does not hash raw values in `CredentialLease.fields`. Pass the
+same lease to `commit/4` that you passed to `prepare/4`. A newly minted lease
+has new timestamps, so commit rejects it with `:prepared_action_stale`, even
+when its metadata is unchanged. When the host rotates or replaces a
 credential, it must mint a lease with a new, non-secret revision in
-`metadata`, such as `credential_version: 2`. Pass that current lease to
-`commit/4`. A prepared action bound to the prior revision will then fail the
-stale-state check. Do not place tokens or other secrets in the revision or
-lease metadata.
+`metadata`, such as `credential_version: 2`. A prepared action bound to the
+prior lease then fails the stale-state check, and the host must prepare again.
+Do not place tokens or other secrets in the revision or lease metadata.
 
 ```elixir
 {:ok, prepared} =
@@ -174,7 +185,7 @@ lease metadata.
 
 Jido.Connect.commit(MyConnector, prepared, input,
   context: context,
-  credential_lease: current_lease,
+  credential_lease: lease,
   binding_ref: persona_binding_id,
   execution_id: execution_id,
   idempotency_key: idempotency_key,
@@ -203,9 +214,26 @@ The format version is available from
 versions and invalid fields.
 
 Boolean confirmation is not valid evidence. The host validates its own scoped
-authorization record. Direct mutation calls are a temporary compatibility path
-and emit a warning. Set `config :jido_connect, direct_mutation_mode: :deny` in a
-strict host.
+authorization record. Core calls the validator as
+`validate(execution_authorization, prepared, context)`, where `prepared` is the
+`Jido.Connect.PreparedAction` and `context` is the `Jido.Connect.Context`. The
+validator can be a 3- or 4-arity function, a module that exports `validate/3`
+or `validate/4`, or a `{module, function}` tuple. The 4-arity forms and the
+tuple also get the `:authorization_context` commit option, or `%{}`, as the
+fourth argument. Return `:ok`, `true`, `:allow`, `:allowed`, or
+`{:ok, value}` to allow the commit. Any other return denies it with
+`:invalid_execution_authorization`.
+
+```elixir
+defmodule MyApp.Approvals do
+  def validate(approval, prepared, _context) do
+    if approval.prepared_action_id == prepared.id, do: :ok, else: {:error, :mismatch}
+  end
+end
+```
+
+Direct mutation calls are a temporary compatibility path and emit a warning.
+Set `config :jido_connect, direct_mutation_mode: :deny` in a strict host.
 
 ### Replay And Retry Safety
 
@@ -301,22 +329,24 @@ resource/verb/label matches, then description, provider, tags, scopes, policies,
 and source metadata. Results are stable by score, provider, then id:
 
 ```elixir
-Jido.Connect.Catalog.search_tools("create github issue",
+Jido.Connect.Catalog.search_items("create github issue",
   type: :action,
   provider: :github
 )
 #=> [
-#=>   %Jido.Connect.Catalog.ToolSearchResult{
-#=>     tool: %Jido.Connect.Catalog.ToolEntry{
+#=>   %Jido.Connect.Catalog.ItemSearchResult{
+#=>     item: %Jido.Connect.Catalog.Item{
+#=>       ref: "github:action:github.issue.create",
 #=>       provider: :github,
 #=>       id: "github.issue.create",
 #=>       resource: :issue,
 #=>       verb: :create,
 #=>       scopes: ["repo"]
 #=>     },
-#=>     score: 1650,
-#=>     matched_fields: [:id, :label, :resource, :verb]
-#=>   }
+#=>     score: 1275,
+#=>     matched_fields: [:ref, :id, :description]
+#=>   },
+#=>   ...
 #=> ]
 ```
 
@@ -388,6 +418,11 @@ the Action context when it calls a catalog tool. It keeps credentials out of
 Agent state and plugin configuration. The test suite runs this wrapper through
 `Jido.Agent.cmd/3`.
 
+The lookup, describe, and pack examples below use the compatibility adapters.
+`lookup_item/2` and `describe_item/2` accept the canonical item reference, the
+same string and tuple forms, or an `%Jido.Connect.Catalog.Item{}`, and return
+an `Item`.
+
 Lookups accept a bare tool id when it is unique, a provider-qualified string, a
 `{provider, id}` tuple, or a `%Jido.Connect.Catalog.ToolEntry{}`:
 
@@ -438,11 +473,13 @@ Field `minimum`, `maximum`, `min_length`, and `max_length` rules are in these
 schemas. `schema_digest` is a stable SHA-256 digest of the canonical schema pair
 and lets a client detect a contract change.
 
-Only action tools are executable through `call_tool/4`. Trigger tools are
-discoverable and describable, but return a structured validation error if a
-caller tries to execute them through this path. `call_tool/4` delegates to
-`Jido.Connect.invoke/4`, so it still enforces connection, credential lease,
-expiry, auth profile, scopes, policy, and confirmation checks:
+Only action items are executable through `call_item/3` and the `call_tool/3`
+adapter. Trigger items are discoverable and describable, but return a
+structured validation error if a caller tries to execute them through this
+path. `call_item/3` delegates to `Jido.Connect.invoke/4`, so it still enforces
+connection, credential lease, expiry, auth profile, scopes, policy, and
+confirmation checks. GitHub handlers also read the client module from the
+lease fields:
 
 ```elixir
 connection =
@@ -460,17 +497,21 @@ connection =
 
 lease =
   Jido.Connect.CredentialLease.from_connection!(connection,
-    %{access_token: System.fetch_env!("GITHUB_ACCESS_TOKEN")},
+    %{
+      access_token: System.fetch_env!("GITHUB_ACCESS_TOKEN"),
+      github_client: Jido.Connect.GitHub.Client
+    },
     expires_at: DateTime.add(DateTime.utc_now(), 300, :second)
   )
 
 context = %Jido.Connect.Context{
+  tenant_id: "tenant_123",
   actor: %{type: :user, id: "user_123"},
   connection: connection
 }
 
-Jido.Connect.Catalog.call_tool(
-  {:github, "github.issue.create"},
+Jido.Connect.Catalog.call_item(
+  "github:action:github.issue.create",
   %{repo: "acme/app", title: "Follow up", body: "Opened from a catalog call"},
   modules: [Jido.Connect.GitHub],
   context: context,
@@ -574,7 +615,7 @@ Jido.Connect.Catalog.search_tools("open issue",
 
 AI-assisted lookup belongs in an optional package, not core. A future
 `jido_connect_ai` package can use `req_llm` to suggest ranked candidate ids and
-reasons, but execution should still go through `Jido.Connect.Catalog.call_tool/3`
+reasons, but execution should still go through `Jido.Connect.Catalog.call_item/3`
 and the same runtime safety checks.
 
 Host apps can install only the provider packages they need. For example, a
