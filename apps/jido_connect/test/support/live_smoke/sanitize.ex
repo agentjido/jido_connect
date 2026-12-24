@@ -327,7 +327,7 @@ defmodule Jido.Connect.TestSupport.LiveSmoke.Sanitize do
         @named_address
         |> Regex.scan(text, capture: :all_but_first)
         |> Enum.reduce(state, fn [quoted, bare, address], state ->
-          add_name(state, if(quoted == "", do: bare, else: quoted), documentation?(address))
+          add_name(state, display_name(quoted, bare), documentation?(address))
         end)
       else
         state
@@ -461,6 +461,9 @@ defmodule Jido.Connect.TestSupport.LiveSmoke.Sanitize do
 
   # A name seen only next to documentation addresses is seed data, as those
   # addresses are; `documentation_names` holds such names.
+  defp display_name("", bare), do: bare
+  defp display_name(quoted, _bare), do: quoted
+
   defp add_name(state, name, documentation? \\ false) do
     name = String.trim(name)
 
@@ -610,10 +613,12 @@ defmodule Jido.Connect.TestSupport.LiveSmoke.Sanitize do
   # The regex matches names ignoring case. Case folding finds the name in
   # most cases; otherwise the block is searched for the name that matches.
   defp name_placeholder(match, {lookup, block}) do
-    Map.get_lazy(lookup, :string.casefold(match), fn ->
-      Enum.find_value(block, match, fn {name, placeholder} ->
-        if Regex.match?(~r/\A#{Regex.escape(name)}\z/iu, match), do: placeholder
-      end)
+    Map.get_lazy(lookup, :string.casefold(match), fn -> block_placeholder(block, match) end)
+  end
+
+  defp block_placeholder(block, match) do
+    Enum.find_value(block, match, fn {name, placeholder} ->
+      if Regex.match?(~r/\A#{Regex.escape(name)}\z/iu, match), do: placeholder
     end)
   end
 
@@ -749,12 +754,24 @@ defmodule Jido.Connect.TestSupport.LiveSmoke.Sanitize do
     case Jason.decode(body) do
       {:ok, decoded} ->
         {decoded, state} = value(decoded, state)
-        {Jason.encode!(decoded), state}
+        {decoded |> sort_keys() |> Jason.encode!(), state}
 
       {:error, _reason} ->
         text(body, state)
     end
   end
+
+  # OTP releases iterate maps of more than 32 keys in different orders. Sorted
+  # keys keep an encoded body, and the signature over it, the same on each.
+  defp sort_keys(map) when is_map(map) do
+    map
+    |> Enum.sort_by(fn {key, _value} -> key end)
+    |> Enum.map(fn {key, value} -> {key, sort_keys(value)} end)
+    |> Jason.OrderedObject.new()
+  end
+
+  defp sort_keys(list) when is_list(list), do: Enum.map(list, &sort_keys/1)
+  defp sort_keys(other), do: other
 
   defp form(body, state) do
     body
