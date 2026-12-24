@@ -123,6 +123,33 @@ defmodule Jido.Connect.PolicyTest do
              Policy.authorize(DenyModulePolicy, operation(), %{}, context, connection, %{})
   end
 
+  test "a behaviour module with only authorize/4 compiles without warnings and runs", %{
+    context: context,
+    connection: connection
+  } do
+    {[{policy, _binary}], diagnostics} =
+      Code.with_diagnostics(fn ->
+        Code.compile_string("""
+        defmodule Jido.Connect.PolicyTest.FourArityBehaviourPolicy do
+          @behaviour Jido.Connect.Policy
+
+          @impl true
+          def authorize(_operation, input, _context, _connection) do
+            if Map.get(input, :allowed?), do: :ok, else: {:deny, :not_allowed}
+          end
+        end
+        """)
+      end)
+
+    assert diagnostics == []
+
+    assert :ok =
+             Policy.authorize(policy, operation(), %{allowed?: true}, context, connection, %{})
+
+    assert {:error, %Error.AuthError{reason: :policy_denied, details: %{reason: "not_allowed"}}} =
+             Policy.authorize(policy, operation(), %{}, context, connection, %{})
+  end
+
   test "unsupported policy values are configuration errors", %{
     context: context,
     connection: connection

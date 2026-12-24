@@ -200,7 +200,7 @@ defmodule Jido.Connect.Dev.ProviderScaffold do
         #   access do
         #     auth :user
         #     policies [:connection_access]
-        #     scopes []
+        #     scopes ["items:read"]
         #   end
         # end
       end

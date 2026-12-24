@@ -154,6 +154,24 @@ defmodule Jido.Connect.SanitizerTest do
     assert %{"__truncated__" => 3} = Sanitizer.sanitize(map, :transport, max_collection: 2)
   end
 
+  test "a small max_collection keeps every provider body summary field" do
+    assert Sanitizer.sanitize_provider_details(%{body: [1, 2, 3, 4]}, :telemetry,
+             max_collection: 2
+           ) == %{body_summary: %{type: :list, length: 4, sample_size: 2}}
+
+    assert %{
+             "body_summary" => %{
+               "type" => "map",
+               "size" => 3,
+               "keys" => [_, _],
+               "__truncated__" => 1
+             }
+           } =
+             Sanitizer.sanitize_provider_details(%{"body" => %{a: 1, b: 2, c: 3}}, :transport,
+               max_collection: 2
+             )
+  end
+
   test "provider details summarize string-keyed bodies and pass through non-maps" do
     assert Sanitizer.sanitize_provider_details(%{"body" => "issue text", "status" => 500}) == %{
              :body_summary => %{type: :binary, bytes: 10},

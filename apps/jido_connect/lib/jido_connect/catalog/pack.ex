@@ -10,7 +10,7 @@ defmodule Jido.Connect.Catalog.Pack do
   errors. A pack has the same restrictions before and after JSON storage.
   """
 
-  alias Jido.Connect.{Data, Error, Sanitizer}
+  alias Jido.Connect.{Error, Sanitizer}
 
   alias Jido.Connect.Catalog.{
     Item,
@@ -209,7 +209,6 @@ defmodule Jido.Connect.Catalog.Pack do
 
   def resolve(%{} = attrs, _opts) do
     attrs
-    |> maybe_put_default_id()
     |> new()
     |> case do
       {:ok, pack} -> {:ok, normalize_pack(pack)}
@@ -346,7 +345,6 @@ defmodule Jido.Connect.Catalog.Pack do
 
   defp normalize_one_pack(%{} = attrs) do
     attrs
-    |> maybe_put_default_id()
     |> new()
     |> case do
       {:ok, pack} -> {:ok, normalize_pack(pack)}
@@ -359,14 +357,6 @@ defmodule Jido.Connect.Catalog.Pack do
   defp normalize_pack_attrs(%__MODULE__{} = pack, _id), do: pack
   defp normalize_pack_attrs(%{} = attrs, id), do: Map.put_new(attrs, :id, id)
   defp normalize_pack_attrs(attrs, id), do: %{id: id, allowed_tools: List.wrap(attrs)}
-
-  defp maybe_put_default_id(%{} = attrs) do
-    cond do
-      Data.get(attrs, :id) -> attrs
-      Data.get(attrs, "id") -> attrs
-      true -> attrs
-    end
-  end
 
   defp normalize_pack(%__MODULE__{} = pack) do
     %{

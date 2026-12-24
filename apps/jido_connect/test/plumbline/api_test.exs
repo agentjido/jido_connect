@@ -3012,6 +3012,7 @@ defmodule Jido.Connect.PublicAPITest do
               ) :: term()
     @callback authorize(operation(), map(), Jido.Connect.Context.t(), Jido.Connect.Connection.t()) ::
                 term()
+    @optional_callbacks authorize: 5
     @spec authorize(
             policy(),
             operation(),

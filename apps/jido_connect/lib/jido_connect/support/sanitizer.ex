@@ -98,10 +98,11 @@ defmodule Jido.Connect.Sanitizer do
   def sanitize_provider_details(details, profile \\ :telemetry, opts \\ [])
       when profile in [:telemetry, :transport] do
     opts = Keyword.merge(@default_opts, opts)
+    {body, details} = pop_body(details)
 
     details
     |> do_sanitize(profile, opts, 0)
-    |> replace_provider_body(profile, opts)
+    |> put_body_summary(body, profile, opts)
   end
 
   @doc "Returns a compact, value-free summary of a provider response body."
@@ -109,10 +110,11 @@ defmodule Jido.Connect.Sanitizer do
   def provider_body_summary(body, profile \\ :telemetry, opts \\ [])
       when profile in [:telemetry, :transport] do
     opts = Keyword.merge(@default_opts, opts)
+    summary = body_summary(body, profile, opts)
 
-    body
-    |> body_summary(profile, opts)
-    |> do_sanitize(profile, opts, 0)
+    # body_summary/3 already bounds the sampled keys; keep every summary field.
+    summary_opts = Keyword.update!(opts, :max_collection, &max(&1, map_size(summary)))
+    do_sanitize(summary, profile, summary_opts, 0)
   end
 
   defp do_sanitize(value, profile, opts, depth) do
@@ -285,17 +287,10 @@ defmodule Jido.Connect.Sanitizer do
 
   defp maybe_append_truncation(list, _size, _max), do: list
 
-  defp replace_provider_body(details, profile, opts) when is_map(details) do
-    {body, details} = pop_body(details)
+  defp put_body_summary(details, nil, _profile, _opts), do: details
 
-    if is_nil(body) do
-      details
-    else
-      Map.put(details, summary_key(profile), provider_body_summary(body, profile, opts))
-    end
-  end
-
-  defp replace_provider_body(details, _profile, _opts), do: details
+  defp put_body_summary(details, body, profile, opts),
+    do: Map.put(details, summary_key(profile), provider_body_summary(body, profile, opts))
 
   defp pop_body(details) when is_map_key(details, :body), do: Map.pop(details, :body)
   defp pop_body(details) when is_map_key(details, "body"), do: Map.pop(details, "body")
