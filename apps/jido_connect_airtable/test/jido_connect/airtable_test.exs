@@ -162,7 +162,7 @@ defmodule Jido.Connect.AirtableTest do
 
     assert Airtable.jido_action_modules() == @airtable_action_modules
     assert Airtable.jido_sensor_modules() == []
-    assert Airtable.jido_plugin_module() == Jido.Connect.Airtable.Plugin
+    assert Airtable.jido_plugin_module() == Airtable.Plugin
 
     assert %Jido.Connect.Catalog.Manifest{
              id: :airtable,
@@ -170,15 +170,15 @@ defmodule Jido.Connect.AirtableTest do
              generated_modules: %{
                actions: @airtable_action_modules,
                sensors: [],
-               plugin: Jido.Connect.Airtable.Plugin
+               plugin: Airtable.Plugin
              }
            } = Airtable.jido_connect_manifest()
 
     assert %{
              name: "airtable",
-             module: Jido.Connect.Airtable.Plugin,
+             module: Airtable.Plugin,
              actions: @airtable_action_modules
-           } = Jido.Connect.Airtable.Plugin.plugin_spec()
+           } = Airtable.Plugin.plugin_spec()
   end
 
   test "loads Airtable Spark DSL fragments" do
@@ -452,7 +452,7 @@ defmodule Jido.Connect.AirtableTest do
 
       for action <- write_actions do
         assert availability[action.id].state == :missing_scopes
-        assert length(availability[action.id].missing_scopes) > 0
+        assert availability[action.id].missing_scopes != []
       end
     end
 

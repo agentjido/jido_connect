@@ -121,10 +121,17 @@ jobs:
         working-directory: apps/jido_connect
         run: mix plumbline
 
-      - name: Check provider API contracts with Plumbline
+      - name: Check Connect apps with Plumbline
         run: |
           for app in apps/jido_connect_*; do
             echo "::group::${app##*/}"
-            (cd "$app" && mix plumbline --only public_api)
+            case "$app" in
+              apps/jido_connect_airtable|apps/jido_connect_atlassian)
+                (cd "$app" && mix plumbline)
+                ;;
+              *)
+                (cd "$app" && mix plumbline --only public_api)
+                ;;
+            esac
             echo "::endgroup::"
           done

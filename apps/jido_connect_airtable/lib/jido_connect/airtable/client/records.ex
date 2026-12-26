@@ -5,6 +5,13 @@ defmodule Jido.Connect.Airtable.Client.Records do
   alias Jido.Connect.Http
 
   @doc "Lists records from an Airtable table."
+  @spec list_records(map(), String.t()) ::
+          {:ok,
+           %{
+             required(:records) => [Jido.Connect.Airtable.Record.t()],
+             optional(:offset) => String.t()
+           }}
+          | {:error, Jido.Connect.Error.ProviderError.t()}
   def list_records(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)
@@ -23,6 +30,8 @@ defmodule Jido.Connect.Airtable.Client.Records do
   end
 
   @doc "Gets a single record from an Airtable table."
+  @spec get_record(map(), String.t()) ::
+          {:ok, Jido.Connect.Airtable.Record.t()} | {:error, Jido.Connect.Error.ProviderError.t()}
   def get_record(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)
@@ -35,6 +44,8 @@ defmodule Jido.Connect.Airtable.Client.Records do
   end
 
   @doc "Creates a new record in an Airtable table."
+  @spec create_record(map(), String.t()) ::
+          {:ok, Jido.Connect.Airtable.Record.t()} | {:error, Jido.Connect.Error.ProviderError.t()}
   def create_record(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)
@@ -51,6 +62,8 @@ defmodule Jido.Connect.Airtable.Client.Records do
   end
 
   @doc "Updates an existing record in an Airtable table."
+  @spec update_record(map(), String.t()) ::
+          {:ok, Jido.Connect.Airtable.Record.t()} | {:error, Jido.Connect.Error.ProviderError.t()}
   def update_record(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)
@@ -68,6 +81,8 @@ defmodule Jido.Connect.Airtable.Client.Records do
   end
 
   @doc "Deletes a record from an Airtable table."
+  @spec delete_record(map(), String.t()) ::
+          {:ok, Jido.Connect.Airtable.Record.t()} | {:error, Jido.Connect.Error.ProviderError.t()}
   def delete_record(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)
@@ -104,6 +119,9 @@ defmodule Jido.Connect.Airtable.Client.Records do
   @max_batch_size 10
 
   @doc "Creates up to #{@max_batch_size} records in a single request."
+  @spec create_records(map(), String.t()) ::
+          {:ok, [Jido.Connect.Airtable.Record.t()]}
+          | {:error, Jido.Connect.Error.ProviderError.t()}
   def create_records(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)
@@ -122,6 +140,9 @@ defmodule Jido.Connect.Airtable.Client.Records do
   end
 
   @doc "Updates up to #{@max_batch_size} records in a single request."
+  @spec update_records(map(), String.t()) ::
+          {:ok, [Jido.Connect.Airtable.Record.t()]}
+          | {:error, Jido.Connect.Error.ProviderError.t()}
   def update_records(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)
@@ -143,6 +164,9 @@ defmodule Jido.Connect.Airtable.Client.Records do
   end
 
   @doc "Deletes up to #{@max_batch_size} records in a single request."
+  @spec delete_records(map(), String.t()) ::
+          {:ok, [Jido.Connect.Airtable.Record.t()]}
+          | {:error, Jido.Connect.Error.ProviderError.t()}
   def delete_records(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)

@@ -47,17 +47,40 @@ defmodule JidoConnectAirtable.PublicAPITest do
   end
 
   public_api Jido.Connect.Airtable.Client.Response do
-    @function handle_create_record_response: 1
-    @function handle_create_records_response: 1
-    @function handle_delete_record_response: 1
-    @function handle_delete_records_response: 1
-    @function handle_get_base_response: 1
-    @function handle_get_record_response: 1
-    @function handle_list_bases_response: 1
-    @function handle_list_records_response: 1
-    @function handle_list_tables_response: 1
-    @function handle_update_record_response: 1
-    @function handle_update_records_response: 1
+    @spec handle_create_record_response(term()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()}
+            | {:ok, Jido.Connect.Airtable.Record.t()}
+    @spec handle_create_records_response(term()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()}
+            | {:ok, [Jido.Connect.Airtable.Record.t()]}
+    @spec handle_delete_record_response(term()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()}
+            | {:ok, Jido.Connect.Airtable.Record.t()}
+    @spec handle_delete_records_response(term()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()}
+            | {:ok, [Jido.Connect.Airtable.Record.t()]}
+    @spec handle_get_base_response(term()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()} | {:ok, Jido.Connect.Airtable.Base.t()}
+    @spec handle_get_record_response(term()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()}
+            | {:ok, Jido.Connect.Airtable.Record.t()}
+    @spec handle_list_bases_response(term()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()}
+            | {:ok, [Jido.Connect.Airtable.Base.t()]}
+    @spec handle_list_records_response(term()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()}
+            | {:ok,
+               %{:records => [Jido.Connect.Airtable.Record.t()], optional(:offset) => String.t()}}
+    @spec handle_list_tables_response(term()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()}
+            | {:ok,
+               %{:tables => [Jido.Connect.Airtable.Table.t()], optional(:offset) => String.t()}}
+    @spec handle_update_record_response(term()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()}
+            | {:ok, Jido.Connect.Airtable.Record.t()}
+    @spec handle_update_records_response(term()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()}
+            | {:ok, [Jido.Connect.Airtable.Record.t()]}
   end
 
   public_api Jido.Connect.Airtable.Client.Transport do
