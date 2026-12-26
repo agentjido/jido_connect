@@ -3,6 +3,8 @@ defmodule Jido.Connect.Google.Calendar.Client.Events do
 
   alias Jido.Connect.Google.Calendar.Client.{Params, Response, Transport}
 
+  @doc "Calls the Google Calendar `list_events` operation with `calendar_id`."
+  @spec list_events(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_events(%{calendar_id: calendar_id} = params, access_token)
       when is_binary(calendar_id) and is_binary(access_token) do
     access_token
@@ -14,6 +16,8 @@ defmodule Jido.Connect.Google.Calendar.Client.Events do
     |> Response.handle_event_list_response(params)
   end
 
+  @doc "Calls the Google Calendar `list_event_instances` operation with `calendar_id`, `event_id`."
+  @spec list_event_instances(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_event_instances(%{calendar_id: calendar_id, event_id: event_id} = params, access_token)
       when is_binary(calendar_id) and is_binary(event_id) and is_binary(access_token) do
     access_token
@@ -25,6 +29,8 @@ defmodule Jido.Connect.Google.Calendar.Client.Events do
     |> Response.handle_event_list_response(params)
   end
 
+  @doc "Calls the Google Calendar `watch_events` operation with `calendar_id`."
+  @spec watch_events(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def watch_events(%{calendar_id: calendar_id} = params, access_token)
       when is_binary(calendar_id) and is_binary(access_token) do
     access_token
@@ -37,6 +43,8 @@ defmodule Jido.Connect.Google.Calendar.Client.Events do
     |> Response.handle_channel_response()
   end
 
+  @doc "Calls the Google Calendar `get_event` operation with `calendar_id`, `event_id`."
+  @spec get_event(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_event(%{calendar_id: calendar_id, event_id: event_id} = params, access_token)
       when is_binary(calendar_id) and is_binary(event_id) and is_binary(access_token) do
     access_token
@@ -48,6 +56,8 @@ defmodule Jido.Connect.Google.Calendar.Client.Events do
     |> Response.handle_event_response(params)
   end
 
+  @doc "Calls the Google Calendar `create_event` operation with `calendar_id`."
+  @spec create_event(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_event(%{calendar_id: calendar_id} = params, access_token)
       when is_binary(calendar_id) and is_binary(access_token) do
     access_token
@@ -60,6 +70,8 @@ defmodule Jido.Connect.Google.Calendar.Client.Events do
     |> Response.handle_event_response(params)
   end
 
+  @doc "Calls the Google Calendar `update_event` operation with `calendar_id`, `event_id`."
+  @spec update_event(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def update_event(%{calendar_id: calendar_id, event_id: event_id} = params, access_token)
       when is_binary(calendar_id) and is_binary(event_id) and is_binary(access_token) do
     access_token
@@ -72,6 +84,8 @@ defmodule Jido.Connect.Google.Calendar.Client.Events do
     |> Response.handle_event_response(params)
   end
 
+  @doc "Calls the Google Calendar `delete_event` operation with `calendar_id`, `event_id`."
+  @spec delete_event(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def delete_event(%{calendar_id: calendar_id, event_id: event_id} = params, access_token)
       when is_binary(calendar_id) and is_binary(event_id) and is_binary(access_token) do
     access_token
@@ -83,6 +97,8 @@ defmodule Jido.Connect.Google.Calendar.Client.Events do
     |> Response.handle_event_delete_response(params)
   end
 
+  @doc "Calls the Google Calendar `move_event` operation with `calendar_id`, `event_id`."
+  @spec move_event(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def move_event(%{calendar_id: calendar_id, event_id: event_id} = params, access_token)
       when is_binary(calendar_id) and is_binary(event_id) and is_binary(access_token) do
     access_token

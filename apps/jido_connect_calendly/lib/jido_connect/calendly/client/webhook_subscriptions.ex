@@ -7,6 +7,7 @@ defmodule Jido.Connect.Calendly.Client.WebhookSubscriptions do
   @path "/webhook_subscriptions"
 
   @doc "Creates a Calendly webhook subscription."
+  @spec create_webhook(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_webhook(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -16,6 +17,7 @@ defmodule Jido.Connect.Calendly.Client.WebhookSubscriptions do
   end
 
   @doc "Lists Calendly webhook subscriptions with optional organization/user scope."
+  @spec list_webhooks(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_webhooks(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -28,6 +30,7 @@ defmodule Jido.Connect.Calendly.Client.WebhookSubscriptions do
   end
 
   @doc "Deletes a Calendly webhook subscription by URI."
+  @spec delete_webhook(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def delete_webhook(%{uri: uri} = _params, access_token)
       when is_binary(uri) and is_binary(access_token) do
     uuid = extract_uuid(uri)

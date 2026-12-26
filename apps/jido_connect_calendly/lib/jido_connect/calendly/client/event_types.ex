@@ -7,6 +7,7 @@ defmodule Jido.Connect.Calendly.Client.EventTypes do
   @path "/event_types"
 
   @doc "Lists Calendly event types with optional user/organization scope and pagination."
+  @spec list_event_types(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_event_types(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -16,6 +17,7 @@ defmodule Jido.Connect.Calendly.Client.EventTypes do
   end
 
   @doc "Gets a single Calendly event type by URI."
+  @spec get_event_type(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_event_type(%{uri: uri} = _params, access_token)
       when is_binary(uri) and is_binary(access_token) do
     uuid = extract_uuid(uri)

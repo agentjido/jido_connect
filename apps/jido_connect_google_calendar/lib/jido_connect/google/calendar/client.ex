@@ -2,10 +2,10 @@ defmodule Jido.Connect.Google.Calendar.Client do
   @moduledoc "Google Calendar API client facade."
 
   alias Jido.Connect.Google.Calendar.Client.{
+    Acl,
     CalendarList,
     Calendars,
     Channels,
-    Acl,
     Events,
     FreeBusy,
     Settings

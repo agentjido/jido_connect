@@ -31,25 +31,27 @@ defmodule JidoConnectCalendly.PublicAPITest do
   end
 
   public_api Jido.Connect.Calendly.Client.EventTypes do
-    @function get_event_type: 2
-    @function list_event_types: 2
+    @spec get_event_type(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_event_types(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Calendly.Client.Invitees do
-    @function cancel_invitee: 2
-    @function get_invitee: 2
-    @function list_invitees: 2
+    @spec cancel_invitee(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_invitee(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_invitees(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Calendly.Client.Response do
-    @function handle_delete_response: 2
-    @function handle_entity_response: 3
-    @function handle_list_response: 3
+    @spec handle_delete_response(term(), String.t() | atom()) :: {:error, term()} | {:ok, map()}
+    @spec handle_entity_response(term(), (map() -> term()), String.t() | atom()) ::
+            {:error, term()} | {:ok, map()}
+    @spec handle_list_response(term(), (map() -> term()), String.t() | atom()) ::
+            {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Calendly.Client.ScheduledEvents do
-    @function get_scheduled_event: 2
-    @function list_scheduled_events: 2
+    @spec get_scheduled_event(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_scheduled_events(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Calendly.Client.Transport do
@@ -64,15 +66,14 @@ defmodule JidoConnectCalendly.PublicAPITest do
   end
 
   public_api Jido.Connect.Calendly.Client.WebhookSubscriptions do
-    @function create_webhook: 2
-    @function delete_webhook: 2
-    @function list_webhooks: 2
+    @spec create_webhook(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_webhook(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_webhooks(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Calendly.Client do
     @function cancel_invitee: 2
     @function create_webhook: 2
-    @function credential_token: 1
     @function delete_webhook: 2
     @function get_event_type: 2
     @function get_invitee: 2
@@ -81,7 +82,8 @@ defmodule JidoConnectCalendly.PublicAPITest do
     @function list_invitees: 2
     @function list_scheduled_events: 2
     @function list_webhooks: 2
-    @function resolve: 1
+    @spec credential_token(map()) :: String.t() | nil
+    @spec resolve(map()) :: module()
   end
 
   public_api Jido.Connect.Calendly.EventType do
@@ -169,14 +171,14 @@ defmodule JidoConnectCalendly.PublicAPITest do
   end
 
   public_api Jido.Connect.Calendly.Normalizer do
-    @function event_type: 1
-    @function event_type_list: 1
-    @function invitee: 1
-    @function invitee_list: 1
     @function scheduled_event: 1
-    @function scheduled_event_list: 1
     @function webhook_subscription: 1
-    @function webhook_subscription_list: 1
+    @spec event_type(term()) :: {:error, term()} | {:ok, map()}
+    @spec event_type_list(term()) :: {:error, term()} | {:ok, map()}
+    @spec invitee(term()) :: {:error, term()} | {:ok, map()}
+    @spec invitee_list(term()) :: {:error, term()} | {:ok, map()}
+    @spec scheduled_event_list(term()) :: {:error, term()} | {:ok, map()}
+    @spec webhook_subscription_list(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Calendly.Organization do
@@ -293,7 +295,7 @@ defmodule JidoConnectCalendly.PublicAPITest do
   end
 
   public_api Jido.Connect.Calendly.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Calendly.User do

@@ -8,6 +8,7 @@ defmodule Jido.Connect.HubSpot.Client.Contacts do
   @object_path "/crm/v3/objects/contacts"
 
   @doc "Gets a single HubSpot contact by ID."
+  @spec get_contact(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_contact(%{contact_id: contact_id} = params, access_token)
       when is_binary(contact_id) and is_binary(access_token) do
     defaults = [properties: Params.default_contact_properties()]
@@ -25,6 +26,7 @@ defmodule Jido.Connect.HubSpot.Client.Contacts do
   end
 
   @doc "Lists HubSpot contacts with optional pagination and property selection."
+  @spec list_contacts(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_contacts(params, access_token) when is_map(params) and is_binary(access_token) do
     defaults = [properties: Params.default_contact_properties()]
 
@@ -35,6 +37,7 @@ defmodule Jido.Connect.HubSpot.Client.Contacts do
   end
 
   @doc "Searches HubSpot contacts with query or filter groups."
+  @spec search_contacts(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def search_contacts(params, access_token) when is_map(params) and is_binary(access_token) do
     defaults = [properties: Params.default_contact_properties()]
 
@@ -48,6 +51,7 @@ defmodule Jido.Connect.HubSpot.Client.Contacts do
   end
 
   @doc "Creates a new HubSpot CRM contact."
+  @spec create_contact(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_contact(params, access_token) when is_map(params) and is_binary(access_token) do
     body = Params.contact_write_body(params)
 
@@ -61,6 +65,7 @@ defmodule Jido.Connect.HubSpot.Client.Contacts do
   end
 
   @doc "Updates an existing HubSpot CRM contact by ID."
+  @spec update_contact(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def update_contact(%{contact_id: contact_id} = params, access_token)
       when is_binary(contact_id) and is_binary(access_token) do
     body = Params.contact_write_body(params)

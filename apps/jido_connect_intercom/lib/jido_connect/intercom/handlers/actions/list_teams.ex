@@ -6,12 +6,10 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.ListTeams do
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, result} <-
-           client.list_teams(token,
-             per_page: Map.get(input, :per_page)
-           ) do
-      {:ok, result}
+         token <- Client.credential_token(credentials) do
+      client.list_teams(token,
+        per_page: Map.get(input, :per_page)
+      )
     end
   end
 

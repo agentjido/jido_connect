@@ -4,6 +4,7 @@ defmodule Jido.Connect.Salesforce.Client.Tasks do
   alias Jido.Connect.Salesforce.Client.{Params, Transport}
 
   @doc "Creates a new Salesforce task."
+  @spec create_task(map(), map()) :: {:ok, map()} | {:error, term()}
   def create_task(params, credentials) when is_map(params) and is_map(credentials) do
     access_token = credentials[:access_token] || credentials[:api_key]
     instance_url = credentials[:instance_url] || Transport.default_instance_url()
@@ -16,6 +17,7 @@ defmodule Jido.Connect.Salesforce.Client.Tasks do
   end
 
   @doc "Updates an existing Salesforce task."
+  @spec update_task(map(), map()) :: {:ok, map()} | {:error, term()}
   def update_task(%{task_id: task_id} = params, credentials)
       when is_binary(task_id) and is_map(credentials) do
     access_token = credentials[:access_token] || credentials[:api_key]

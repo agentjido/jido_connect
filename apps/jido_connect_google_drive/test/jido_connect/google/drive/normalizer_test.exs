@@ -11,8 +11,8 @@ defmodule Jido.Connect.Google.Drive.NormalizerTest do
     Normalizer,
     Permission,
     Reply,
-    SharedDrive,
-    Revision
+    Revision,
+    SharedDrive
   }
 
   alias Jido.Connect.Google.TestSupport.ConnectorContracts

@@ -6,10 +6,8 @@ defmodule Jido.Connect.Linear.Handlers.Actions.GetIssue do
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, issue} <-
-           client.get_issue(input.issue_id, token) do
-      {:ok, issue}
+         token <- Client.credential_token(credentials) do
+      client.get_issue(input.issue_id, token)
     end
   end
 

@@ -4,6 +4,7 @@ defmodule Jido.Connect.Intercom.Client.Response do
   alias Jido.Connect.Intercom.Client.{Normalizer, Transport}
 
   @doc "Handles an Intercom list response with scroll-based pagination."
+  @spec handle_list_response(term(), atom() | String.t()) :: {:ok, map()} | {:error, term()}
   def handle_list_response({:ok, %{status: status, body: body}}, key)
       when status in 200..299 and is_map(body) do
     case Map.get(body, key) do
@@ -27,6 +28,7 @@ defmodule Jido.Connect.Intercom.Client.Response do
   def handle_list_response(response, _key), do: Transport.handle_error_response(response)
 
   @doc "Handles an Intercom search response with scroll-based pagination."
+  @spec handle_search_response(term(), atom() | String.t()) :: {:ok, map()} | {:error, term()}
   def handle_search_response({:ok, %{status: status, body: body}}, key)
       when status in 200..299 and is_map(body) do
     case Map.get(body, key) do
@@ -51,6 +53,8 @@ defmodule Jido.Connect.Intercom.Client.Response do
   def handle_search_response(response, _key), do: Transport.handle_error_response(response)
 
   @doc "Handles a single Intercom resource get response."
+  @spec handle_single_response(term(), atom() | String.t(), (map() -> term())) ::
+          {:ok, map()} | {:error, term()}
   def handle_single_response({:ok, %{status: status, body: body}}, key, normalizer_fn)
       when status in 200..299 and is_map(body) and is_function(normalizer_fn, 1) do
     case Map.get(body, key) do

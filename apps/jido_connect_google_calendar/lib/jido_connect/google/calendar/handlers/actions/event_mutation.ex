@@ -7,26 +7,27 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.EventMutation do
   @recurrence_prefixes ["RRULE:", "EXRULE:", "RDATE:", "EXDATE:"]
   @send_updates ["all", "externalOnly", "none"]
 
+  @spec validate_create(map()) :: :ok | {:error, term()}
   def validate_create(input) do
     with :ok <- validate_time_pair(input, required?: true),
          :ok <- validate_attendees(input),
          :ok <- validate_recurrence(input),
-         :ok <- validate_recurrence_timezone(input),
-         :ok <- validate_send_updates(input) do
-      :ok
+         :ok <- validate_recurrence_timezone(input) do
+      validate_send_updates(input)
     end
   end
 
+  @spec validate_update(map()) :: :ok | {:error, term()}
   def validate_update(input) do
     with :ok <- validate_time_pair(input, required?: false),
          :ok <- validate_attendees(input),
          :ok <- validate_recurrence(input),
-         :ok <- validate_recurrence_timezone(input),
-         :ok <- validate_send_updates(input) do
-      :ok
+         :ok <- validate_recurrence_timezone(input) do
+      validate_send_updates(input)
     end
   end
 
+  @spec normalize_create(map()) :: map()
   def normalize_create(input) do
     input
     |> normalize_common()
@@ -35,6 +36,7 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.EventMutation do
     |> Map.put_new(:all_day, false)
   end
 
+  @spec normalize_update(map()) :: map()
   def normalize_update(input), do: normalize_common(input)
 
   defp validate_time_pair(input, opts) do
@@ -54,6 +56,13 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.EventMutation do
           field: :end
         )
 
+      true ->
+        validate_optional_times(start, finish, input)
+    end
+  end
+
+  defp validate_optional_times(start, finish, input) do
+    cond do
       blank?(start) and blank?(finish) ->
         :ok
 
@@ -194,14 +203,7 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.EventMutation do
         :ok
 
       attendees when is_list(attendees) ->
-        attendees
-        |> Enum.with_index()
-        |> Enum.reduce_while(:ok, fn {attendee, index}, :ok ->
-          case validate_attendee(attendee, index) do
-            :ok -> {:cont, :ok}
-            {:error, error} -> {:halt, {:error, error}}
-          end
-        end)
+        validate_attendees_entries(attendees)
 
       _invalid ->
         validation_error("Google Calendar attendees must be a list",
@@ -213,9 +215,8 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.EventMutation do
 
   defp validate_attendee(attendee, index) when is_map(attendee) do
     with :ok <- require_attendee_email(attendee, index),
-         :ok <- validate_attendee_status(attendee, index),
-         :ok <- validate_additional_guests(attendee, index) do
-      :ok
+         :ok <- validate_attendee_status(attendee, index) do
+      validate_additional_guests(attendee, index)
     end
   end
 
@@ -284,14 +285,7 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.EventMutation do
         :ok
 
       recurrence when is_list(recurrence) ->
-        recurrence
-        |> Enum.with_index()
-        |> Enum.reduce_while(:ok, fn {line, index}, :ok ->
-          case validate_recurrence_line(line, index) do
-            :ok -> {:cont, :ok}
-            {:error, error} -> {:halt, {:error, error}}
-          end
-        end)
+        validate_recurrence_entries(recurrence)
 
       _invalid ->
         validation_error("Google Calendar recurrence must be a list",
@@ -446,5 +440,27 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.EventMutation do
   defp validation_error(message, opts) do
     {reason, details} = Keyword.pop!(opts, :reason)
     {:error, Error.validation(message, reason: reason, details: Map.new(details))}
+  end
+
+  defp validate_recurrence_entries(recurrence) do
+    recurrence
+    |> Enum.with_index()
+    |> Enum.reduce_while(:ok, fn {line, index}, :ok ->
+      case validate_recurrence_line(line, index) do
+        :ok -> {:cont, :ok}
+        {:error, error} -> {:halt, {:error, error}}
+      end
+    end)
+  end
+
+  defp validate_attendees_entries(attendees) do
+    attendees
+    |> Enum.with_index()
+    |> Enum.reduce_while(:ok, fn {attendee, index}, :ok ->
+      case validate_attendee(attendee, index) do
+        :ok -> {:cont, :ok}
+        {:error, error} -> {:halt, {:error, error}}
+      end
+    end)
   end
 end

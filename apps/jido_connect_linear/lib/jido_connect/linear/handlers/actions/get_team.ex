@@ -6,9 +6,8 @@ defmodule Jido.Connect.Linear.Handlers.Actions.GetTeam do
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, team} <- client.get_team(input.team_id, token) do
-      {:ok, team}
+         token <- Client.credential_token(credentials) do
+      client.get_team(input.team_id, token)
     end
   end
 

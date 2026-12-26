@@ -5,6 +5,7 @@ defmodule Jido.Connect.Asana.Client.Stories do
 
   @opt_fields ~w(resource_type resource_subtype text html_text is_pinned sticker_name num_likes liked created_by target task project created_at)
 
+  @doc "Lists stories with the supplied filters and pagination options."
   @spec list(String.t(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list(task_gid, access_token, opts \\ [])
       when is_binary(task_gid) and is_binary(access_token) and is_list(opts) do
@@ -22,6 +23,7 @@ defmodule Jido.Connect.Asana.Client.Stories do
     |> Response.handle_story_list_response()
   end
 
+  @doc "Creates an Asana story."
   @spec create(String.t(), String.t(), map(), keyword()) :: {:ok, map()} | {:error, term()}
   def create(task_gid, access_token, story_params, opts \\ [])
       when is_binary(task_gid) and is_binary(access_token) and is_map(story_params) and

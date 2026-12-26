@@ -5,10 +5,11 @@ defmodule Jido.Connect.Linear.Client.Response do
   alias Jido.Connect.Linear.Client.{Normalizer, Transport}
 
   @doc "Handles a GraphQL response, extracting data or errors."
+  @spec handle_graphql_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_graphql_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Data.get(body, "errors") do
-      errors when is_list(errors) and length(errors) > 0 ->
+      errors when is_list(errors) and errors != [] ->
         Transport.handle_error_response(
           {:ok, %{status: status, body: body}},
           message: "Linear GraphQL errors",
@@ -34,10 +35,11 @@ defmodule Jido.Connect.Linear.Client.Response do
   def handle_graphql_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a single Linear issue get response."
+  @spec handle_issue_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_issue_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Data.get(body, "errors") do
-      errors when is_list(errors) and length(errors) > 0 ->
+      errors when is_list(errors) and errors != [] ->
         Transport.handle_error_response(
           {:ok, %{status: status, body: body}},
           message: "Linear GraphQL errors",
@@ -55,10 +57,11 @@ defmodule Jido.Connect.Linear.Client.Response do
   def handle_issue_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a Linear issue search response."
+  @spec handle_issue_search_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_issue_search_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Data.get(body, "errors") do
-      errors when is_list(errors) and length(errors) > 0 ->
+      errors when is_list(errors) and errors != [] ->
         Transport.handle_error_response(
           {:ok, %{status: status, body: body}},
           message: "Linear GraphQL errors",
@@ -88,10 +91,11 @@ defmodule Jido.Connect.Linear.Client.Response do
   def handle_issue_search_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a Linear issue create response."
+  @spec handle_issue_create_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_issue_create_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Data.get(body, "errors") do
-      errors when is_list(errors) and length(errors) > 0 ->
+      errors when is_list(errors) and errors != [] ->
         Transport.handle_error_response(
           {:ok, %{status: status, body: body}},
           message: "Linear GraphQL errors",
@@ -112,10 +116,11 @@ defmodule Jido.Connect.Linear.Client.Response do
   def handle_issue_create_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a Linear issue update response."
+  @spec handle_issue_update_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_issue_update_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Data.get(body, "errors") do
-      errors when is_list(errors) and length(errors) > 0 ->
+      errors when is_list(errors) and errors != [] ->
         Transport.handle_error_response(
           {:ok, %{status: status, body: body}},
           message: "Linear GraphQL errors",
@@ -136,10 +141,11 @@ defmodule Jido.Connect.Linear.Client.Response do
   def handle_issue_update_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a Linear team list response."
+  @spec handle_team_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_team_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Data.get(body, "errors") do
-      errors when is_list(errors) and length(errors) > 0 ->
+      errors when is_list(errors) and errors != [] ->
         Transport.handle_error_response(
           {:ok, %{status: status, body: body}},
           message: "Linear GraphQL errors",
@@ -168,10 +174,11 @@ defmodule Jido.Connect.Linear.Client.Response do
   def handle_team_list_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a Linear comment create response."
+  @spec handle_comment_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_comment_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Data.get(body, "errors") do
-      errors when is_list(errors) and length(errors) > 0 ->
+      errors when is_list(errors) and errors != [] ->
         Transport.handle_error_response(
           {:ok, %{status: status, body: body}},
           message: "Linear GraphQL errors",
@@ -197,10 +204,11 @@ defmodule Jido.Connect.Linear.Client.Response do
   def handle_comment_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a Linear comments list response."
+  @spec handle_comments_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_comments_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Data.get(body, "errors") do
-      errors when is_list(errors) and length(errors) > 0 ->
+      errors when is_list(errors) and errors != [] ->
         Transport.handle_error_response(
           {:ok, %{status: status, body: body}},
           message: "Linear GraphQL errors",
@@ -233,10 +241,11 @@ defmodule Jido.Connect.Linear.Client.Response do
   def handle_comments_list_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a Linear team get response."
+  @spec handle_team_get_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_team_get_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Data.get(body, "errors") do
-      errors when is_list(errors) and length(errors) > 0 ->
+      errors when is_list(errors) and errors != [] ->
         Transport.handle_error_response(
           {:ok, %{status: status, body: body}},
           message: "Linear GraphQL errors",

@@ -5,6 +5,7 @@ defmodule Jido.Connect.Asana.Client.Projects do
 
   @opt_fields ~w(name resource_type color archived public due_date due_on start_on notes current_status default_view workspace team owner created_at modified_at)
 
+  @doc "Lists projects with the supplied filters and pagination options."
   @spec list(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list(access_token, opts \\ []) when is_binary(access_token) and is_list(opts) do
     params =

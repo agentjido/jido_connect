@@ -6,14 +6,12 @@ defmodule Jido.Connect.Zendesk.Handlers.Actions.ListUsers do
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, result} <-
-           client.list_users(token,
-             page: Map.get(input, :page),
-             per_page: Map.get(input, :per_page),
-             role: Map.get(input, :role)
-           ) do
-      {:ok, result}
+         token <- Client.credential_token(credentials) do
+      client.list_users(token,
+        page: Map.get(input, :page),
+        per_page: Map.get(input, :per_page),
+        role: Map.get(input, :role)
+      )
     end
   end
 

@@ -24,6 +24,7 @@ defmodule Jido.Connect.PostHog.ScopeResolver do
   @doc """
   Returns the least-privilege PostHog scopes for the given operation.
   """
+  @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   def required_scopes(operation, _input, _connection) do
     operation
     |> operation_id()

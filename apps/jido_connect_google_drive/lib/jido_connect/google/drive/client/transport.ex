@@ -5,6 +5,8 @@ defmodule Jido.Connect.Google.Drive.Client.Transport do
 
   @base_url "https://www.googleapis.com/drive"
 
+  @doc "Builds an authenticated Google Drive request."
+  @spec request(String.t()) :: Req.Request.t()
   def request(access_token) when is_binary(access_token) do
     GoogleTransport.request(access_token, base_url: base_url())
   end
@@ -21,6 +23,7 @@ defmodule Jido.Connect.Google.Drive.Client.Transport do
   error keeps Google's message. The step is attached here, before the live
   smoke recorder appends its own, so a recorded error holds the decoded body.
   """
+  @spec media_request(String.t()) :: Req.Request.t()
   def media_request(access_token) when is_binary(access_token) do
     access_token
     |> request()
@@ -28,14 +31,20 @@ defmodule Jido.Connect.Google.Drive.Client.Transport do
     |> Req.Request.append_response_steps(google_drive_decode_error: &decode_error_body/1)
   end
 
+  @doc "Builds an authenticated Google Drive upload request."
+  @spec upload_request(String.t()) :: Req.Request.t()
   def upload_request(access_token) when is_binary(access_token) do
     GoogleTransport.request(access_token, base_url: upload_base_url())
   end
 
+  @doc "Returns the configured Google Drive API endpoint."
+  @spec base_url() :: String.t()
   def base_url do
     Application.get_env(:jido_connect_google_drive, :google_drive_api_base_url, @base_url)
   end
 
+  @doc "Returns the configured Google Drive upload API endpoint."
+  @spec upload_base_url() :: String.t()
   def upload_base_url do
     base_url()
     |> URI.parse()

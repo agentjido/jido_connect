@@ -1,6 +1,8 @@
 defmodule Jido.Connect.LinearTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Linear.Actions
+
   alias Jido.Connect
   alias Jido.Connect.Linear
 
@@ -216,7 +218,7 @@ defmodule Jido.Connect.LinearTest do
              name: "linear",
              module: Jido.Connect.Linear.Plugin,
              actions: @linear_action_modules
-           } = Jido.Connect.Linear.Plugin.plugin_spec()
+           } = Linear.Plugin.plugin_spec()
   end
 
   test "loads Linear Spark DSL fragments" do
@@ -245,7 +247,7 @@ defmodule Jido.Connect.LinearTest do
   end
 
   test "generated action metadata tracks the DSL action" do
-    projection = Jido.Connect.Linear.Actions.GetIssue.jido_connect_projection()
+    projection = Actions.GetIssue.jido_connect_projection()
 
     assert projection.action_id == "linear.issue.get"
     assert projection.label == "Get issue"
@@ -272,7 +274,7 @@ defmodule Jido.Connect.LinearTest do
     assert projection.auth_profiles == [:api_key, :oauth2_user]
     assert projection.scope_resolver == Jido.Connect.Linear.ScopeResolver
 
-    assert Jido.Connect.Linear.Actions.GetIssue.name() == "linear_issue_get"
+    assert Actions.GetIssue.name() == "linear_issue_get"
   end
 
   describe "plugin tool availability" do
@@ -360,7 +362,7 @@ defmodule Jido.Connect.LinearTest do
 
       for action <- write_actions do
         assert availability[action.id].state == :missing_scopes
-        assert length(availability[action.id].missing_scopes) > 0
+        assert availability[action.id].missing_scopes != []
       end
     end
   end

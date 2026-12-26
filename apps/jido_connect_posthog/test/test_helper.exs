@@ -132,7 +132,7 @@ defmodule Jido.Connect.PostHog.MockClient do
        body: %{
          "columns" => ["event", "count()"],
          "results" => [
-           %{"event" => "pageview", "count()" => 15420},
+           %{"event" => "pageview", "count()" => 15_420},
            %{"event" => "signup", "count()" => 832},
            %{"event" => "purchase", "count()" => 215}
          ],

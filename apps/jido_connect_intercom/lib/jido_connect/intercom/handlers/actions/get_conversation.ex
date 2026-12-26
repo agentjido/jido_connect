@@ -6,9 +6,8 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.GetConversation do
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, conversation} <- client.get_conversation(input.conversation_id, token, []) do
-      {:ok, conversation}
+         token <- Client.credential_token(credentials) do
+      client.get_conversation(input.conversation_id, token, [])
     end
   end
 

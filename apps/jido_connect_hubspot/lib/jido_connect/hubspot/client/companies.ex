@@ -8,6 +8,7 @@ defmodule Jido.Connect.HubSpot.Client.Companies do
   @object_path "/crm/v3/objects/companies"
 
   @doc "Gets a single HubSpot company by ID."
+  @spec get_company(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_company(%{company_id: company_id} = params, access_token)
       when is_binary(company_id) and is_binary(access_token) do
     defaults = [properties: Params.default_company_properties()]
@@ -25,6 +26,7 @@ defmodule Jido.Connect.HubSpot.Client.Companies do
   end
 
   @doc "Lists HubSpot companies with optional pagination and property selection."
+  @spec list_companies(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_companies(params, access_token) when is_map(params) and is_binary(access_token) do
     defaults = [properties: Params.default_company_properties()]
 
@@ -35,6 +37,7 @@ defmodule Jido.Connect.HubSpot.Client.Companies do
   end
 
   @doc "Searches HubSpot companies with query or filter groups."
+  @spec search_companies(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def search_companies(params, access_token) when is_map(params) and is_binary(access_token) do
     defaults = [properties: Params.default_company_properties()]
 

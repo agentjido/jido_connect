@@ -1,6 +1,8 @@
 defmodule Jido.Connect.SalesforceTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Connection
+
   alias Jido.Connect.Salesforce
 
   @salesforce_read_fragment Jido.Connect.Salesforce.Actions.Read
@@ -104,7 +106,7 @@ defmodule Jido.Connect.SalesforceTest do
              name: "salesforce",
              module: Jido.Connect.Salesforce.Plugin,
              actions: @salesforce_action_modules
-           } = Jido.Connect.Salesforce.Plugin.plugin_spec()
+           } = Salesforce.Plugin.plugin_spec()
   end
 
   test "loads Salesforce Spark DSL fragments" do
@@ -144,7 +146,7 @@ defmodule Jido.Connect.SalesforceTest do
       # Salesforce uses a single `api` scope for all actions.
       # Connecting without it should surface missing_scopes for every tool.
       connection =
-        Jido.Connect.Connection.new!(%{
+        Connection.new!(%{
           id: "sf_noscope_conn",
           provider: :salesforce,
           profile: :oauth2_connected_app,
@@ -172,7 +174,7 @@ defmodule Jido.Connect.SalesforceTest do
       plugin_module = Salesforce.jido_plugin_module()
 
       connection =
-        Jido.Connect.Connection.new!(%{
+        Connection.new!(%{
           id: "sf_conn",
           provider: :salesforce,
           profile: :oauth2_connected_app,

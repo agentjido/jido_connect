@@ -31,4 +31,19 @@ defmodule Jido.Connect.Google.Drive.Client.ResponseErrorsTest do
       assert {:error, %ProviderError{}} = Response.unquote(handler)({:error, :timeout})
     end
   end
+
+  for handler <- [
+        :handle_file_content_response,
+        :handle_file_delete_response,
+        :handle_permission_delete_response,
+        :handle_revision_delete_response,
+        :handle_comment_delete_response,
+        :handle_reply_delete_response,
+        :handle_shared_drive_delete_response,
+        :handle_channel_stop_response
+      ] do
+    test "#{handler} propagates a timeout when request parameters are present" do
+      assert {:error, %ProviderError{}} = Response.unquote(handler)({:error, :timeout}, %{})
+    end
+  end
 end

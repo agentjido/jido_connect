@@ -2,8 +2,8 @@ defmodule Jido.Connect.Google.CalendarTest do
   use ExUnit.Case, async: true
 
   alias Jido.Connect
-  alias Jido.Connect.Google.TestSupport.ConnectorContracts
   alias Jido.Connect.Google.Calendar
+  alias Jido.Connect.Google.TestSupport.ConnectorContracts
 
   @calendar_action_modules [
     Jido.Connect.Google.Calendar.Actions.ListCalendars,

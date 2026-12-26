@@ -8,19 +8,21 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.AclResource do
   @scope_types ["default", "user", "group", "domain"]
   @reason :invalid_acl_rule
 
+  @spec validate_read(map(), [atom()]) :: :ok | {:error, term()}
   def validate_read(input, required_fields) do
     validate_required(input, required_fields)
   end
 
+  @spec validate_mutation(map(), [atom()]) :: :ok | {:error, term()}
   def validate_mutation(input, required_fields) do
     with :ok <- validate_required(input, required_fields),
          :ok <- ResourceHelpers.validate_enum(input, :role, @roles, @reason),
-         :ok <- ResourceHelpers.validate_enum(input, :scope_type, @scope_types, @reason),
-         :ok <- validate_scope_value(input) do
-      :ok
+         :ok <- ResourceHelpers.validate_enum(input, :scope_type, @scope_types, @reason) do
+      validate_scope_value(input)
     end
   end
 
+  @spec normalize_input(map(), map()) :: map()
   def normalize_input(input, defaults \\ %{}) do
     ResourceHelpers.normalize_input(input, defaults, [
       :calendar_id,

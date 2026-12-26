@@ -8,7 +8,7 @@ defmodule Jido.Connect.Zendesk.LiveSmokeTest do
 
   ## Running
 
-      ZENDESK_SUBDOMAIN=example ZENDESK_API_TOKEN=xxx mix test .../live_smoke_test.exs
+      ZENDESK_SUBDOMAIN=example ZENDESK_API_TOKEN=xxx mix test .../live_smoke_test.exs --include live_smoke
 
   These tests are excluded from default runs. Use `--include live_smoke`
   to opt in when credentials are available.
@@ -27,6 +27,9 @@ defmodule Jido.Connect.Zendesk.LiveSmokeTest do
 
   # ── Env guard ─────────────────────────────────────────────────────────
 
+  alias Jido.Connect.Zendesk.Handlers.Actions
+  alias Jido.Connect.Zendesk.Webhook
+
   defp api_token do
     System.get_env("ZENDESK_API_TOKEN")
   end
@@ -39,25 +42,9 @@ defmodule Jido.Connect.Zendesk.LiveSmokeTest do
     System.get_env("ZENDESK_EMAIL")
   end
 
-  defp skip_unless_env_set do
-    unless env_configured?() do
-      ExUnit.configure(exclude: [:live_smoke])
-    end
-  end
-
-  defp env_configured? do
-    api_token() != nil and api_token() != "" and
-      subdomain() != nil and subdomain() != ""
-  end
-
-  setup_all do
-    skip_unless_env_set()
-
-    if env_configured?() do
-      :ok
-    else
-      {:skip, "ZENDESK_API_TOKEN / ZENDESK_SUBDOMAIN not set — skipping live smoke tests"}
-    end
+  if System.get_env("ZENDESK_API_TOKEN") in [nil, ""] or
+       System.get_env("ZENDESK_SUBDOMAIN") in [nil, ""] do
+    @moduletag skip: "Set ZENDESK_API_TOKEN and ZENDESK_SUBDOMAIN to run live smoke tests"
   end
 
   # ── Helper ────────────────────────────────────────────────────────────
@@ -82,7 +69,7 @@ defmodule Jido.Connect.Zendesk.LiveSmokeTest do
   describe "list tickets (live)" do
     test "returns a page of tickets" do
       assert {:ok, result} =
-               Jido.Connect.Zendesk.Handlers.Actions.ListTickets.run(
+               Actions.ListTickets.run(
                  %{per_page: 5},
                  credentials()
                )
@@ -100,7 +87,7 @@ defmodule Jido.Connect.Zendesk.LiveSmokeTest do
   describe "search tickets (live)" do
     test "returns search results" do
       assert {:ok, result} =
-               Jido.Connect.Zendesk.Handlers.Actions.SearchTickets.run(
+               Actions.SearchTickets.run(
                  %{query: "status:open", per_page: 5},
                  credentials()
                )
@@ -117,7 +104,7 @@ defmodule Jido.Connect.Zendesk.LiveSmokeTest do
 
       if ticket_id && ticket_id != "" do
         assert {:ok, ticket} =
-                 Jido.Connect.Zendesk.Handlers.Actions.GetTicket.run(
+                 Actions.GetTicket.run(
                    %{ticket_id: String.to_integer(ticket_id)},
                    credentials()
                  )
@@ -132,7 +119,7 @@ defmodule Jido.Connect.Zendesk.LiveSmokeTest do
   describe "list users (live)" do
     test "returns a page of users" do
       assert {:ok, result} =
-               Jido.Connect.Zendesk.Handlers.Actions.ListUsers.run(
+               Actions.ListUsers.run(
                  %{per_page: 5},
                  credentials()
                )
@@ -152,9 +139,9 @@ defmodule Jido.Connect.Zendesk.LiveSmokeTest do
       secret = System.get_env("ZENDESK_WEBHOOK_SECRET") || "test-secret"
 
       body = ~s({"type":"Ticket Created","ticket":{"id":1}})
-      computed = Jido.Connect.Zendesk.Webhook.compute_signature(body, secret)
+      computed = Webhook.compute_signature(body, secret)
 
-      assert :ok = Jido.Connect.Zendesk.Webhook.verify_signature(computed, computed)
+      assert :ok = Webhook.verify_signature(computed, computed)
     end
   end
 end

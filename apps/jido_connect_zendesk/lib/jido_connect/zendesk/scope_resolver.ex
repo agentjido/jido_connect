@@ -23,6 +23,7 @@ defmodule Jido.Connect.Zendesk.ScopeResolver do
 
   Returns an empty list until action fragments are added in a subsequent wave.
   """
+  @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   def required_scopes(operation, _input, _connection) do
     operation
     |> operation_id()

@@ -8,7 +8,7 @@ defmodule Jido.Connect.Zendesk.FixtureTest do
       payload = fixture!("ticket_common.json")
 
       assert {:ok, ticket} = Normalizer.ticket(payload)
-      assert ticket.id == 12345
+      assert ticket.id == 12_345
       assert ticket.subject == "Cannot reset password"
       assert ticket.description =~ "resetting my password"
       assert ticket.status == "open"
@@ -47,7 +47,7 @@ defmodule Jido.Connect.Zendesk.FixtureTest do
       payload = fixture!("ticket_minimal.json")
 
       assert {:ok, ticket} = Normalizer.ticket(payload)
-      assert ticket.id == 12346
+      assert ticket.id == 12_346
       assert ticket.subject == "Billing inquiry for enterprise plan"
       assert ticket.status == "pending"
       assert ticket.type == "question"
@@ -70,11 +70,11 @@ defmodule Jido.Connect.Zendesk.FixtureTest do
       assert length(tickets) == 2
 
       assert {:ok, first} = Normalizer.ticket(Enum.at(tickets, 0))
-      assert first.id == 12345
+      assert first.id == 12_345
       assert first.subject == "Cannot reset password"
 
       assert {:ok, second} = Normalizer.ticket(Enum.at(tickets, 1))
-      assert second.id == 12346
+      assert second.id == 12_346
       assert second.status == "pending"
       assert second.tags == ["billing", "enterprise"]
     end
@@ -148,13 +148,13 @@ defmodule Jido.Connect.Zendesk.FixtureTest do
       payload = fixture!("comment_common.json")
 
       assert {:ok, comment} = Normalizer.comment(payload)
-      assert comment.id == 50001
+      assert comment.id == 50_001
       assert comment.body =~ "checked the email configuration"
       assert comment.html_body =~ "<p>"
       assert comment.plain_body =~ "checked the email configuration"
       assert comment.author_id == 9001
       assert comment.public == true
-      assert comment.ticket_id == 12345
+      assert comment.ticket_id == 12_345
       assert comment.created_at == "2026-03-15T11:00:00Z"
     end
 

@@ -25,6 +25,7 @@ defmodule Jido.Connect.Intercom.Client do
   # ---------------------------------------------------------------------------
 
   @doc "Lists contacts with optional pagination and query filters."
+  @spec list_contacts(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list_contacts(access_token, opts \\ [])
       when is_binary(access_token) and is_list(opts) do
     params =
@@ -43,6 +44,7 @@ defmodule Jido.Connect.Intercom.Client do
   end
 
   @doc "Searches contacts using an Intercom search query."
+  @spec search_contacts(String.t(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def search_contacts(query, access_token, opts \\ [])
       when is_binary(query) and is_binary(access_token) and is_list(opts) do
     payload =
@@ -57,12 +59,13 @@ defmodule Jido.Connect.Intercom.Client do
   end
 
   @doc "Fetches a single contact by ID."
+  @spec get_contact(String.t(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def get_contact(contact_id, access_token, opts \\ [])
       when is_binary(contact_id) and is_binary(access_token) and is_list(opts) do
     access_token
     |> Transport.request(base_url: Keyword.get(opts, :base_url))
     |> Req.get(url: "/contacts/#{contact_id}")
-    |> Response.handle_single_response("contact", &normalize_contact_item/1)
+    |> handle_item("contact", &normalize_contact_item/1)
   end
 
   # ---------------------------------------------------------------------------
@@ -70,6 +73,7 @@ defmodule Jido.Connect.Intercom.Client do
   # ---------------------------------------------------------------------------
 
   @doc "Lists conversations with optional pagination and query filters."
+  @spec list_conversations(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list_conversations(access_token, opts \\ [])
       when is_binary(access_token) and is_list(opts) do
     params =
@@ -89,6 +93,7 @@ defmodule Jido.Connect.Intercom.Client do
   end
 
   @doc "Searches conversations using an Intercom search query."
+  @spec search_conversations(String.t(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def search_conversations(query, access_token, opts \\ [])
       when is_binary(query) and is_binary(access_token) and is_list(opts) do
     payload =
@@ -103,12 +108,13 @@ defmodule Jido.Connect.Intercom.Client do
   end
 
   @doc "Fetches a single conversation by ID."
+  @spec get_conversation(String.t(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def get_conversation(conversation_id, access_token, opts \\ [])
       when is_binary(conversation_id) and is_binary(access_token) and is_list(opts) do
     access_token
     |> Transport.request(base_url: Keyword.get(opts, :base_url))
     |> Req.get(url: "/conversations/#{conversation_id}")
-    |> Response.handle_single_response("conversation", &normalize_conversation_item/1)
+    |> handle_item("conversation", &normalize_conversation_item/1)
   end
 
   # ---------------------------------------------------------------------------
@@ -116,6 +122,7 @@ defmodule Jido.Connect.Intercom.Client do
   # ---------------------------------------------------------------------------
 
   @doc "Lists admins (teammates) with optional pagination."
+  @spec list_admins(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list_admins(access_token, opts \\ [])
       when is_binary(access_token) and is_list(opts) do
     params =
@@ -134,6 +141,7 @@ defmodule Jido.Connect.Intercom.Client do
   # ---------------------------------------------------------------------------
 
   @doc "Lists teams with optional pagination."
+  @spec list_teams(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list_teams(access_token, opts \\ [])
       when is_binary(access_token) and is_list(opts) do
     params =
@@ -152,6 +160,7 @@ defmodule Jido.Connect.Intercom.Client do
   # ---------------------------------------------------------------------------
 
   @doc "Creates a new Intercom contact."
+  @spec create_contact(map(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def create_contact(attrs, access_token, opts \\ [])
       when is_map(attrs) and is_binary(access_token) and is_list(opts) do
     payload = build_contact_payload(attrs)
@@ -159,10 +168,12 @@ defmodule Jido.Connect.Intercom.Client do
     access_token
     |> Transport.request(base_url: Keyword.get(opts, :base_url))
     |> Req.post(url: "/contacts", json: payload)
-    |> Response.handle_single_response("contact", &normalize_contact_item/1)
+    |> handle_item("contact", &normalize_contact_item/1)
   end
 
   @doc "Updates an existing Intercom contact by ID."
+  @spec update_contact(String.t(), map(), String.t(), keyword()) ::
+          {:ok, map()} | {:error, term()}
   def update_contact(contact_id, attrs, access_token, opts \\ [])
       when is_binary(contact_id) and is_map(attrs) and is_binary(access_token) and
              is_list(opts) do
@@ -171,7 +182,7 @@ defmodule Jido.Connect.Intercom.Client do
     access_token
     |> Transport.request(base_url: Keyword.get(opts, :base_url))
     |> Req.put(url: "/contacts/#{contact_id}", json: payload)
-    |> Response.handle_single_response("contact", &normalize_contact_item/1)
+    |> handle_item("contact", &normalize_contact_item/1)
   end
 
   defp build_contact_payload(attrs) do
@@ -194,6 +205,8 @@ defmodule Jido.Connect.Intercom.Client do
   # ---------------------------------------------------------------------------
 
   @doc "Replies to an Intercom conversation."
+  @spec reply_conversation(String.t(), map(), String.t(), keyword()) ::
+          {:ok, map()} | {:error, term()}
   def reply_conversation(conversation_id, attrs, access_token, opts \\ [])
       when is_binary(conversation_id) and is_map(attrs) and is_binary(access_token) and
              is_list(opts) do
@@ -202,10 +215,11 @@ defmodule Jido.Connect.Intercom.Client do
     access_token
     |> Transport.request(base_url: Keyword.get(opts, :base_url))
     |> Req.post(url: "/conversations/#{conversation_id}/parts", json: payload)
-    |> Response.handle_single_response("conversation_part", &normalize_conversation_part_item/1)
+    |> handle_item("conversation_part", &normalize_conversation_part_item/1)
   end
 
   @doc "Adds an internal note to an Intercom conversation."
+  @spec add_note(String.t(), map(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def add_note(conversation_id, attrs, access_token, opts \\ [])
       when is_binary(conversation_id) and is_map(attrs) and is_binary(access_token) and
              is_list(opts) do
@@ -217,10 +231,12 @@ defmodule Jido.Connect.Intercom.Client do
     access_token
     |> Transport.request(base_url: Keyword.get(opts, :base_url))
     |> Req.post(url: "/conversations/#{conversation_id}/parts", json: payload)
-    |> Response.handle_single_response("conversation_part", &normalize_conversation_part_item/1)
+    |> handle_item("conversation_part", &normalize_conversation_part_item/1)
   end
 
   @doc "Assigns an Intercom conversation to an admin or team."
+  @spec assign_conversation(String.t(), map(), String.t(), keyword()) ::
+          {:ok, map()} | {:error, term()}
   def assign_conversation(conversation_id, attrs, access_token, opts \\ [])
       when is_binary(conversation_id) and is_map(attrs) and is_binary(access_token) and
              is_list(opts) do
@@ -232,7 +248,7 @@ defmodule Jido.Connect.Intercom.Client do
     access_token
     |> Transport.request(base_url: Keyword.get(opts, :base_url))
     |> Req.post(url: "/conversations/#{conversation_id}/parts", json: payload)
-    |> Response.handle_single_response("conversation_part", &normalize_conversation_part_item/1)
+    |> handle_item("conversation_part", &normalize_conversation_part_item/1)
   end
 
   defp build_conversation_part_payload(attrs) do
@@ -259,6 +275,8 @@ defmodule Jido.Connect.Intercom.Client do
   # ---------------------------------------------------------------------------
 
   @doc "Applies a tag to one or more Intercom contacts."
+  @spec tag_contact(String.t(), [String.t()], String.t(), keyword()) ::
+          {:ok, map()} | {:error, term()}
   def tag_contact(name, contact_ids, access_token, opts \\ [])
       when is_binary(name) and is_list(contact_ids) and is_binary(access_token) and
              is_list(opts) do
@@ -270,10 +288,12 @@ defmodule Jido.Connect.Intercom.Client do
     access_token
     |> Transport.request(base_url: Keyword.get(opts, :base_url))
     |> Req.post(url: "/tags", json: payload)
-    |> Response.handle_single_response("tag", &normalize_tag_item/1)
+    |> handle_item("tag", &normalize_tag_item/1)
   end
 
   @doc "Removes a tag from one or more Intercom contacts."
+  @spec untag_contact(String.t(), [String.t()], String.t(), keyword()) ::
+          {:ok, map()} | {:error, term()}
   def untag_contact(tag_id, contact_ids, access_token, opts \\ [])
       when is_binary(tag_id) and is_list(contact_ids) and is_binary(access_token) and
              is_list(opts) do
@@ -284,7 +304,7 @@ defmodule Jido.Connect.Intercom.Client do
     access_token
     |> Transport.request(base_url: Keyword.get(opts, :base_url))
     |> Req.delete(url: "/tags/#{tag_id}/contacts", json: payload)
-    |> Response.handle_single_response("tag", &normalize_tag_item/1)
+    |> handle_item("tag", &normalize_tag_item/1)
   end
 
   # ---------------------------------------------------------------------------
@@ -292,10 +312,12 @@ defmodule Jido.Connect.Intercom.Client do
   # ---------------------------------------------------------------------------
 
   @doc "Returns the configured or injected client module."
+  @spec resolve(map()) :: module()
   def resolve(%{intercom_client: client}) when is_atom(client), do: client
   def resolve(_credentials), do: __MODULE__
 
   @doc "Extracts the bearer token from credential fields."
+  @spec credential_token(map()) :: String.t() | nil
   def credential_token(credentials) do
     Map.get(credentials, :api_key) || Map.get(credentials, :access_token)
   end
@@ -406,5 +428,14 @@ defmodule Jido.Connect.Intercom.Client do
       {:ok, struct} -> Map.from_struct(struct) |> Map.drop([:metadata])
       {:error, _} -> nil
     end
+  end
+
+  defp handle_item(response, key, normalize) do
+    Response.handle_single_response(response, key, fn item ->
+      case normalize.(item) do
+        nil -> Transport.invalid_success_response("Invalid Intercom #{key}", item)
+        result -> {:ok, result}
+      end
+    end)
   end
 end

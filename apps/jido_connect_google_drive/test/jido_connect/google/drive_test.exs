@@ -2,8 +2,8 @@ defmodule Jido.Connect.Google.DriveTest do
   use ExUnit.Case, async: true
 
   alias Jido.Connect
-  alias Jido.Connect.Google.TestSupport.ConnectorContracts
   alias Jido.Connect.Google.Drive
+  alias Jido.Connect.Google.TestSupport.ConnectorContracts
   alias Jido.Connect.TestSupport.LiveSmoke
 
   @starred_file_id "1JphxvbpUOuOhN326OEz9UnJqtAy99n4l"
@@ -1102,13 +1102,13 @@ defmodule Jido.Connect.Google.DriveTest do
       Enum.find(get_file.input, &(&1.name == :include_permissions_for_view))
 
     assert list_files_fields.metadata.presets.with_permissions ==
-             Jido.Connect.Google.Drive.Fields.file_list_with_permissions()
+             Drive.Fields.file_list_with_permissions()
 
     assert get_file_fields.metadata.presets.with_permissions ==
-             Jido.Connect.Google.Drive.Fields.file_with_permissions()
+             Drive.Fields.file_with_permissions()
 
     assert permission_fields.metadata.presets.default ==
-             Jido.Connect.Google.Drive.Fields.permission_list()
+             Drive.Fields.permission_list()
 
     assert list_files_permission_view.enum == ["published"]
     assert get_file_permission_view.enum == ["published"]
@@ -1212,34 +1212,34 @@ defmodule Jido.Connect.Google.DriveTest do
     create_shared_drive_fields = Enum.find(create_shared_drive.input, &(&1.name == :fields))
 
     assert create_permission_fields.metadata.presets.default ==
-             Jido.Connect.Google.Drive.Fields.permission_metadata()
+             Drive.Fields.permission_metadata()
 
     assert get_permission_fields.metadata.presets.default ==
-             Jido.Connect.Google.Drive.Fields.permission_metadata()
+             Drive.Fields.permission_metadata()
 
     assert list_revisions_fields.metadata.presets.default ==
-             Jido.Connect.Google.Drive.Fields.revision_list()
+             Drive.Fields.revision_list()
 
     assert get_revision_fields.metadata.presets.default ==
-             Jido.Connect.Google.Drive.Fields.revision_metadata()
+             Drive.Fields.revision_metadata()
 
     assert list_comments_fields.metadata.presets.default ==
-             Jido.Connect.Google.Drive.Fields.comment_list()
+             Drive.Fields.comment_list()
 
     assert create_comment_fields.metadata.presets.default ==
-             Jido.Connect.Google.Drive.Fields.comment_metadata()
+             Drive.Fields.comment_metadata()
 
     assert list_replies_fields.metadata.presets.default ==
-             Jido.Connect.Google.Drive.Fields.reply_list()
+             Drive.Fields.reply_list()
 
     assert create_reply_fields.metadata.presets.default ==
-             Jido.Connect.Google.Drive.Fields.reply_metadata()
+             Drive.Fields.reply_metadata()
 
     assert list_shared_drives_fields.metadata.presets.default ==
-             Jido.Connect.Google.Drive.Fields.shared_drive_list()
+             Drive.Fields.shared_drive_list()
 
     assert create_shared_drive_fields.metadata.presets.default ==
-             Jido.Connect.Google.Drive.Fields.shared_drive_metadata()
+             Drive.Fields.shared_drive_metadata()
 
     for operation <- spec.actions ++ spec.triggers do
       assert operation.auth_profile == :user

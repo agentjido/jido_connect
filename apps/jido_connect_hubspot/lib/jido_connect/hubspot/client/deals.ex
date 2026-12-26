@@ -8,6 +8,7 @@ defmodule Jido.Connect.HubSpot.Client.Deals do
   @object_path "/crm/v3/objects/deals"
 
   @doc "Gets a single HubSpot deal by ID."
+  @spec get_deal(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_deal(%{deal_id: deal_id} = params, access_token)
       when is_binary(deal_id) and is_binary(access_token) do
     defaults = [properties: Params.default_deal_properties()]
@@ -25,6 +26,7 @@ defmodule Jido.Connect.HubSpot.Client.Deals do
   end
 
   @doc "Lists HubSpot deals with optional pagination and property selection."
+  @spec list_deals(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_deals(params, access_token) when is_map(params) and is_binary(access_token) do
     defaults = [properties: Params.default_deal_properties()]
 
@@ -35,6 +37,7 @@ defmodule Jido.Connect.HubSpot.Client.Deals do
   end
 
   @doc "Searches HubSpot deals with query or filter groups."
+  @spec search_deals(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def search_deals(params, access_token) when is_map(params) and is_binary(access_token) do
     defaults = [properties: Params.default_deal_properties()]
 
@@ -48,6 +51,7 @@ defmodule Jido.Connect.HubSpot.Client.Deals do
   end
 
   @doc "Creates a new HubSpot CRM deal."
+  @spec create_deal(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_deal(params, access_token) when is_map(params) and is_binary(access_token) do
     body = Params.deal_write_body(params)
 
@@ -61,6 +65,7 @@ defmodule Jido.Connect.HubSpot.Client.Deals do
   end
 
   @doc "Updates an existing HubSpot CRM deal by ID."
+  @spec update_deal(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def update_deal(%{deal_id: deal_id} = params, access_token)
       when is_binary(deal_id) and is_binary(access_token) do
     body = Params.deal_write_body(params)

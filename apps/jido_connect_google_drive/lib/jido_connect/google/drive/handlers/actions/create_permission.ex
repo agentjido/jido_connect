@@ -20,9 +20,8 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.CreatePermission do
   defp validate_permission(input) do
     with :ok <- validate_member(:type, Data.get(input, :type), @permission_types),
          :ok <- validate_member(:role, Data.get(input, :role), @permission_roles),
-         :ok <- validate_target(input),
-         :ok <- validate_owner_transfer(input) do
-      :ok
+         :ok <- validate_target(input) do
+      validate_owner_transfer(input)
     end
   end
 

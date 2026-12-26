@@ -57,24 +57,15 @@ defmodule Jido.Connect.Google.Drive.CollectionChanges do
       signal_pages = [page_signals | signal_pages]
       latest_checkpoint = page.new_start_page_token || latest_checkpoint
 
-      case page.next_page_token do
-        nil ->
-          finish_pages(signal_pages, latest_checkpoint)
-
-        page_token ->
-          if MapSet.member?(seen, page_token) do
-            invalid_repeated_page_token(page_token)
-          else
-            fetch_pages(
-              client,
-              Map.put(params, :page_token, page_token),
-              access_token,
-              signal_pages,
-              latest_checkpoint,
-              MapSet.put(seen, page_token)
-            )
-          end
-      end
+      next_page(
+        page.next_page_token,
+        client,
+        params,
+        access_token,
+        signal_pages,
+        latest_checkpoint,
+        seen
+      )
     end
   end
 
@@ -241,5 +232,34 @@ defmodule Jido.Connect.Google.Drive.CollectionChanges do
     Checkpoint.invalid_response("Google Drive collection changes repeated nextPageToken", %{
       next_page_token: page_token
     })
+  end
+
+  defp next_page(
+         next_page_token,
+         client,
+         params,
+         access_token,
+         signal_pages,
+         latest_checkpoint,
+         seen
+       ) do
+    case next_page_token do
+      nil ->
+        finish_pages(signal_pages, latest_checkpoint)
+
+      page_token ->
+        if MapSet.member?(seen, page_token) do
+          invalid_repeated_page_token(page_token)
+        else
+          fetch_pages(
+            client,
+            Map.put(params, :page_token, page_token),
+            access_token,
+            signal_pages,
+            latest_checkpoint,
+            MapSet.put(seen, page_token)
+          )
+        end
+    end
   end
 end

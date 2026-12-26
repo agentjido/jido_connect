@@ -16,6 +16,7 @@ defmodule Jido.Connect.Zendesk.Client do
   # ---------------------------------------------------------------------------
 
   @doc "Lists tickets with optional pagination and sorting."
+  @spec list_tickets(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list_tickets(access_token, opts \\ [])
       when is_binary(access_token) and is_list(opts) do
     params =
@@ -33,6 +34,7 @@ defmodule Jido.Connect.Zendesk.Client do
   end
 
   @doc "Searches tickets using a Zendesk query string."
+  @spec search_tickets(String.t(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def search_tickets(query, access_token, opts \\ [])
       when is_binary(query) and is_binary(access_token) and is_list(opts) do
     params =
@@ -50,6 +52,7 @@ defmodule Jido.Connect.Zendesk.Client do
   end
 
   @doc "Fetches a single ticket by ID."
+  @spec get_ticket(integer(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def get_ticket(ticket_id, access_token, opts \\ [])
       when is_integer(ticket_id) and is_binary(access_token) and is_list(opts) do
     access_token
@@ -63,6 +66,7 @@ defmodule Jido.Connect.Zendesk.Client do
   # ---------------------------------------------------------------------------
 
   @doc "Lists comments for a given ticket."
+  @spec list_ticket_comments(integer(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list_ticket_comments(ticket_id, access_token, opts \\ [])
       when is_integer(ticket_id) and is_binary(access_token) and is_list(opts) do
     params =
@@ -82,6 +86,7 @@ defmodule Jido.Connect.Zendesk.Client do
   # ---------------------------------------------------------------------------
 
   @doc "Lists users with optional pagination and role filter."
+  @spec list_users(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list_users(access_token, opts \\ [])
       when is_binary(access_token) and is_list(opts) do
     params =
@@ -102,6 +107,7 @@ defmodule Jido.Connect.Zendesk.Client do
   # ---------------------------------------------------------------------------
 
   @doc "Lists organizations with optional pagination."
+  @spec list_organizations(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list_organizations(access_token, opts \\ [])
       when is_binary(access_token) and is_list(opts) do
     params =
@@ -121,6 +127,7 @@ defmodule Jido.Connect.Zendesk.Client do
   # ---------------------------------------------------------------------------
 
   @doc "Creates a new Zendesk ticket."
+  @spec create_ticket(map(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def create_ticket(attrs, access_token, opts \\ [])
       when is_map(attrs) and is_binary(access_token) and is_list(opts) do
     payload = build_ticket_payload(attrs)
@@ -132,6 +139,7 @@ defmodule Jido.Connect.Zendesk.Client do
   end
 
   @doc "Updates a Zendesk ticket by ID."
+  @spec update_ticket(integer(), map(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def update_ticket(ticket_id, attrs, access_token, opts \\ [])
       when is_integer(ticket_id) and is_map(attrs) and is_binary(access_token) and
              is_list(opts) do
@@ -144,6 +152,8 @@ defmodule Jido.Connect.Zendesk.Client do
   end
 
   @doc "Adds a comment to a Zendesk ticket."
+  @spec add_ticket_comment(integer(), map(), String.t(), keyword()) ::
+          {:ok, map()} | {:error, term()}
   def add_ticket_comment(ticket_id, comment_attrs, access_token, opts \\ [])
       when is_integer(ticket_id) and is_map(comment_attrs) and is_binary(access_token) and
              is_list(opts) do
@@ -160,10 +170,12 @@ defmodule Jido.Connect.Zendesk.Client do
   # ---------------------------------------------------------------------------
 
   @doc "Returns the configured or injected client module."
+  @spec resolve(map()) :: module()
   def resolve(%{zendesk_client: client}) when is_atom(client), do: client
   def resolve(_credentials), do: __MODULE__
 
   @doc "Extracts the bearer token from credential fields."
+  @spec credential_token(map()) :: String.t() | nil
   def credential_token(credentials) do
     Map.get(credentials, :api_key) || Map.get(credentials, :access_token)
   end

@@ -3,15 +3,16 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.FreeBusyRequest do
 
   alias Jido.Connect.{Data, Error}
 
+  @spec validate(map()) :: :ok | {:error, term()}
   def validate(input) do
     with :ok <- validate_calendar_ids(input),
          :ok <- validate_time_range(input),
-         :ok <- validate_limit(input, :group_expansion_max, 100),
-         :ok <- validate_limit(input, :calendar_expansion_max, 50) do
-      :ok
+         :ok <- validate_limit(input, :group_expansion_max, 100) do
+      validate_limit(input, :calendar_expansion_max, 50)
     end
   end
 
+  @spec normalize(map()) :: map()
   def normalize(input) do
     input
     |> normalize_calendar_ids()

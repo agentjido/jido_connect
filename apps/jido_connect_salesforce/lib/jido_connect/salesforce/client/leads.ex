@@ -4,6 +4,7 @@ defmodule Jido.Connect.Salesforce.Client.Leads do
   alias Jido.Connect.Salesforce.Client.{Params, Transport}
 
   @doc "Creates a new Salesforce lead."
+  @spec create_lead(map(), map()) :: {:ok, map()} | {:error, term()}
   def create_lead(params, credentials) when is_map(params) and is_map(credentials) do
     access_token = credentials[:access_token] || credentials[:api_key]
     instance_url = credentials[:instance_url] || Transport.default_instance_url()
@@ -16,6 +17,7 @@ defmodule Jido.Connect.Salesforce.Client.Leads do
   end
 
   @doc "Updates an existing Salesforce lead."
+  @spec update_lead(map(), map()) :: {:ok, map()} | {:error, term()}
   def update_lead(%{lead_id: lead_id} = params, credentials)
       when is_binary(lead_id) and is_map(credentials) do
     access_token = credentials[:access_token] || credentials[:api_key]

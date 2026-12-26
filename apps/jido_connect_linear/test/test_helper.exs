@@ -3,6 +3,8 @@ ExUnit.start()
 defmodule Jido.Connect.Linear.MockClient do
   @moduledoc false
 
+  alias Jido.Connect.Error
+
   def get_issue("LIN-123", {:api_key, "token"}, _opts) do
     {:ok,
      %{
@@ -69,7 +71,7 @@ defmodule Jido.Connect.Linear.MockClient do
   end
 
   def update_issue("LIN-ERR", _fields, {:api_key, "token"}) do
-    {:error, Jido.Connect.Error.provider("Linear API error", reason: :graphql_error)}
+    {:error, Error.provider("Linear API error", reason: :graphql_error)}
   end
 
   def update_issue(_issue_id, _fields, {:api_key, "token"}) do
@@ -89,7 +91,7 @@ defmodule Jido.Connect.Linear.MockClient do
   end
 
   def add_comment("LIN-ERR", _body_text, {:api_key, "token"}) do
-    {:error, Jido.Connect.Error.provider("Linear API error", reason: :graphql_error)}
+    {:error, Error.provider("Linear API error", reason: :graphql_error)}
   end
 
   def add_comment(_issue_id, _body_text, {:api_key, "token"}) do

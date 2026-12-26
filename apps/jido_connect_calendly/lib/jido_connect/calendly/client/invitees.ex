@@ -7,6 +7,7 @@ defmodule Jido.Connect.Calendly.Client.Invitees do
   @base_path "/scheduled_events"
 
   @doc "Lists Calendly invitees for a given scheduled event URI."
+  @spec list_invitees(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_invitees(%{event_uri: event_uri} = params, access_token)
       when is_binary(event_uri) and is_binary(access_token) do
     event_uuid = extract_uuid(event_uri)
@@ -21,6 +22,7 @@ defmodule Jido.Connect.Calendly.Client.Invitees do
   end
 
   @doc "Gets a single Calendly invitee by event URI and invitee URI."
+  @spec get_invitee(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_invitee(%{event_uri: event_uri, uri: uri} = _params, access_token)
       when is_binary(event_uri) and is_binary(uri) and is_binary(access_token) do
     event_uuid = extract_uuid(event_uri)
@@ -33,6 +35,7 @@ defmodule Jido.Connect.Calendly.Client.Invitees do
   end
 
   @doc "Cancels a Calendly invitee by event URI and invitee URI with an optional reason."
+  @spec cancel_invitee(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def cancel_invitee(%{event_uri: event_uri, uri: uri} = params, access_token)
       when is_binary(event_uri) and is_binary(uri) and is_binary(access_token) do
     event_uuid = extract_uuid(event_uri)

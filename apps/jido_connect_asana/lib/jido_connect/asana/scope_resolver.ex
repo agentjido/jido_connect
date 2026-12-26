@@ -34,6 +34,7 @@ defmodule Jido.Connect.Asana.ScopeResolver do
   }
 
   @spec required_scopes(term(), term(), term()) :: [String.t()]
+  @doc "Returns the scopes required to run the requested operation."
   def required_scopes(operation, _input, _connection) do
     operation
     |> operation_id()

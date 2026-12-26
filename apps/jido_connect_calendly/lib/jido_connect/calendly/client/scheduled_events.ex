@@ -7,6 +7,7 @@ defmodule Jido.Connect.Calendly.Client.ScheduledEvents do
   @path "/scheduled_events"
 
   @doc "Lists Calendly scheduled events with optional user/organization scope, date filters, and pagination."
+  @spec list_scheduled_events(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_scheduled_events(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -16,6 +17,7 @@ defmodule Jido.Connect.Calendly.Client.ScheduledEvents do
   end
 
   @doc "Gets a single Calendly scheduled event by URI."
+  @spec get_scheduled_event(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_scheduled_event(%{uri: uri} = _params, access_token)
       when is_binary(uri) and is_binary(access_token) do
     uuid = extract_uuid(uri)

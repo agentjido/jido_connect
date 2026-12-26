@@ -48,7 +48,7 @@ defmodule Jido.Connect.Zendesk.WebhookTest do
       assert {:ok, signal} = Webhook.normalize_event(payload)
       assert signal.event_type == "Ticket Created"
       assert signal.change_type == "created"
-      assert signal.ticket_id == 12345
+      assert signal.ticket_id == 12_345
       assert signal.subject == "Cannot reset password"
       assert signal.status == "open"
       assert signal.priority == "normal"
@@ -71,7 +71,7 @@ defmodule Jido.Connect.Zendesk.WebhookTest do
       assert {:ok, signal} = Webhook.normalize_event(payload)
       assert signal.event_type == "Ticket Updated"
       assert signal.change_type == "updated"
-      assert signal.ticket_id == 12345
+      assert signal.ticket_id == 12_345
       assert signal.status == "solved"
       assert signal.tags == ["password", "login", "urgent", "resolved"]
       assert signal.previous != nil
@@ -87,11 +87,11 @@ defmodule Jido.Connect.Zendesk.WebhookTest do
       assert {:ok, signal} = Webhook.normalize_event(payload)
       assert signal.event_type == "Comment Created"
       assert signal.change_type == "created"
-      assert signal.comment_id == 50001
+      assert signal.comment_id == 50_001
       assert signal.comment_body =~ "checked the email configuration"
       assert signal.comment_public == true
       assert signal.comment_author_id == 9001
-      assert signal.ticket_id == 12345
+      assert signal.ticket_id == 12_345
       assert signal.ticket_subject == "Cannot reset password"
     end
   end
@@ -130,7 +130,7 @@ defmodule Jido.Connect.Zendesk.WebhookTest do
     test "returns error when ticket context is missing for comment" do
       payload = %{
         "type" => "Comment Created",
-        "current" => %{"id" => 50001, "body" => "hello"},
+        "current" => %{"id" => 50_001, "body" => "hello"},
         "ticket" => nil
       }
 
@@ -168,7 +168,7 @@ defmodule Jido.Connect.Zendesk.WebhookTest do
 
   describe "ticket_id/1" do
     test "extracts ticket ID from ticket payload" do
-      assert Webhook.ticket_id(%{"ticket" => %{"id" => 12345}}) == 12345
+      assert Webhook.ticket_id(%{"ticket" => %{"id" => 12_345}}) == 12_345
     end
 
     test "extracts ticket ID from current payload" do

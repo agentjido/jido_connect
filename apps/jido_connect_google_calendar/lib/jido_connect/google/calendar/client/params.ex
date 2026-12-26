@@ -54,12 +54,15 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   ]
 
   @doc "Default calendar-list entry fields used by read actions."
+  @spec default_calendar_fields() :: String.t()
   def default_calendar_fields, do: Enum.join(@default_calendar_fields, ",")
 
   @doc "Default event fields used by read actions."
+  @spec default_event_fields() :: String.t()
   def default_event_fields, do: Enum.join(@default_event_fields, ",")
 
   @doc "Builds query params for `calendarList.list`."
+  @spec list_calendars_params(map()) :: map()
   def list_calendars_params(params) do
     %{
       maxResults: Data.get(params, :page_size, 100),
@@ -74,6 +77,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds query params for calendar get-style requests."
+  @spec get_calendar_params(map()) :: map()
   def get_calendar_params(params) do
     %{
       fields: Data.get(params, :fields)
@@ -82,6 +86,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds query params for `events.list`."
+  @spec list_events_params(map()) :: map()
   def list_events_params(params) do
     %{
       maxResults: Data.get(params, :page_size, 250),
@@ -104,6 +109,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds query params for `events.watch`."
+  @spec watch_events_params(map()) :: map()
   def watch_events_params(params) do
     %{
       eventTypes: Data.get(params, :event_types)
@@ -112,6 +118,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds query params for `events.get`."
+  @spec get_event_params(map()) :: map()
   def get_event_params(params) do
     %{
       fields: Data.get(params, :fields, default_event_fields()),
@@ -122,6 +129,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds query params for `events.instances`."
+  @spec event_instances_params(map()) :: map()
   def event_instances_params(params) do
     %{
       maxResults: Data.get(params, :page_size, 250),
@@ -138,6 +146,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds query params for `events.insert` and `events.patch`."
+  @spec event_mutation_params(map()) :: map()
   def event_mutation_params(params) do
     %{
       fields: Data.get(params, :fields, default_event_fields()),
@@ -150,6 +159,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds query params for `events.delete`."
+  @spec delete_event_params(map()) :: map()
   def delete_event_params(params) do
     %{
       sendUpdates: Data.get(params, :send_updates)
@@ -158,6 +168,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds query params for `events.move`."
+  @spec event_move_params(map()) :: map()
   def event_move_params(params) do
     %{
       destination: destination_calendar_id(params),
@@ -173,6 +184,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds a Google Calendar freeBusy request body."
+  @spec free_busy_body(map()) :: map()
   def free_busy_body(params) do
     %{
       timeMin: Data.get(params, :time_min),
@@ -186,6 +198,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds a Calendars resource body."
+  @spec calendar_body(map()) :: map()
   def calendar_body(params) do
     %{
       summary: Data.get(params, :summary),
@@ -199,6 +212,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds query params for CalendarList mutations."
+  @spec calendar_list_mutation_params(map()) :: map()
   def calendar_list_mutation_params(params) do
     %{
       colorRgbFormat: Data.get(params, :color_rgb_format)
@@ -207,6 +221,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds a CalendarList entry body."
+  @spec calendar_list_entry_body(map()) :: map()
   def calendar_list_entry_body(params) do
     %{
       id: Data.get(params, :calendar_id),
@@ -223,6 +238,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds query params for `acl.list`."
+  @spec list_acl_params(map()) :: map()
   def list_acl_params(params) do
     %{
       maxResults: Data.get(params, :page_size, 100),
@@ -235,6 +251,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds query params for `acl.get`."
+  @spec get_acl_params(map()) :: map()
   def get_acl_params(params) do
     %{
       fields: Data.get(params, :fields, default_acl_fields())
@@ -243,6 +260,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds query params for ACL mutations."
+  @spec acl_mutation_params(map()) :: map()
   def acl_mutation_params(params) do
     %{
       sendNotifications: Data.get(params, :send_notifications)
@@ -251,6 +269,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds an ACL rule body."
+  @spec acl_rule_body(map()) :: map()
   def acl_rule_body(params) do
     %{
       role: Data.get(params, :role),
@@ -260,6 +279,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds a channel JSON body for Calendar watch requests."
+  @spec watch_channel_body(map()) :: map()
   def watch_channel_body(params) do
     ttl =
       Data.get(params, :ttl_seconds) ||
@@ -276,6 +296,7 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds a channel JSON body for `channels.stop`."
+  @spec stop_channel_body(map()) :: map()
   def stop_channel_body(params) do
     %{
       id: Data.get(params, :channel_id),
@@ -285,9 +306,11 @@ defmodule Jido.Connect.Google.Calendar.Client.Params do
   end
 
   @doc "Builds a Google Calendar event body for create requests."
+  @spec event_create_body(map()) :: map()
   def event_create_body(params), do: event_body(params, include_id?: true)
 
   @doc "Builds a Google Calendar event body for patch requests."
+  @spec event_update_body(map()) :: map()
   def event_update_body(params), do: event_body(params, include_id?: false)
 
   defp calendar_list_fields,

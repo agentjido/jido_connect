@@ -5,6 +5,7 @@ defmodule Jido.Connect.Asana.Client.Workspaces do
 
   @opt_fields ~w(name resource_type is_organization email_domains)
 
+  @doc "Lists workspaces with the supplied filters and pagination options."
   @spec list(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list(access_token, opts \\ []) when is_binary(access_token) and is_list(opts) do
     params =

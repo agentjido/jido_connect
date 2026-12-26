@@ -5,12 +5,12 @@ defmodule Jido.Connect.HubSpot.NormalizerTest do
     Company,
     Contact,
     Deal,
+    Normalizer,
     Note,
     Owner,
     Pagination,
     Pipeline,
-    PipelineStage,
-    Normalizer
+    PipelineStage
   }
 
   # ---------------------------------------------------------------------------

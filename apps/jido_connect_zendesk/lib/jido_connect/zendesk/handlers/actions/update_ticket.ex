@@ -7,9 +7,8 @@ defmodule Jido.Connect.Zendesk.Handlers.Actions.UpdateTicket do
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          token <- Client.credential_token(credentials),
-         attrs <- build_attrs(input),
-         {:ok, ticket} <- client.update_ticket(input.ticket_id, attrs, token, []) do
-      {:ok, ticket}
+         attrs <- build_attrs(input) do
+      client.update_ticket(input.ticket_id, attrs, token, [])
     end
   end
 

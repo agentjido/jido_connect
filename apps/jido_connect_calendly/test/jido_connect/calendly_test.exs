@@ -65,7 +65,7 @@ defmodule Jido.Connect.CalendlyTest do
     assert %{
              name: "calendly",
              module: Jido.Connect.Calendly.Plugin
-           } = Jido.Connect.Calendly.Plugin.plugin_spec()
+           } = Calendly.Plugin.plugin_spec()
   end
 
   test "exposes curated catalog pack delegates" do

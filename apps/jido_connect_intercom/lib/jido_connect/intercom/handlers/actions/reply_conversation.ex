@@ -10,10 +10,8 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.ReplyConversation do
            validate_conversation_id(Map.get(input, :conversation_id)),
          {:ok, _body} <- validate_body(Map.get(input, :body)),
          {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, part} <-
-           client.reply_conversation(conversation_id, input, token, []) do
-      {:ok, part}
+         token <- Client.credential_token(credentials) do
+      client.reply_conversation(conversation_id, input, token, [])
     end
   end
 

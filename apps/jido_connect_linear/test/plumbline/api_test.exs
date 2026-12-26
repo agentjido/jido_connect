@@ -19,15 +19,15 @@ defmodule JidoConnectLinear.PublicAPITest do
   end
 
   public_api Jido.Connect.Linear.Client.Response do
-    @function handle_comment_response: 1
-    @function handle_comments_list_response: 1
-    @function handle_graphql_response: 1
-    @function handle_issue_create_response: 1
-    @function handle_issue_response: 1
-    @function handle_issue_search_response: 1
-    @function handle_issue_update_response: 1
-    @function handle_team_get_response: 1
-    @function handle_team_list_response: 1
+    @spec handle_comment_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_comments_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_graphql_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_issue_create_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_issue_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_issue_search_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_issue_update_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_team_get_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_team_list_response(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Linear.Client.Transport do
@@ -44,21 +44,29 @@ defmodule JidoConnectLinear.PublicAPITest do
   end
 
   public_api Jido.Connect.Linear.Client do
-    @function add_comment: 3
-    @function create_issue: 2
-    @function credential_token: 1
     @function get_issue: 2
-    @function get_issue: 3
     @function get_team: 2
-    @function get_team: 3
     @function list_comments: 2
-    @function list_comments: 3
     @function list_teams: 1
-    @function list_teams: 2
-    @function resolve: 1
     @function search_issues: 2
-    @function search_issues: 3
-    @function update_issue: 3
+    @spec add_comment(String.t(), String.t(), String.t() | {:api_key | :oauth2, String.t()}) ::
+            {:error, term()} | {:ok, map()}
+    @spec create_issue(map(), String.t() | {:api_key | :oauth2, String.t()}) ::
+            {:error, term()} | {:ok, map()}
+    @spec credential_token(map()) :: nil | {:api_key | :oauth2, String.t()}
+    @spec get_issue(String.t(), String.t() | {:api_key | :oauth2, String.t()}, keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec get_team(String.t(), String.t() | {:api_key | :oauth2, String.t()}, keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec list_comments(String.t(), String.t() | {:api_key | :oauth2, String.t()}, keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec list_teams(String.t() | {:api_key | :oauth2, String.t()}, keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec resolve(map()) :: module()
+    @spec search_issues(map(), String.t() | {:api_key | :oauth2, String.t()}, keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec update_issue(String.t(), map(), String.t() | {:api_key | :oauth2, String.t()}) ::
+            {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Linear.Comment do
@@ -246,7 +254,7 @@ defmodule JidoConnectLinear.PublicAPITest do
   end
 
   public_api Jido.Connect.Linear.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Linear.State do

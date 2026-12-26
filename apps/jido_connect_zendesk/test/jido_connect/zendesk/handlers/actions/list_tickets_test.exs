@@ -13,7 +13,7 @@ defmodule Jido.Connect.Zendesk.Handlers.Actions.ListTicketsTest do
 
       assert {:ok, result} = ListTickets.run(input, runtime)
       assert length(result.items) == 2
-      assert hd(result.items).id == 12345
+      assert hd(result.items).id == 12_345
       assert hd(result.items).subject == "Cannot reset password"
       assert result.count == 2
       assert result.next_page =~ "page=2"

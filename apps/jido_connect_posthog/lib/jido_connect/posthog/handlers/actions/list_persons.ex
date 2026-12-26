@@ -1,6 +1,8 @@
 defmodule Jido.Connect.PostHog.Handlers.Actions.ListPersons do
   @moduledoc false
 
+  alias Jido.Connect.PostHog.Client.Transport
+
   alias Jido.Connect.PostHog.Client
 
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
@@ -12,12 +14,10 @@ defmodule Jido.Connect.PostHog.Handlers.Actions.ListPersons do
       {:ok, normalize_persons(body)}
     else
       {:ok, %Req.Response{status: status, body: body}} ->
-        Jido.Connect.PostHog.Client.Transport.handle_error_response(
-          {:ok, %{status: status, body: body}}
-        )
+        Transport.handle_error_response({:ok, %{status: status, body: body}})
 
       {:error, reason} ->
-        Jido.Connect.PostHog.Client.Transport.handle_error_response({:error, reason})
+        Transport.handle_error_response({:error, reason})
     end
   end
 

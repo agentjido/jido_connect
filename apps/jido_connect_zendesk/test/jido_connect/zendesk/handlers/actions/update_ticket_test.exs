@@ -5,19 +5,19 @@ defmodule Jido.Connect.Zendesk.Handlers.Actions.UpdateTicketTest do
 
   describe "run/2" do
     test "updates ticket status" do
-      input = %{ticket_id: 12345, status: "solved"}
+      input = %{ticket_id: 12_345, status: "solved"}
 
       runtime = %{
         credentials: %{zendesk_client: Jido.Connect.Zendesk.MockClient, api_key: "token"}
       }
 
       assert {:ok, ticket} = UpdateTicket.run(input, runtime)
-      assert ticket.id == 12345
+      assert ticket.id == 12_345
       assert ticket.status == "solved"
     end
 
     test "updates ticket assignee and group" do
-      input = %{ticket_id: 12345, assignee_id: 9002, group_id: 102}
+      input = %{ticket_id: 12_345, assignee_id: 9002, group_id: 102}
 
       runtime = %{
         credentials: %{zendesk_client: Jido.Connect.Zendesk.MockClient, api_key: "token"}
@@ -29,7 +29,7 @@ defmodule Jido.Connect.Zendesk.Handlers.Actions.UpdateTicketTest do
     end
 
     test "replaces tags on ticket" do
-      input = %{ticket_id: 12345, tags: ["resolved", "escalated"]}
+      input = %{ticket_id: 12_345, tags: ["resolved", "escalated"]}
 
       runtime = %{
         credentials: %{zendesk_client: Jido.Connect.Zendesk.MockClient, api_key: "token"}
@@ -40,7 +40,7 @@ defmodule Jido.Connect.Zendesk.Handlers.Actions.UpdateTicketTest do
     end
 
     test "appends additional tags to ticket" do
-      input = %{ticket_id: 12345, additional_tags: ["vip"]}
+      input = %{ticket_id: 12_345, additional_tags: ["vip"]}
 
       runtime = %{
         credentials: %{zendesk_client: Jido.Connect.Zendesk.MockClient, api_key: "token"}
@@ -52,7 +52,7 @@ defmodule Jido.Connect.Zendesk.Handlers.Actions.UpdateTicketTest do
     end
 
     test "removes tags from ticket" do
-      input = %{ticket_id: 12345, remove_tags: ["test"]}
+      input = %{ticket_id: 12_345, remove_tags: ["test"]}
 
       runtime = %{
         credentials: %{zendesk_client: Jido.Connect.Zendesk.MockClient, api_key: "token"}
@@ -63,7 +63,7 @@ defmodule Jido.Connect.Zendesk.Handlers.Actions.UpdateTicketTest do
     end
 
     test "updates priority and type together" do
-      input = %{ticket_id: 12345, priority: "urgent", type: "problem"}
+      input = %{ticket_id: 12_345, priority: "urgent", type: "problem"}
 
       runtime = %{
         credentials: %{zendesk_client: Jido.Connect.Zendesk.MockClient, api_key: "token"}
@@ -75,7 +75,7 @@ defmodule Jido.Connect.Zendesk.Handlers.Actions.UpdateTicketTest do
     end
 
     test "returns error for not-found ticket" do
-      input = %{ticket_id: 99999, status: "solved"}
+      input = %{ticket_id: 99_999, status: "solved"}
 
       runtime = %{
         credentials: %{zendesk_client: Jido.Connect.Zendesk.MockClient, api_key: "token"}
@@ -86,7 +86,7 @@ defmodule Jido.Connect.Zendesk.Handlers.Actions.UpdateTicketTest do
     end
 
     test "returns error on provider failure" do
-      input = %{ticket_id: 12345, status: "solved"}
+      input = %{ticket_id: 12_345, status: "solved"}
 
       runtime = %{
         credentials: %{zendesk_client: Jido.Connect.Zendesk.MockClient, api_key: "error_token"}

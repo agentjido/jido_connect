@@ -13,7 +13,7 @@ defmodule Jido.Connect.Zendesk.Handlers.Actions.SearchTicketsTest do
 
       assert {:ok, result} = SearchTickets.run(input, runtime)
       assert length(result.items) == 1
-      assert hd(result.items).id == 12345
+      assert hd(result.items).id == 12_345
       assert hd(result.items).subject == "Cannot reset password"
       assert result.count == 1
     end

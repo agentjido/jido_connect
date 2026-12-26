@@ -10,14 +10,14 @@ defmodule Jido.Connect.Zendesk.Handlers.Triggers.TicketChangedWebhookTest do
         "id" => "wh-invocation-001",
         "account_id" => "example",
         "ticket" => %{
-          "id" => 12345,
+          "id" => 12_345,
           "subject" => "Cannot reset password",
           "status" => "open",
           "priority" => "normal",
           "type" => "incident"
         },
         "current" => %{
-          "id" => 12345,
+          "id" => 12_345,
           "subject" => "Cannot reset password",
           "status" => "open"
         },
@@ -27,7 +27,7 @@ defmodule Jido.Connect.Zendesk.Handlers.Triggers.TicketChangedWebhookTest do
       assert {:ok, signal} = TicketChangedWebhook.normalize_signal(delivery)
       assert signal.event_type == "Ticket Created"
       assert signal.change_type == "created"
-      assert signal.ticket_id == 12345
+      assert signal.ticket_id == 12_345
       assert signal.subject == "Cannot reset password"
     end
 
@@ -37,12 +37,12 @@ defmodule Jido.Connect.Zendesk.Handlers.Triggers.TicketChangedWebhookTest do
         "id" => "wh-invocation-002",
         "account_id" => "example",
         "ticket" => %{
-          "id" => 12345,
+          "id" => 12_345,
           "subject" => "Cannot reset password",
           "status" => "solved"
         },
         "current" => %{
-          "id" => 12345,
+          "id" => 12_345,
           "status" => "solved"
         },
         "previous" => %{
@@ -55,7 +55,7 @@ defmodule Jido.Connect.Zendesk.Handlers.Triggers.TicketChangedWebhookTest do
       assert {:ok, signal} = TicketChangedWebhook.normalize_signal(delivery)
       assert signal.event_type == "Ticket Updated"
       assert signal.change_type == "updated"
-      assert signal.ticket_id == 12345
+      assert signal.ticket_id == 12_345
       assert signal.previous != nil
       assert signal.previous[:status] == "open"
     end

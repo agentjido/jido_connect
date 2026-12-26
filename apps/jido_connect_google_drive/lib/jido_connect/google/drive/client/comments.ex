@@ -3,6 +3,8 @@ defmodule Jido.Connect.Google.Drive.Client.Comments do
 
   alias Jido.Connect.Google.Drive.Client.{Params, Response, Transport}
 
+  @doc "Calls the Google Drive `list_comments` operation with `file_id`."
+  @spec list_comments(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_comments(%{file_id: file_id} = params, access_token)
       when is_binary(file_id) and is_binary(access_token) do
     access_token
@@ -14,6 +16,8 @@ defmodule Jido.Connect.Google.Drive.Client.Comments do
     |> Response.handle_comment_list_response()
   end
 
+  @doc "Calls the Google Drive `get_comment` operation with `file_id`, `comment_id`."
+  @spec get_comment(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_comment(%{file_id: file_id, comment_id: comment_id} = params, access_token)
       when is_binary(file_id) and is_binary(comment_id) and is_binary(access_token) do
     access_token
@@ -25,6 +29,8 @@ defmodule Jido.Connect.Google.Drive.Client.Comments do
     |> Response.handle_comment_response()
   end
 
+  @doc "Calls the Google Drive `create_comment` operation with `file_id`."
+  @spec create_comment(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_comment(%{file_id: file_id} = params, access_token)
       when is_binary(file_id) and is_binary(access_token) do
     access_token
@@ -37,6 +43,8 @@ defmodule Jido.Connect.Google.Drive.Client.Comments do
     |> Response.handle_comment_response()
   end
 
+  @doc "Calls the Google Drive `update_comment` operation with `file_id`, `comment_id`."
+  @spec update_comment(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def update_comment(%{file_id: file_id, comment_id: comment_id} = params, access_token)
       when is_binary(file_id) and is_binary(comment_id) and is_binary(access_token) do
     access_token
@@ -49,6 +57,8 @@ defmodule Jido.Connect.Google.Drive.Client.Comments do
     |> Response.handle_comment_response()
   end
 
+  @doc "Calls the Google Drive `delete_comment` operation with `file_id`, `comment_id`."
+  @spec delete_comment(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def delete_comment(%{file_id: file_id, comment_id: comment_id} = params, access_token)
       when is_binary(file_id) and is_binary(comment_id) and is_binary(access_token) do
     access_token

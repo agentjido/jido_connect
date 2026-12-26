@@ -16,11 +16,11 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.FileMutation do
   end
 
   defmacro __using__(operation: operation) do
-    quote bind_quoted: [operation: operation] do
-      @operation operation
+    quote do
+      @operation unquote(operation)
 
       def run(input, %{credentials: credentials}) do
-        Jido.Connect.Google.Drive.Handlers.Actions.FileMutation.run(
+        unquote(__MODULE__).run(
           input,
           credentials,
           @operation
