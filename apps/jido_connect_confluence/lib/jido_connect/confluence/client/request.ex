@@ -8,6 +8,7 @@ defmodule Jido.Connect.Confluence.Client.Request do
 
   @type t :: %__MODULE__{connection: Connection.t(), endpoint: String.t(), credentials: map()}
 
+  @doc "Validates the Cloud tenant and API token credentials."
   @spec new(Connection.t(), map()) :: {:ok, t()} | {:error, Error.error()}
   def new(%Connection{provider: :confluence, profile: :api_token} = connection, credentials)
       when is_map(credentials) do
@@ -34,6 +35,7 @@ defmodule Jido.Connect.Confluence.Client.Request do
      )}
   end
 
+  @doc "Builds a tenant request from the runtime connection and credentials."
   @spec from_runtime(map()) :: {:ok, t()} | {:error, Error.error()}
   def from_runtime(%{
         context: %Context{connection: %Connection{} = connection},
@@ -49,15 +51,18 @@ defmodule Jido.Connect.Confluence.Client.Request do
      )}
   end
 
+  @doc "Reads one credential by key."
   @spec credential(t(), atom()) :: term()
   def credential(%__MODULE__{credentials: credentials}, key), do: Data.get(credentials, key)
 
+  @doc "Returns the account used for this request."
   @spec account(t()) :: String.t()
   def account(%__MODULE__{connection: connection}) do
     subject = connection.subject || %{}
     Data.get(subject, :id) || connection.owner_id
   end
 
+  @doc "Builds an API URL for the validated site."
   @spec url(t(), String.t()) :: String.t()
   def url(%__MODULE__{endpoint: endpoint}, path) when is_binary(path) do
     endpoint <> "/" <> String.trim_leading(path, "/")
@@ -87,17 +92,19 @@ defmodule Jido.Connect.Confluence.Client.Request do
 
     valid_path = uri.path in [nil, "", "/", "/wiki", "/wiki/"]
 
-    valid_host =
-      is_binary(host) and
-        Regex.match?(~r/\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.atlassian\.net\z/, host)
-
-    if uri.scheme == "https" and valid_host and uri.port == 443 and is_nil(uri.userinfo) and
+    if uri.scheme == "https" and tenant_host?(host) and uri.port == 443 and is_nil(uri.userinfo) and
          is_nil(uri.query) and is_nil(uri.fragment) and valid_path do
       {:ok, "https://#{host}/wiki"}
     else
       :error
     end
   end
+
+  defp tenant_host?(host) when is_binary(host) do
+    Regex.match?(~r/\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.atlassian\.net\z/, host)
+  end
+
+  defp tenant_host?(_host), do: false
 
   defp invalid_endpoint(connection_id) do
     {:error,

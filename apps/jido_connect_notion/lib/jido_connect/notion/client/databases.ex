@@ -3,6 +3,7 @@ defmodule Jido.Connect.Notion.Client.Databases do
 
   alias Jido.Connect.Notion.Client.{Response, Transport}
 
+  @doc "Calls the Notion `get_database` operation for the authenticated workspace."
   @spec get_database(String.t(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_database(database_id, access_token)
       when is_binary(database_id) and is_binary(access_token) do
@@ -12,6 +13,7 @@ defmodule Jido.Connect.Notion.Client.Databases do
     |> Response.handle_database_response()
   end
 
+  @doc "Calls the Notion `query_database` operation for the authenticated workspace."
   @spec query_database(String.t(), map(), String.t()) :: {:ok, map()} | {:error, term()}
   def query_database(database_id, params, access_token)
       when is_binary(database_id) and is_map(params) and is_binary(access_token) do

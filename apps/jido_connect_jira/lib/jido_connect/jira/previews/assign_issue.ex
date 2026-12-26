@@ -4,6 +4,7 @@ defmodule Jido.Connect.Jira.Previews.AssignIssue do
   @behaviour Jido.Connect.ActionPreview
 
   @impl true
+  @spec preview(map(), map()) :: map()
   def preview(input, _context) do
     %{
       operation: "assign",

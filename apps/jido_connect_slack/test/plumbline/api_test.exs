@@ -54,153 +54,154 @@ defmodule JidoConnectSlack.PublicAPITest do
   end
 
   public_api Jido.Connect.Slack.Client.Conversations do
-    @function archive_conversation: 2
-    @function create_channel: 2
-    @function get_conversation_history: 2
-    @function get_conversation_info: 2
-    @function invite_conversation: 2
-    @function kick_conversation: 2
-    @function list_channels: 2
-    @function list_conversation_members: 2
-    @function open_conversation: 2
-    @function rename_conversation: 2
-    @function unarchive_conversation: 2
+    @spec archive_conversation(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec create_channel(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_conversation_history(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_conversation_info(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec invite_conversation(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec kick_conversation(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_channels(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_conversation_members(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec open_conversation(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec rename_conversation(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec unarchive_conversation(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Slack.Client.Files do
-    @function delete_file: 2
-    @function search_files: 2
-    @function share_file: 2
-    @function upload_file: 2
+    @spec delete_file(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec search_files(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec share_file(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec upload_file(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Slack.Client.Identity do
-    @function auth_test: 1
-    @function team_info: 2
+    @spec auth_test(String.t()) :: {:error, term()} | {:ok, map()}
+    @spec team_info(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Slack.Client.Messages do
-    @function delete_message: 2
-    @function delete_scheduled_message: 2
-    @function get_thread_replies: 2
-    @function post_ephemeral: 2
-    @function post_message: 2
-    @function schedule_message: 2
-    @function search_messages: 2
-    @function update_message: 2
+    @spec delete_message(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_scheduled_message(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_thread_replies(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec post_ephemeral(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec post_message(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec schedule_message(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec search_messages(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec update_message(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Slack.Client.Normalizer do
-    @function normalize_channel: 1
-    @function normalize_conversation: 1
-    @function normalize_history_message: 2
-    @function normalize_profile: 1
-    @function normalize_user: 1
-    @function normalize_user_info: 1
+    @spec normalize_channel(map()) :: map()
+    @spec normalize_conversation(map()) :: map()
+    @spec normalize_history_message(map(), map()) :: {:error, term()} | {:ok, map()}
+    @spec normalize_profile(map()) :: map() | nil
+    @spec normalize_user(map()) :: map()
+    @spec normalize_user_info(map()) :: map()
   end
 
   public_api Jido.Connect.Slack.Client.Params do
-    @function archive_conversation_params: 1
-    @function complete_upload_params: 2
-    @function conversation_history_params: 1
-    @function conversation_info_params: 1
-    @function conversation_members_params: 1
-    @function create_channel_params: 1
-    @function delete_file_params: 1
-    @function delete_scheduled_message_params: 1
-    @function ephemeral_message_params: 1
-    @function get_reactions_params: 1
-    @function invite_conversation_params: 1
-    @function kick_conversation_params: 1
-    @function list_channels_params: 1
-    @function list_users_params: 1
-    @function lookup_user_by_email_params: 1
-    @function maybe_join_users: 1
-    @function open_conversation_params: 1
-    @function pin_list_params: 1
-    @function pin_params: 1
-    @function reaction_params: 1
-    @function rename_conversation_params: 1
-    @function scheduled_message_params: 1
-    @function search_messages_params: 1
-    @function search_params: 1
-    @function share_file_params: 1
-    @function team_info_params: 1
-    @function thread_replies_params: 1
-    @function unarchive_conversation_params: 1
-    @function upload_url_params: 2
-    @function user_info_params: 1
+    @spec archive_conversation_params(map()) :: map()
+    @spec complete_upload_params(map(), map()) :: map()
+    @spec conversation_history_params(map()) :: map()
+    @spec conversation_info_params(map()) :: map()
+    @spec conversation_members_params(map()) :: map()
+    @spec create_channel_params(map()) :: map()
+    @spec delete_file_params(map()) :: map()
+    @spec delete_scheduled_message_params(map()) :: map()
+    @spec ephemeral_message_params(map()) :: map()
+    @spec get_reactions_params(map()) :: map()
+    @spec invite_conversation_params(map()) :: map()
+    @spec kick_conversation_params(map()) :: map()
+    @spec list_channels_params(map()) :: map()
+    @spec list_users_params(map()) :: map()
+    @spec lookup_user_by_email_params(map()) :: map()
+    @spec maybe_join_users(map()) :: map()
+    @spec open_conversation_params(map()) :: map()
+    @spec pin_list_params(map()) :: map()
+    @spec pin_params(map()) :: map()
+    @spec reaction_params(map()) :: map()
+    @spec rename_conversation_params(map()) :: map()
+    @spec scheduled_message_params(map()) :: map()
+    @spec search_messages_params(map()) :: map()
+    @spec search_params(map()) :: map()
+    @spec share_file_params(map()) :: map()
+    @spec team_info_params(map()) :: map()
+    @spec thread_replies_params(map()) :: map()
+    @spec unarchive_conversation_params(map()) :: map()
+    @spec upload_url_params(map(), binary()) :: map()
+    @spec user_info_params(map()) :: map()
   end
 
   public_api Jido.Connect.Slack.Client.Pins do
-    @function add_pin: 2
-    @function list_pins: 2
-    @function remove_pin: 2
+    @spec add_pin(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_pins(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec remove_pin(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Slack.Client.Presence do
-    @function clear_status: 2
-    @function get_presence: 1
-    @function list_emoji: 1
-    @function set_presence: 2
-    @function set_status: 2
+    @spec clear_status(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_presence(String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_emoji(String.t()) :: {:error, term()} | {:ok, map()}
+    @spec set_presence(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec set_status(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Slack.Client.Reactions do
-    @function add_reaction: 2
-    @function get_reactions: 2
-    @function remove_reaction: 2
+    @spec add_reaction(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_reactions(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec remove_reaction(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Slack.Client.ReadState do
-    @function list_unread_messages: 2
-    @function mark_conversation_read: 2
+    @spec list_unread_messages(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec mark_conversation_read(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Slack.Client.Response do
-    @function handle_add_pin_response: 2
-    @function handle_add_reaction_response: 2
-    @function handle_archive_conversation_response: 2
-    @function handle_channel_list_response: 1
-    @function handle_complete_upload_response: 2
-    @function handle_conversation_history_response: 2
-    @function handle_conversation_info_response: 2
-    @function handle_conversation_members_response: 2
-    @function handle_create_channel_response: 1
-    @function handle_delete_file_response: 2
-    @function handle_delete_message_response: 1
-    @function handle_delete_scheduled_message_response: 2
-    @function handle_ephemeral_message_response: 2
-    @function handle_error_response: 1
-    @function handle_file_content_response: 1
-    @function handle_get_reactions_response: 2
-    @function handle_invite_conversation_response: 2
-    @function handle_kick_conversation_response: 2
-    @function handle_lookup_user_by_email_response: 1
-    @function handle_map_response: 1
-    @function handle_message_response: 1
-    @function handle_open_conversation_response: 1
-    @function handle_pin_list_response: 2
-    @function handle_remove_pin_response: 2
-    @function handle_remove_reaction_response: 2
-    @function handle_rename_conversation_response: 1
-    @function handle_scheduled_message_response: 1
-    @function handle_search_files_response: 1
-    @function handle_search_messages_response: 1
-    @function handle_share_file_response: 2
-    @function handle_team_info_response: 1
-    @function handle_thread_replies_response: 2
-    @function handle_unarchive_conversation_response: 2
-    @function handle_upload_url_response: 1
-    @function handle_user_info_response: 1
-    @function handle_user_list_response: 1
     @function invited_users: 2
-    @function normalize_invite_errors: 1
     @function normalize_pinned_item: 1
-    @function normalize_post_at: 1
     @function reactions_target: 2
-    @function search_total_count: 1
-    @function target_reactions: 1
+    @spec handle_add_pin_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_add_reaction_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_archive_conversation_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_channel_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_complete_upload_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_conversation_history_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_conversation_info_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_conversation_members_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_create_channel_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_delete_file_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_delete_message_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_delete_scheduled_message_response(term(), map()) ::
+            {:error, term()} | {:ok, map()}
+    @spec handle_ephemeral_message_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_error_response(term()) :: {:error, term()}
+    @spec handle_file_content_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_get_reactions_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_invite_conversation_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_kick_conversation_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_lookup_user_by_email_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_map_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_message_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_open_conversation_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_pin_list_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_remove_pin_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_remove_reaction_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_rename_conversation_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_scheduled_message_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_search_files_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_search_messages_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_share_file_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_team_info_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_thread_replies_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_unarchive_conversation_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_upload_url_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_user_info_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_user_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec normalize_invite_errors(list()) :: [map()]
+    @spec normalize_post_at(term()) :: integer() | nil
+    @spec search_total_count(map()) :: nil | non_neg_integer()
+    @spec target_reactions(map()) :: list()
   end
 
   public_api Jido.Connect.Slack.Client.Transport do
@@ -214,9 +215,9 @@ defmodule JidoConnectSlack.PublicAPITest do
   end
 
   public_api Jido.Connect.Slack.Client.Users do
-    @function list_users: 2
-    @function lookup_user_by_email: 2
-    @function user_info: 2
+    @spec list_users(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec lookup_user_by_email(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec user_info(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Slack.Client do
@@ -350,17 +351,17 @@ defmodule JidoConnectSlack.PublicAPITest do
   end
 
   public_api Jido.Connect.Slack.OAuth do
-    @function authorize_url: 1
     @function bot_credential_lease: 2
-    @function bot_credential_lease: 3
     @function exchange_code: 1
-    @function exchange_code: 2
     @function user_credential_lease: 2
-    @function user_credential_lease: 3
+    @spec authorize_url(keyword()) :: String.t()
+    @spec bot_credential_lease(map(), map(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec exchange_code(String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec user_credential_lease(map(), map(), keyword()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Slack.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), term()) :: [String.t()]
   end
 
   public_api Jido.Connect.Slack.Webhook do
@@ -368,13 +369,13 @@ defmodule JidoConnectSlack.PublicAPITest do
     @function normalize_signal: 1
     @function normalize_signal: 2
     @function parse_headers: 1
-    @function url_verification_challenge: 1
     @function verify_delivery: 3
     @function verify_delivery: 4
     @function verify_request: 3
     @function verify_request: 4
     @function verify_signature: 3
     @function verify_signature: 4
+    @spec url_verification_challenge(term()) :: {:error, term()} | {:ok, String.t()}
   end
 
   public_api Jido.Connect.Slack do

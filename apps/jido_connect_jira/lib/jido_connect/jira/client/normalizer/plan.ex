@@ -3,6 +3,7 @@ defmodule Jido.Connect.Jira.Client.Normalizer.Plan do
 
   alias Jido.Connect.Jira.Client.Normalizer.{Collection, Value}
 
+  @spec list(map(), map() | keyword()) :: {:ok, map()} | :error
   def list(payload, defaults) when is_map(payload) do
     values = Value.get(payload, :values)
 
@@ -21,6 +22,7 @@ defmodule Jido.Connect.Jira.Client.Normalizer.Plan do
 
   def list(_payload, _defaults), do: :error
 
+  @spec one(map()) :: {:ok, map()} | :error
   def one(payload) when is_map(payload) do
     with {:ok, id} <- Value.id(Value.get(payload, :id)),
          {:ok, name} <- Value.required_string(Value.get(payload, :name)),
@@ -57,6 +59,7 @@ defmodule Jido.Connect.Jira.Client.Normalizer.Plan do
 
   def one(_payload), do: :error
 
+  @spec created_id(term()) :: {:ok, String.t()} | :error
   def created_id(payload), do: Value.id(payload)
 
   defp optional_id(nil), do: {:ok, nil}

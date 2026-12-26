@@ -5,6 +5,8 @@ defmodule Jido.Connect.Slack.Client.Conversations do
   alias Jido.Connect.Slack.Client.{Params, Response, Transport}
   alias Jido.Connect.Slack.Message
 
+  @doc "Calls Slack’s `conversations.list` method."
+  @spec list_channels(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_channels(params, access_token) when is_map(params) and is_binary(access_token) do
     access_token
     |> Transport.request()
@@ -24,6 +26,7 @@ defmodule Jido.Connect.Slack.Client.Conversations do
   on the last page), `has_more` and, when Slack sends it, `is_limited`. There
   is no retry and no further page request.
   """
+  @spec get_conversation_history(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_conversation_history(params, access_token)
       when is_map(params) and is_binary(access_token) do
     with :ok <- validate_history_params(params) do
@@ -37,6 +40,8 @@ defmodule Jido.Connect.Slack.Client.Conversations do
     end
   end
 
+  @doc "Calls Slack’s `conversations.info` method."
+  @spec get_conversation_info(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_conversation_info(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -45,6 +50,8 @@ defmodule Jido.Connect.Slack.Client.Conversations do
     |> Response.handle_conversation_info_response(params)
   end
 
+  @doc "Runs the Slack `create_channel` operation with the supplied token."
+  @spec create_channel(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_channel(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -53,6 +60,8 @@ defmodule Jido.Connect.Slack.Client.Conversations do
     |> Response.handle_create_channel_response()
   end
 
+  @doc "Calls Slack’s `conversations.archive` method."
+  @spec archive_conversation(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def archive_conversation(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -61,6 +70,8 @@ defmodule Jido.Connect.Slack.Client.Conversations do
     |> Response.handle_archive_conversation_response(params)
   end
 
+  @doc "Runs the Slack `unarchive_conversation` operation with the supplied token."
+  @spec unarchive_conversation(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def unarchive_conversation(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -72,6 +83,8 @@ defmodule Jido.Connect.Slack.Client.Conversations do
     |> Response.handle_unarchive_conversation_response(params)
   end
 
+  @doc "Calls Slack’s `conversations.rename` method."
+  @spec rename_conversation(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def rename_conversation(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -80,6 +93,8 @@ defmodule Jido.Connect.Slack.Client.Conversations do
     |> Response.handle_rename_conversation_response()
   end
 
+  @doc "Runs the Slack `invite_conversation` operation with the supplied token."
+  @spec invite_conversation(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def invite_conversation(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -88,6 +103,8 @@ defmodule Jido.Connect.Slack.Client.Conversations do
     |> Response.handle_invite_conversation_response(params)
   end
 
+  @doc "Calls Slack’s `conversations.kick` method."
+  @spec kick_conversation(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def kick_conversation(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -96,6 +113,8 @@ defmodule Jido.Connect.Slack.Client.Conversations do
     |> Response.handle_kick_conversation_response(params)
   end
 
+  @doc "Runs the Slack `open_conversation` operation with the supplied token."
+  @spec open_conversation(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def open_conversation(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -104,6 +123,8 @@ defmodule Jido.Connect.Slack.Client.Conversations do
     |> Response.handle_open_conversation_response()
   end
 
+  @doc "Calls Slack’s `conversations.members` method."
+  @spec list_conversation_members(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_conversation_members(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token

@@ -25,9 +25,8 @@ defmodule Jido.Connect.Slack.Handlers.Actions.RemovePin do
   end
 
   defp validate_input(%{channel: channel, timestamp: timestamp}) do
-    with :ok <- validate_channel(channel),
-         :ok <- validate_timestamp(timestamp) do
-      :ok
+    with :ok <- validate_channel(channel) do
+      validate_timestamp(timestamp)
     end
   end
 

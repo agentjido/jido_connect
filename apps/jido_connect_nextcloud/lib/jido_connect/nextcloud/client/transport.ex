@@ -5,6 +5,7 @@ defmodule Jido.Connect.Nextcloud.Client.Transport do
   alias Jido.Connect.Nextcloud.Client.Credentials
 
   @doc "Builds a Nextcloud Req request for either app-password Basic auth or OAuth bearer auth."
+  @spec request(Credentials.t(), keyword()) :: Req.Request.t()
   def request(%{base_url: base_url} = credentials, opts \\ []) do
     headers =
       [
@@ -24,6 +25,8 @@ defmodule Jido.Connect.Nextcloud.Client.Transport do
   end
 
   @doc "Executes a request with methods Req does not expose as named helpers."
+  @spec request(Req.Request.t(), atom(), keyword()) ::
+          {:ok, Req.Response.t()} | {:error, Exception.t()}
   def request(%Req.Request{} = request, method, opts)
       when method in [:propfind, :search, :mkcol, :move, :copy] do
     Req.request(request, Keyword.put(opts, :method, method))
@@ -33,6 +36,7 @@ defmodule Jido.Connect.Nextcloud.Client.Transport do
     do: Transport.request(request, method, opts)
 
   @doc "Normalizes a Nextcloud provider error response."
+  @spec handle_error_response(term(), keyword()) :: {:error, term()}
   def handle_error_response(response, opts \\ [])
 
   def handle_error_response({:ok, %{status: status, body: body}} = response, opts)
@@ -59,6 +63,8 @@ defmodule Jido.Connect.Nextcloud.Client.Transport do
     )
   end
 
+  @doc "Reports a malformed successful Nextcloud response."
+  @spec invalid_success_response(String.t(), term()) :: {:error, term()}
   def invalid_success_response(message, body) do
     {:error,
      Error.provider(message,

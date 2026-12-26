@@ -1,10 +1,12 @@
 defmodule Jido.Connect.Confluence.Client.Spaces do
   @moduledoc "Confluence Cloud space API boundary."
 
-  alias Jido.Connect.{Error}
   alias Jido.Connect.Confluence.Client.{Normalizer, Request, Transport}
   alias Jido.Connect.Confluence.Input.Spaces, as: SpaceInput
+  alias Jido.Connect.Error
 
+  @doc "Fetches a space by its identifier."
+  @spec get(map(), Request.t()) :: {:ok, map()} | {:error, term()}
   def get(input, %Request{} = request) do
     with {:ok, %{key: key}} <- SpaceInput.validate_get(input) do
       request
@@ -13,6 +15,8 @@ defmodule Jido.Connect.Confluence.Client.Spaces do
     end
   end
 
+  @doc "Looks up a space reference by key."
+  @spec resolve(String.t(), Request.t()) :: {:ok, map()} | {:error, term()}
   def resolve(key, %Request{} = request) do
     with {:ok, %{key: key}} <- SpaceInput.validate_get(%{key: key}) do
       request

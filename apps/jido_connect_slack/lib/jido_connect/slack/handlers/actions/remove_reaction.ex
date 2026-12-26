@@ -27,9 +27,8 @@ defmodule Jido.Connect.Slack.Handlers.Actions.RemoveReaction do
 
   defp validate_input(%{channel: channel, timestamp: timestamp, name: name}) do
     with :ok <- validate_channel(channel),
-         :ok <- validate_timestamp(timestamp),
-         :ok <- validate_reaction_name(name) do
-      :ok
+         :ok <- validate_timestamp(timestamp) do
+      validate_reaction_name(name)
     end
   end
 

@@ -71,6 +71,8 @@ defmodule Jido.Connect.Gmail.ScopeResolver do
     "google.gmail.thread.delete"
   ]
 
+  @doc "Returns the Gmail scopes required by this operation."
+  @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   def required_scopes(operation, input, connection) do
     operation_id = operation_id(operation)
 
@@ -151,14 +153,6 @@ defmodule Jido.Connect.Gmail.ScopeResolver do
       @modify_scope in scopes -> [@modify_scope]
       @mail_scope in scopes -> [@mail_scope]
       true -> [@modify_scope]
-    end
-  end
-
-  defp required_for_operation(operation_id, %{scopes: scopes})
-       when operation_id in @mail_actions and is_list(scopes) do
-    cond do
-      @mail_scope in scopes -> [@mail_scope]
-      true -> [@mail_scope]
     end
   end
 

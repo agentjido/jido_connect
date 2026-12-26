@@ -15,6 +15,7 @@ defmodule Jido.Connect.Jira.Client.Response do
   that cannot be rendered leaves the read intact and sets
   `description_adf_error`.
   """
+  @spec handle_issue_response(term(), list() | nil) :: {:ok, map()} | {:error, term()}
   def handle_issue_response(response, requested_fields \\ nil)
 
   def handle_issue_response({:ok, %{status: status, body: body}}, requested_fields)
@@ -48,6 +49,7 @@ defmodule Jido.Connect.Jira.Client.Response do
   whose description cannot be rendered stays on the page with
   `description_adf_error`, as in `handle_issue_response/2`.
   """
+  @spec handle_issue_search_response(term(), list() | nil) :: {:ok, map()} | {:error, term()}
   def handle_issue_search_response(response, requested_fields \\ nil)
 
   def handle_issue_search_response({:ok, %{status: status, body: body}}, requested_fields)
@@ -67,6 +69,7 @@ defmodule Jido.Connect.Jira.Client.Response do
     do: Transport.handle_error_response(response)
 
   @doc "Handles a Jira issue create response."
+  @spec handle_issue_create_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_issue_create_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     {:ok, Normalizer.normalize_issue(body)}
@@ -80,6 +83,7 @@ defmodule Jido.Connect.Jira.Client.Response do
   def handle_issue_create_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a Jira project list response."
+  @spec handle_project_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_project_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Data.get(body, "values") do
@@ -106,6 +110,7 @@ defmodule Jido.Connect.Jira.Client.Response do
   def handle_project_list_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a single Jira project get response."
+  @spec handle_project_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_project_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     {:ok, normalize_project_map(body)}
@@ -118,6 +123,7 @@ defmodule Jido.Connect.Jira.Client.Response do
   def handle_project_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a Jira field schema list response."
+  @spec handle_field_schema_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_field_schema_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_list(body) do
     {:ok,
@@ -135,6 +141,7 @@ defmodule Jido.Connect.Jira.Client.Response do
   def handle_field_schema_list_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a Jira issue update response (204 No Content)."
+  @spec handle_update_response(term()) :: {:ok, map() | nil} | {:error, term()}
   def handle_update_response({:ok, %{status: 204}}) do
     {:ok, %{updated: true}}
   end
@@ -147,6 +154,7 @@ defmodule Jido.Connect.Jira.Client.Response do
   def handle_update_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a Jira issue transition response (204 No Content)."
+  @spec handle_transition_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_transition_response({:ok, %{status: 204}}) do
     {:ok, %{transitioned: true}}
   end
@@ -159,6 +167,7 @@ defmodule Jido.Connect.Jira.Client.Response do
   def handle_transition_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a Jira issue assign response (204 No Content)."
+  @spec handle_assign_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_assign_response({:ok, %{status: 204}}) do
     {:ok, %{assigned: true}}
   end
@@ -171,6 +180,7 @@ defmodule Jido.Connect.Jira.Client.Response do
   def handle_assign_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a Jira issue comment create response."
+  @spec handle_comment_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_comment_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Normalizer.comment(body) do
@@ -182,6 +192,7 @@ defmodule Jido.Connect.Jira.Client.Response do
   def handle_comment_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles a generic Jira map response."
+  @spec handle_map_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_map_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     {:ok, body}

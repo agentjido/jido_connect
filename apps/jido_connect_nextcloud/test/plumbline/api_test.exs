@@ -13,40 +13,50 @@ defmodule JidoConnectNextcloud.PublicAPITest do
   end
 
   public_api Jido.Connect.Nextcloud.Client.OCS do
-    @function capabilities: 1
-    @function create_share: 2
-    @function delete_share: 2
-    @function get_share: 2
     @function list_shares: 1
-    @function list_shares: 2
-    @function office_launch_token: 4
-    @function search_sharees: 2
-    @function update_share: 3
+    @spec capabilities(map()) :: {:error, Exception.t()} | {:ok, Req.Response.t()}
+    @spec create_share(map(), map()) :: {:error, Exception.t()} | {:ok, Req.Response.t()}
+    @spec delete_share(map(), String.t() | integer()) ::
+            {:error, Exception.t()} | {:ok, Req.Response.t()}
+    @spec get_share(map(), String.t() | integer()) ::
+            {:error, Exception.t()} | {:ok, Req.Response.t()}
+    @spec list_shares(map(), map()) :: {:error, Exception.t()} | {:ok, Req.Response.t()}
+    @spec office_launch_token(map(), String.t() | integer(), String.t(), String.t()) ::
+            {:error, Exception.t()} | {:ok, Req.Response.t()}
+    @spec search_sharees(map(), map()) :: {:error, Exception.t()} | {:ok, Req.Response.t()}
+    @spec update_share(map(), String.t() | integer(), map()) ::
+            {:error, Exception.t()} | {:ok, Req.Response.t()}
   end
 
   public_api Jido.Connect.Nextcloud.Client.Transport do
     @function handle_error_response: 1
-    @function handle_error_response: 2
-    @function invalid_success_response: 2
     @function request: 1
-    @function request: 2
-    @function request: 3
+    @spec handle_error_response(term(), keyword()) :: {:error, term()}
+    @spec invalid_success_response(String.t(), term()) :: {:error, term()}
+    @spec request(Jido.Connect.Nextcloud.Client.Credentials.t(), keyword()) :: Req.Request.t()
+    @spec request(Req.Request.t(), atom(), keyword()) ::
+            {:error, Exception.t()} | {:ok, Req.Response.t()}
   end
 
   public_api Jido.Connect.Nextcloud.Client.WebDAV do
     @function copy: 3
-    @function copy: 4
-    @function delete: 2
-    @function download: 2
-    @function mkcol: 2
     @function move: 3
-    @function move: 4
     @function propfind: 2
-    @function propfind: 3
     @function search: 2
-    @function search: 3
     @function upload: 3
-    @function upload: 4
+    @spec copy(map(), String.t(), String.t(), keyword()) ::
+            {:error, Exception.t()} | {:ok, Req.Response.t()}
+    @spec delete(map(), String.t()) :: {:error, Exception.t()} | {:ok, Req.Response.t()}
+    @spec download(map(), String.t()) :: {:error, Exception.t()} | {:ok, Req.Response.t()}
+    @spec mkcol(map(), String.t()) :: {:error, Exception.t()} | {:ok, Req.Response.t()}
+    @spec move(map(), String.t(), String.t(), keyword()) ::
+            {:error, Exception.t()} | {:ok, Req.Response.t()}
+    @spec propfind(map(), String.t(), keyword()) ::
+            {:error, Exception.t()} | {:ok, Req.Response.t()}
+    @spec search(map(), String.t(), keyword()) ::
+            {:error, Exception.t()} | {:ok, Req.Response.t()}
+    @spec upload(map(), String.t(), binary(), keyword()) ::
+            {:error, Exception.t()} | {:ok, Req.Response.t()}
   end
 
   public_api Jido.Connect.Nextcloud.FileNode do
@@ -93,36 +103,37 @@ defmodule JidoConnectNextcloud.PublicAPITest do
 
   public_api Jido.Connect.Nextcloud.LoginFlow do
     @function init: 1
-    @function init: 2
     @function poll: 2
-    @function poll: 3
+    @spec init(String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec poll(String.t(), String.t(), keyword()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Nextcloud.Normalizer do
     @function dav_node: 1
-    @function dav_node: 2
     @function dav_nodes: 1
-    @function dav_nodes: 2
-    @function ocs_data: 1
-    @function office_capabilities: 1
-    @function office_launch: 1
-    @function public_map: 1
-    @function share: 1
-    @function sharee: 1
-    @function sharees: 1
-    @function shares: 1
+    @spec dav_node(map(), keyword()) :: Jido.Connect.Nextcloud.FileNode.t() | nil
+    @spec dav_nodes(binary(), keyword()) ::
+            {:error, term()} | {:ok, [Jido.Connect.Nextcloud.FileNode.t()]}
+    @spec ocs_data(term()) :: {:error, term()} | {:ok, term()}
+    @spec office_capabilities(term()) :: map()
+    @spec office_launch(map()) :: {:error, term()} | {:ok, map()}
+    @spec public_map(term()) :: term()
+    @spec share(map()) :: {:error, term()} | {:ok, Jido.Connect.Nextcloud.Share.t()}
+    @spec sharee(map()) :: {:error, term()} | {:ok, Jido.Connect.Nextcloud.Sharee.t()}
+    @spec sharees(list() | map()) :: {:error, term()} | {:ok, [Jido.Connect.Nextcloud.Sharee.t()]}
+    @spec shares(list() | map()) :: {:error, term()} | {:ok, [Jido.Connect.Nextcloud.Share.t()]}
   end
 
   public_api Jido.Connect.Nextcloud.OAuth do
-    @function authorize_url: 1
     @function exchange_code: 1
-    @function exchange_code: 2
     @function refresh_token: 1
-    @function refresh_token: 2
+    @spec authorize_url(keyword()) :: String.t()
+    @spec exchange_code(String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec refresh_token(String.t(), keyword()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Nextcloud.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), term(), term()) :: [String.t()]
   end
 
   public_api Jido.Connect.Nextcloud.Share do

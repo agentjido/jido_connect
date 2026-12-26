@@ -34,6 +34,7 @@ defmodule Jido.Connect.Nextcloud.ScopeResolver do
                   ])
 
   @doc "Returns required scope labels for an action and credential context."
+  @spec required_scopes(map(), term(), term()) :: [String.t()]
   def required_scopes(action, _input, _context) do
     action_id = Map.get(action, :id) || Map.get(action, "id")
 

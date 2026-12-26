@@ -1,6 +1,9 @@
 defmodule Jido.Connect.ConfluenceTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Confluence.Client
+  alias Jido.Connect.Confluence.TestRuntime
+
   alias Jido.Connect
   alias Jido.Connect.Confluence
   alias Jido.Connect.Error
@@ -164,7 +167,7 @@ defmodule Jido.Connect.ConfluenceTest do
   end
 
   test "generated action executes through the injected client" do
-    runtime = Jido.Connect.Confluence.TestRuntime.build()
+    runtime = TestRuntime.build()
 
     assert {:ok, %{kind: "confluence_space", id: "space-1", key: "OPS"}} =
              Connect.invoke(
@@ -178,7 +181,7 @@ defmodule Jido.Connect.ConfluenceTest do
   end
 
   test "thin handlers delegate all reviewed actions to the injected client" do
-    runtime = Jido.Connect.Confluence.TestRuntime.build()
+    runtime = TestRuntime.build()
 
     assert {:ok, %{kind: "confluence_pages"}} =
              Jido.Connect.Confluence.Handlers.Actions.ListPages.run(
@@ -221,7 +224,7 @@ defmodule Jido.Connect.ConfluenceTest do
   end
 
   test "runtime bounds reject unsafe values at the injected client boundary" do
-    runtime = Jido.Connect.Confluence.TestRuntime.build(provider_client: NoCallClient)
+    runtime = TestRuntime.build(provider_client: NoCallClient)
 
     invalid_calls = [
       {"confluence.space.get", %{key: String.duplicate("K", 256)}},
@@ -317,7 +320,7 @@ defmodule Jido.Connect.ConfluenceTest do
     assert contract.default_max_characters() == 20_000
     assert contract.maximum_max_characters() == 100_000
 
-    assert Jido.Connect.Confluence.Client.resolve(%{}) == Jido.Connect.Confluence.Client
+    assert Client.resolve(%{}) == Jido.Connect.Confluence.Client
   end
 
   defp fields(action), do: Map.new(action.input, &{&1.name, &1})

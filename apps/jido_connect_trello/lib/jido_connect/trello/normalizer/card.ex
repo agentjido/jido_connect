@@ -3,6 +3,7 @@ defmodule Jido.Connect.Trello.Normalizer.Card do
 
   alias Jido.Connect.Trello.Normalizer.{Board, Checklist, Value}
 
+  @spec normalize!(term()) :: map()
   def normalize!(card) when is_map(card) do
     %{
       id: Value.required_string!(card, "id", :card_id),
@@ -33,6 +34,7 @@ defmodule Jido.Connect.Trello.Normalizer.Card do
 
   def normalize!(_card), do: Value.invalid!(:card)
 
+  @spec summary!(term()) :: map()
   def summary!(card) when is_map(card) do
     %{
       id: Value.required_string!(card, "id", :card_summary_id),
@@ -42,6 +44,7 @@ defmodule Jido.Connect.Trello.Normalizer.Card do
 
   def summary!(_card), do: Value.invalid!(:card_summary)
 
+  @spec from_board!(term()) :: map()
   def from_board!(%{"lists" => lists} = payload) when is_list(lists) do
     items =
       Enum.flat_map(lists, fn list ->
@@ -66,6 +69,7 @@ defmodule Jido.Connect.Trello.Normalizer.Card do
 
   def from_board!(_payload), do: Value.invalid!(:board_cards)
 
+  @spec from_list!(term()) :: map()
   def from_list!(%{"cards" => cards, "pageInfo" => page})
       when is_list(cards) and is_map(page) do
     %{
@@ -80,6 +84,7 @@ defmodule Jido.Connect.Trello.Normalizer.Card do
 
   def from_list!(_payload), do: Value.invalid!(:list_cards)
 
+  @spec search!(term()) :: map()
   def search!(%{"cards" => cards} = payload) when is_list(cards) do
     %{
       kind: "workCards",

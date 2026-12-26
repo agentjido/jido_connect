@@ -46,6 +46,7 @@ defmodule Jido.Connect.Jira.ScopeResolver do
   @doc """
   Returns the least-privilege Atlassian Cloud scopes for the given operation.
   """
+  @spec required_scopes(map(), term(), term()) :: [String.t()]
   def required_scopes(operation, _input, _connection) do
     operation
     |> operation_id()

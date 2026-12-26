@@ -10,6 +10,8 @@ defmodule Jido.Connect.Jira.LiveSmokeTest do
   use ExUnit.Case, async: false
   use Jido.Connect.TestSupport.LiveSmoke
 
+  alias Jido.Connect.CredentialLease
+
   alias Jido.Connect.Jira.{Client, TestRuntime, Webhook}
 
   @tag env!(["JIRA_SITE", "JIRA_EMAIL", "JIRA_API_TOKEN", "JIRA_PROJECT_KEY"])
@@ -507,7 +509,7 @@ defmodule Jido.Connect.Jira.LiveSmokeTest do
     runtime = runtime(env)
 
     lease =
-      Jido.Connect.CredentialLease.from_connection!(
+      CredentialLease.from_connection!(
         runtime.context.connection,
         runtime.credentials,
         expires_at: DateTime.add(DateTime.utc_now(), 300, :second)

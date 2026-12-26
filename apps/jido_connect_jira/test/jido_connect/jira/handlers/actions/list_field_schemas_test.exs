@@ -1,12 +1,14 @@
 defmodule Jido.Connect.Jira.Handlers.Actions.ListFieldSchemasTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Jira.TestRuntime
+
   alias Jido.Connect.Jira.Handlers.Actions.ListFieldSchemas
 
   describe "run/2" do
     test "lists field schemas using mock client" do
       input = %{}
-      runtime = Jido.Connect.Jira.TestRuntime.build()
+      runtime = TestRuntime.build()
 
       assert {:ok, result} = ListFieldSchemas.run(input, runtime)
       assert length(result.fields) == 3
@@ -16,7 +18,7 @@ defmodule Jido.Connect.Jira.Handlers.Actions.ListFieldSchemasTest do
 
     test "passes expand option" do
       input = %{expand: "schema"}
-      runtime = Jido.Connect.Jira.TestRuntime.build()
+      runtime = TestRuntime.build()
 
       assert {:ok, result} = ListFieldSchemas.run(input, runtime)
       assert result.fields != []

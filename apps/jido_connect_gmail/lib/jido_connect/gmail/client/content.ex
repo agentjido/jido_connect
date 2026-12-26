@@ -21,6 +21,7 @@ defmodule Jido.Connect.Gmail.Client.Content do
   @full_params [format: "full"]
 
   @doc "Gets a message in `format=full`."
+  @spec get_message_content(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_message_content(%{message_id: message_id}, access_token)
       when is_binary(message_id) and is_binary(access_token) do
     access_token
@@ -36,6 +37,7 @@ defmodule Jido.Connect.Gmail.Client.Content do
   end
 
   @doc "Gets a thread with all its messages in `format=full`."
+  @spec get_thread_content(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_thread_content(%{thread_id: thread_id}, access_token)
       when is_binary(thread_id) and is_binary(access_token) do
     access_token
@@ -59,6 +61,7 @@ defmodule Jido.Connect.Gmail.Client.Content do
   the `attachmentId` of the same `format=full` response. The data is checked
   as the traversal describes and returned as Gmail sent it.
   """
+  @spec get_attachment_content(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_attachment_content(%{message_id: message_id, part_id: part_id}, access_token)
       when is_binary(message_id) and is_binary(part_id) and is_binary(access_token) do
     with {:ok, resource} <- get_message_content(%{message_id: message_id}, access_token),
@@ -88,7 +91,7 @@ defmodule Jido.Connect.Gmail.Client.Content do
     with {:ok, attachment} <- Users.get_attachment(params, access_token) do
       case attachment do
         %{data: data} when is_binary(data) ->
-          with :ok <- Traversal.verify_attachment_data(entry, data), do: {:ok, data}
+          verified_data(entry, data)
 
         _no_data ->
           invalid_response(%{message_id: message_id, part_id: entry.part_id})
@@ -129,4 +132,8 @@ defmodule Jido.Connect.Gmail.Client.Content do
   defp handle_response(response, _message), do: Transport.handle_error_response(response)
 
   defp encode_path_segment(value), do: URI.encode(value, &URI.char_unreserved?/1)
+
+  defp verified_data(entry, data) do
+    with :ok <- Traversal.verify_attachment_data(entry, data), do: {:ok, data}
+  end
 end

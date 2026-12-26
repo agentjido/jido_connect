@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Jira.Webhook.VerificationTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Jira
+
   alias Jido.Connect.Jira.{CapturedDelivery, Webhook}
   alias Jido.Connect.Jira.Webhook.Verification
   alias Jido.Connect.WebhookDelivery
@@ -174,7 +176,7 @@ defmodule Jido.Connect.Jira.Webhook.VerificationTest do
 
   describe "webhook triggers" do
     test "declare a hex HMAC-SHA256 signature in x-hub-signature" do
-      triggers = Jido.Connect.Jira.integration().triggers
+      triggers = Jira.integration().triggers
 
       assert Enum.map(triggers, & &1.id) == ["jira.issue.changed", "jira.comment.changed"]
 

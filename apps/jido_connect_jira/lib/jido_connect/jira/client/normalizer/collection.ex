@@ -1,6 +1,7 @@
 defmodule Jido.Connect.Jira.Client.Normalizer.Collection do
   @moduledoc false
 
+  @spec normalize_all(list(), (term() -> {:ok, term()} | :error)) :: {:ok, list()} | :error
   def normalize_all(values, fun) do
     Enum.reduce_while(values, {:ok, []}, fn value, {:ok, acc} ->
       case fun.(value) do

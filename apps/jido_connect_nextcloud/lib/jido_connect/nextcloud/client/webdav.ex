@@ -27,6 +27,9 @@ defmodule Jido.Connect.Nextcloud.Client.WebDAV do
   </d:propfind>
   """
 
+  @doc "Reads file and directory properties at a DAV path."
+  @spec propfind(map(), String.t(), keyword()) ::
+          {:ok, Req.Response.t()} | {:error, Exception.t()}
   def propfind(credentials, path, opts \\ []) do
     request = Transport.request(credentials, accept: "application/xml")
 
@@ -40,6 +43,8 @@ defmodule Jido.Connect.Nextcloud.Client.WebDAV do
     )
   end
 
+  @doc "Searches the DAV file collection."
+  @spec search(map(), String.t(), keyword()) :: {:ok, Req.Response.t()} | {:error, Exception.t()}
   def search(credentials, query, opts \\ []) do
     request = Transport.request(credentials, accept: "application/xml")
     scope_path = Keyword.get(opts, :scope_path, "/")
@@ -82,16 +87,23 @@ defmodule Jido.Connect.Nextcloud.Client.WebDAV do
     )
   end
 
+  @doc "Downloads a file from a DAV path."
+  @spec download(map(), String.t()) :: {:ok, Req.Response.t()} | {:error, Exception.t()}
   def download(credentials, path) do
     request = Transport.request(credentials, accept: "*/*")
     Transport.request(request, :get, url: Path.files_url(credentials.login_name, path))
   end
 
+  @doc "Creates a directory."
+  @spec mkcol(map(), String.t()) :: {:ok, Req.Response.t()} | {:error, Exception.t()}
   def mkcol(credentials, path) do
     request = Transport.request(credentials, accept: "application/xml")
     Transport.request(request, :mkcol, url: Path.files_url(credentials.login_name, path))
   end
 
+  @doc "Writes content to a DAV path."
+  @spec upload(map(), String.t(), binary(), keyword()) ::
+          {:ok, Req.Response.t()} | {:error, Exception.t()}
   def upload(credentials, path, content, opts \\ []) do
     request = Transport.request(credentials, accept: "application/xml")
 
@@ -102,6 +114,9 @@ defmodule Jido.Connect.Nextcloud.Client.WebDAV do
     )
   end
 
+  @doc "Moves a file or directory to the destination path."
+  @spec move(map(), String.t(), String.t(), keyword()) ::
+          {:ok, Req.Response.t()} | {:error, Exception.t()}
   def move(credentials, from_path, to_path, opts \\ []) do
     request = Transport.request(credentials, accept: "application/xml")
 
@@ -111,6 +126,9 @@ defmodule Jido.Connect.Nextcloud.Client.WebDAV do
     )
   end
 
+  @doc "Copies a file or directory to the destination path."
+  @spec copy(map(), String.t(), String.t(), keyword()) ::
+          {:ok, Req.Response.t()} | {:error, Exception.t()}
   def copy(credentials, from_path, to_path, opts \\ []) do
     request = Transport.request(credentials, accept: "application/xml")
 
@@ -120,6 +138,8 @@ defmodule Jido.Connect.Nextcloud.Client.WebDAV do
     )
   end
 
+  @doc "Deletes the resource at the given DAV path."
+  @spec delete(map(), String.t()) :: {:ok, Req.Response.t()} | {:error, Exception.t()}
   def delete(credentials, path) do
     request = Transport.request(credentials, accept: "application/xml")
     Transport.request(request, :delete, url: Path.files_url(credentials.login_name, path))

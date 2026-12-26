@@ -7,6 +7,8 @@ end
 defmodule Jido.Connect.Confluence.TestRuntime do
   @moduledoc false
 
+  alias Jido.Connect.CredentialLease
+
   alias Jido.Connect.{Connection, Context}
 
   def build(opts \\ []) do
@@ -42,7 +44,7 @@ defmodule Jido.Connect.Confluence.TestRuntime do
   # Options for `Jido.Connect.invoke/4` with a short-lived lease of the runtime.
   def invoke_opts(runtime) do
     lease =
-      Jido.Connect.CredentialLease.from_connection!(
+      CredentialLease.from_connection!(
         runtime.context.connection,
         runtime.credentials,
         expires_at: DateTime.add(DateTime.utc_now(), 60, :second)

@@ -11,6 +11,7 @@ defmodule Jido.Connect.Jira.Input.Plans do
   @max_id 2_147_483_647
   @max_nested_string 255
 
+  @spec create(map()) :: {:ok, map()} | {:error, term()}
   def create(input) do
     with {:ok, issue_sources} <- issue_sources(Map.get(input, :issue_sources)),
          {:ok, scheduling} <- scheduling(Map.get(input, :scheduling), true),
@@ -31,6 +32,7 @@ defmodule Jido.Connect.Jira.Input.Plans do
     end
   end
 
+  @spec update(map()) :: {:ok, map()} | {:error, term()}
   def update(input) do
     updates = input |> Map.drop([:id]) |> Enum.reject(fn {_key, value} -> is_nil(value) end)
 

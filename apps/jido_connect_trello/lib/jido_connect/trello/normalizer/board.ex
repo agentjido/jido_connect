@@ -3,6 +3,7 @@ defmodule Jido.Connect.Trello.Normalizer.Board do
 
   alias Jido.Connect.Trello.Normalizer.Value
 
+  @spec normalize!(term()) :: map()
   def normalize!(board) when is_map(board) do
     %{
       id: Value.required_string!(board, "id", :board_id),
@@ -18,12 +19,14 @@ defmodule Jido.Connect.Trello.Normalizer.Board do
 
   def normalize!(_board), do: Value.invalid!(:board)
 
+  @spec labels_page!(term()) :: {[map()], map()}
   def labels_page!(%{"labels" => labels} = payload) when is_list(labels) do
     {Enum.map(labels, &label!/1), Value.cursor_page!(payload)}
   end
 
   def labels_page!(_payload), do: Value.invalid!(:labels_page)
 
+  @spec label!(term()) :: map()
   def label!(label) when is_map(label) do
     %{
       id: Value.required_string!(label, "id", :label_id),

@@ -1,4 +1,4 @@
-ExUnit.start()
+ExUnit.start(exclude: [:live_smoke])
 
 # Ensure Req.Test.Ownership is running so that client tests using
 # `setup {Req.Test, :verify_on_exit!}` work even when the umbrella

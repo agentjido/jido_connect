@@ -409,13 +409,17 @@ defmodule Jido.Connect.Slack.MessageIngressLiveSmokeTest do
 
     IO.puts(
       "live_smoke slack: #{spec.label} #{posted.channel} #{posted.ts} " <>
-        "edits #{edited |> Enum.map(& &1.event_id) |> Enum.join(",")} " <>
+        "edits #{Enum.map_join(edited, ",", & &1.event_id)} " <>
         "deletion #{deleted.event_id} keep the source ts; the post is gone"
     )
   end
 
   # The post and its edits and deletion, which name the post by its `ts` in
   # `message.ts` and `deleted_ts`.
+  defp original_message?(event, channel) do
+    event["type"] == "message" and event["subtype"] == nil and event["channel"] == channel
+  end
+
   defp change_sequence!(captures, spec, env) do
     channel = env[spec.channel]
 
@@ -423,7 +427,7 @@ defmodule Jido.Connect.Slack.MessageIngressLiveSmokeTest do
       Enum.find(captures, fn capture ->
         event = event(capture)
 
-        event["type"] == "message" and event["subtype"] == nil and event["channel"] == channel and
+        original_message?(event, channel) and
           text_label(event["text"]) == spec.label
       end) || flunk("no first delivery of the post #{spec.label} in SLACK_CAPTURE_DIR")
 
@@ -530,8 +534,7 @@ defmodule Jido.Connect.Slack.MessageIngressLiveSmokeTest do
         Enum.find(captures, fn capture ->
           event = event(capture)
 
-          event["type"] == "message" and event["subtype"] == nil and
-            event["channel"] == channel and event["ts"] == ts
+          original_message?(event, channel) and event["ts"] == ts
         end) || flunk("no first delivery of the parent #{ts} in SLACK_CAPTURE_DIR")
 
       removal =

@@ -2,6 +2,8 @@ defmodule Jido.Connect.Trello.Actions.Checklists do
   @moduledoc false
   use Spark.Dsl.Fragment, of: Jido.Connect
 
+  alias Jido.Connect.Schema
+
   alias Jido.Connect.Trello.Contract
 
   actions do
@@ -83,7 +85,7 @@ defmodule Jido.Connect.Trello.Actions.Checklists do
       preview(Jido.Connect.Trello.Previews.ChecklistUpdate)
       effect(:write, confirmation: :required_for_ai)
 
-      input_json_schema_overlay(Jido.Connect.Schema.at_least_one_of([:name, :position]))
+      input_json_schema_overlay(Schema.at_least_one_of([:name, :position]))
 
       access do
         auth([:oauth_user], default: :oauth_user)
@@ -170,7 +172,7 @@ defmodule Jido.Connect.Trello.Actions.Checklists do
       preview(Jido.Connect.Trello.Previews.ChecklistItemUpdate)
       effect(:write, confirmation: :required_for_ai)
 
-      input_json_schema_overlay(Jido.Connect.Schema.at_least_one_of([:text, :checked, :position]))
+      input_json_schema_overlay(Schema.at_least_one_of([:text, :checked, :position]))
 
       access do
         auth([:oauth_user], default: :oauth_user)

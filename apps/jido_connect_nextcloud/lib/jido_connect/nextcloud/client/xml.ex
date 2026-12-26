@@ -2,6 +2,7 @@ defmodule Jido.Connect.Nextcloud.Client.XML do
   @moduledoc false
 
   @doc "Parses XML into a simple map/list tree using xmerl."
+  @spec parse_document(binary()) :: {:ok, map()} | {:error, term()}
   def parse_document(xml) when is_binary(xml) do
     xml = String.to_charlist(xml)
 
@@ -16,16 +17,17 @@ defmodule Jido.Connect.Nextcloud.Client.XML do
 
   def parse_document(_xml), do: {:error, :invalid_xml}
 
+  @spec text(map()) :: String.t()
   def text(%{children: children}) do
     children
-    |> Enum.map(fn
+    |> Enum.map_join(fn
       value when is_binary(value) -> value
       _other -> ""
     end)
-    |> Enum.join()
     |> String.trim()
   end
 
+  @spec children(map(), String.t()) :: [map()]
   def children(%{children: children}, local_name) do
     Enum.filter(children, fn
       %{local_name: ^local_name} -> true
@@ -35,12 +37,14 @@ defmodule Jido.Connect.Nextcloud.Client.XML do
 
   def children(_element, _local_name), do: []
 
+  @spec child(map(), String.t()) :: map() | nil
   def child(element, local_name) do
     element
     |> children(local_name)
     |> List.first()
   end
 
+  @spec child_text(map(), String.t(), term()) :: term()
   def child_text(element, local_name, default \\ nil) do
     case child(element, local_name) do
       nil -> default
@@ -48,6 +52,7 @@ defmodule Jido.Connect.Nextcloud.Client.XML do
     end
   end
 
+  @spec deep_text(map(), String.t(), term()) :: term()
   def deep_text(element, local_name, default \\ nil) do
     case find_deep(element, local_name) do
       nil -> default
@@ -55,6 +60,7 @@ defmodule Jido.Connect.Nextcloud.Client.XML do
     end
   end
 
+  @spec find_deep(map(), String.t()) :: map() | nil
   def find_deep(%{local_name: local_name} = element, local_name), do: element
 
   def find_deep(%{children: children}, local_name) do
@@ -66,6 +72,7 @@ defmodule Jido.Connect.Nextcloud.Client.XML do
 
   def find_deep(_element, _local_name), do: nil
 
+  @spec elements_by_name(map(), String.t()) :: [map()]
   def elements_by_name(%{local_name: local_name} = element, local_name), do: [element]
 
   def elements_by_name(%{children: children}, local_name) do

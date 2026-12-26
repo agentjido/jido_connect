@@ -79,7 +79,7 @@ defmodule Jido.Connect.X.TestMCPClient do
         ok(account("Mike_Hostetler"))
 
       {_mode, "get_users_bookmarks"} ->
-        if arguments.id != "x-user-1", do: raise("account id was not injected")
+        verify_account!(arguments)
 
         text_ok(%{
           "data" => [post("bookmark-1", "A saved post")],
@@ -87,7 +87,7 @@ defmodule Jido.Connect.X.TestMCPClient do
         })
 
       {_mode, "get_users_posts"} ->
-        if arguments.id != "x-user-1", do: raise("account id was not injected")
+        verify_account!(arguments)
 
         ok(%{
           "data" => [post("post-1", "A current post")],
@@ -98,6 +98,9 @@ defmodule Jido.Connect.X.TestMCPClient do
         raise "unexpected fake X call: #{inspect(other)}"
     end
   end
+
+  defp verify_account!(%{id: "x-user-1"}), do: :ok
+  defp verify_account!(_arguments), do: raise("account id was not injected")
 
   defp ok(payload), do: {:ok, %{"structuredContent" => payload}}
 
@@ -126,7 +129,7 @@ defmodule Jido.Connect.X.RuntimeTest do
   use ExUnit.Case, async: false
 
   alias Jido.Connect
-  alias Jido.Connect.MCP.EndpointLeaseManager
+  alias Jido.Connect.MCP.{EndpointLeaseManager, HostEndpoint}
   alias Jido.Connect.X
   alias Jido.Connect.X.RuntimeState
 
@@ -161,7 +164,7 @@ defmodule Jido.Connect.X.RuntimeTest do
     assert {:ok, %{kind: "social_posts", next_cursor: "post-next"}} =
              Connect.invoke(X, "x.post.list", %{}, opts)
 
-    internal = Jido.Connect.MCP.HostEndpoint.internal_id(context.context.connection)
+    internal = HostEndpoint.internal_id(context.context.connection)
 
     assert RuntimeState.calls() == [
              {:list_tools, internal},
@@ -350,7 +353,7 @@ defmodule Jido.Connect.X.RuntimeTest do
       connection,
       %{
         mcp_client_module: Jido.Connect.X.TestMCPClient,
-        mcp_client_ref: Jido.Connect.MCP.HostEndpoint.internal_id(connection),
+        mcp_client_ref: HostEndpoint.internal_id(connection),
         mcp_endpoint: %{
           transport:
             {:streamable_http,

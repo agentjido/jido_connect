@@ -1,6 +1,9 @@
 defmodule Jido.Connect.SlackTest do
   use ExUnit.Case
 
+  alias Jido.Connect.Slack
+  alias Jido.Connect.Slack.Actions
+
   alias Jido.Connect
   alias Jido.Connect.TestSupport.LiveSmoke
 
@@ -678,7 +681,7 @@ defmodule Jido.Connect.SlackTest do
   end
 
   test "Slack integration declares first actions" do
-    spec = Jido.Connect.Slack.integration()
+    spec = Slack.integration()
 
     assert spec.id == :slack
     assert spec.package == :jido_connect_slack
@@ -1398,7 +1401,7 @@ defmodule Jido.Connect.SlackTest do
   end
 
   test "message change triggers declare one history scope, event dedupe and their signal" do
-    spec = Jido.Connect.Slack.integration()
+    spec = Slack.integration()
 
     rows = [
       {"channels", "channels:history", "channel"},
@@ -1484,7 +1487,7 @@ defmodule Jido.Connect.SlackTest do
              Jido.Connect.Slack
            ]
 
-    assert Jido.Connect.Slack.jido_action_modules() == [
+    assert Slack.jido_action_modules() == [
              Jido.Connect.Slack.Actions.ListChannels,
              Jido.Connect.Slack.Actions.GetThreadReplies,
              Jido.Connect.Slack.Actions.GetConversationHistory,
@@ -1528,7 +1531,7 @@ defmodule Jido.Connect.SlackTest do
              Jido.Connect.Slack.Actions.LookupUserByEmail
            ]
 
-    assert Jido.Connect.Slack.jido_sensor_modules() == [
+    assert Slack.jido_sensor_modules() == [
              Jido.Connect.Slack.Sensors.AppMention,
              Jido.Connect.Slack.Sensors.PublicChannelMessage,
              Jido.Connect.Slack.Sensors.PrivateChannelMessage,
@@ -1563,7 +1566,7 @@ defmodule Jido.Connect.SlackTest do
              Jido.Connect.Slack.Sensors.BlockActions
            ]
 
-    assert Jido.Connect.Slack.jido_plugin_module() == Jido.Connect.Slack.Plugin
+    assert Slack.jido_plugin_module() == Slack.Plugin
 
     assert %Connect.Catalog.Manifest{
              id: :slack,
@@ -1648,7 +1651,7 @@ defmodule Jido.Connect.SlackTest do
                ],
                plugin: Jido.Connect.Slack.Plugin
              }
-           } = Jido.Connect.Slack.jido_connect_manifest()
+           } = Slack.jido_connect_manifest()
 
     assert {:module, Jido.Connect.Slack.Actions.ListChannels} =
              Code.ensure_loaded(Jido.Connect.Slack.Actions.ListChannels)
@@ -1778,7 +1781,7 @@ defmodule Jido.Connect.SlackTest do
   end
 
   test "generated action metadata tracks the DSL action" do
-    projection = Jido.Connect.Slack.Actions.PostMessage.jido_connect_projection()
+    projection = Actions.PostMessage.jido_connect_projection()
 
     assert projection.action_id == "slack.message.post"
     assert projection.label == "Post message"
@@ -1796,9 +1799,9 @@ defmodule Jido.Connect.SlackTest do
 
     assert projection.risk == :write
     assert projection.confirmation == :required_for_ai
-    assert Jido.Connect.Slack.Actions.PostMessage.name() == "slack_message_post"
+    assert Actions.PostMessage.name() == "slack_message_post"
 
-    search_projection = Jido.Connect.Slack.Actions.SearchMessages.jido_connect_projection()
+    search_projection = Actions.SearchMessages.jido_connect_projection()
 
     assert search_projection.action_id == "slack.message.search"
     assert search_projection.label == "Search messages"
@@ -1835,9 +1838,9 @@ defmodule Jido.Connect.SlackTest do
 
     assert search_projection.risk == :read
     assert search_projection.confirmation == :none
-    assert Jido.Connect.Slack.Actions.SearchMessages.name() == "slack_message_search"
+    assert Actions.SearchMessages.name() == "slack_message_search"
 
-    search_files_projection = Jido.Connect.Slack.Actions.SearchFiles.jido_connect_projection()
+    search_files_projection = Actions.SearchFiles.jido_connect_projection()
 
     assert search_files_projection.action_id == "slack.file.search"
     assert search_files_projection.label == "Search files"
@@ -1874,9 +1877,9 @@ defmodule Jido.Connect.SlackTest do
 
     assert search_files_projection.risk == :read
     assert search_files_projection.confirmation == :none
-    assert Jido.Connect.Slack.Actions.SearchFiles.name() == "slack_file_search"
+    assert Actions.SearchFiles.name() == "slack_file_search"
 
-    ephemeral_projection = Jido.Connect.Slack.Actions.PostEphemeral.jido_connect_projection()
+    ephemeral_projection = Actions.PostEphemeral.jido_connect_projection()
 
     assert ephemeral_projection.action_id == "slack.message.post_ephemeral"
     assert ephemeral_projection.label == "Post ephemeral message"
@@ -1900,9 +1903,9 @@ defmodule Jido.Connect.SlackTest do
 
     assert ephemeral_projection.risk == :write
     assert ephemeral_projection.confirmation == :required_for_ai
-    assert Jido.Connect.Slack.Actions.PostEphemeral.name() == "slack_message_post_ephemeral"
+    assert Actions.PostEphemeral.name() == "slack_message_post_ephemeral"
 
-    schedule_projection = Jido.Connect.Slack.Actions.ScheduleMessage.jido_connect_projection()
+    schedule_projection = Actions.ScheduleMessage.jido_connect_projection()
 
     assert schedule_projection.action_id == "slack.message.schedule"
     assert schedule_projection.label == "Schedule message"
@@ -1928,9 +1931,9 @@ defmodule Jido.Connect.SlackTest do
 
     assert schedule_projection.risk == :write
     assert schedule_projection.confirmation == :required_for_ai
-    assert Jido.Connect.Slack.Actions.ScheduleMessage.name() == "slack_message_schedule"
+    assert Actions.ScheduleMessage.name() == "slack_message_schedule"
 
-    unschedule_projection = Jido.Connect.Slack.Actions.UnscheduleMessage.jido_connect_projection()
+    unschedule_projection = Actions.UnscheduleMessage.jido_connect_projection()
 
     assert unschedule_projection.action_id == "slack.message.unschedule"
     assert unschedule_projection.label == "Unschedule message"
@@ -1950,9 +1953,9 @@ defmodule Jido.Connect.SlackTest do
 
     assert unschedule_projection.risk == :destructive
     assert unschedule_projection.confirmation == :always
-    assert Jido.Connect.Slack.Actions.UnscheduleMessage.name() == "slack_message_unschedule"
+    assert Actions.UnscheduleMessage.name() == "slack_message_unschedule"
 
-    update_projection = Jido.Connect.Slack.Actions.UpdateMessage.jido_connect_projection()
+    update_projection = Actions.UpdateMessage.jido_connect_projection()
 
     assert update_projection.action_id == "slack.message.update"
     assert update_projection.label == "Update message"
@@ -1968,9 +1971,9 @@ defmodule Jido.Connect.SlackTest do
 
     assert update_projection.risk == :write
     assert update_projection.confirmation == :required_for_ai
-    assert Jido.Connect.Slack.Actions.UpdateMessage.name() == "slack_message_update"
+    assert Actions.UpdateMessage.name() == "slack_message_update"
 
-    delete_projection = Jido.Connect.Slack.Actions.DeleteMessage.jido_connect_projection()
+    delete_projection = Actions.DeleteMessage.jido_connect_projection()
 
     assert delete_projection.action_id == "slack.message.delete"
     assert delete_projection.label == "Delete message"
@@ -1991,9 +1994,9 @@ defmodule Jido.Connect.SlackTest do
     assert delete_projection.confirmation == :always
     assert delete_projection.auth_profile == :bot
     assert delete_projection.auth_profiles == [:bot, :user]
-    assert Jido.Connect.Slack.Actions.DeleteMessage.name() == "slack_message_delete"
+    assert Actions.DeleteMessage.name() == "slack_message_delete"
 
-    list_reactions_projection = Jido.Connect.Slack.Actions.ListReactions.jido_connect_projection()
+    list_reactions_projection = Actions.ListReactions.jido_connect_projection()
 
     assert list_reactions_projection.action_id == "slack.reaction.list"
     assert list_reactions_projection.label == "List reactions"
@@ -2023,9 +2026,9 @@ defmodule Jido.Connect.SlackTest do
 
     assert list_reactions_projection.risk == :read
     assert list_reactions_projection.confirmation == :none
-    assert Jido.Connect.Slack.Actions.ListReactions.name() == "slack_reaction_list"
+    assert Actions.ListReactions.name() == "slack_reaction_list"
 
-    reaction_projection = Jido.Connect.Slack.Actions.AddReaction.jido_connect_projection()
+    reaction_projection = Actions.AddReaction.jido_connect_projection()
 
     assert reaction_projection.action_id == "slack.reaction.add"
     assert reaction_projection.label == "Add reaction"
@@ -2047,10 +2050,10 @@ defmodule Jido.Connect.SlackTest do
 
     assert reaction_projection.risk == :write
     assert reaction_projection.confirmation == :required_for_ai
-    assert Jido.Connect.Slack.Actions.AddReaction.name() == "slack_reaction_add"
+    assert Actions.AddReaction.name() == "slack_reaction_add"
 
     remove_reaction_projection =
-      Jido.Connect.Slack.Actions.RemoveReaction.jido_connect_projection()
+      Actions.RemoveReaction.jido_connect_projection()
 
     assert remove_reaction_projection.action_id == "slack.reaction.remove"
     assert remove_reaction_projection.label == "Remove reaction"
@@ -2072,9 +2075,9 @@ defmodule Jido.Connect.SlackTest do
 
     assert remove_reaction_projection.risk == :write
     assert remove_reaction_projection.confirmation == :required_for_ai
-    assert Jido.Connect.Slack.Actions.RemoveReaction.name() == "slack_reaction_remove"
+    assert Actions.RemoveReaction.name() == "slack_reaction_remove"
 
-    list_pins_projection = Jido.Connect.Slack.Actions.ListPins.jido_connect_projection()
+    list_pins_projection = Actions.ListPins.jido_connect_projection()
 
     assert list_pins_projection.action_id == "slack.pin.list"
     assert list_pins_projection.label == "List pinned items"
@@ -2093,9 +2096,9 @@ defmodule Jido.Connect.SlackTest do
 
     assert list_pins_projection.risk == :read
     assert list_pins_projection.confirmation == :none
-    assert Jido.Connect.Slack.Actions.ListPins.name() == "slack_pin_list"
+    assert Actions.ListPins.name() == "slack_pin_list"
 
-    pin_projection = Jido.Connect.Slack.Actions.AddPin.jido_connect_projection()
+    pin_projection = Actions.AddPin.jido_connect_projection()
 
     assert pin_projection.action_id == "slack.pin.add"
     assert pin_projection.label == "Pin message"
@@ -2116,9 +2119,9 @@ defmodule Jido.Connect.SlackTest do
 
     assert pin_projection.risk == :write
     assert pin_projection.confirmation == :required_for_ai
-    assert Jido.Connect.Slack.Actions.AddPin.name() == "slack_pin_add"
+    assert Actions.AddPin.name() == "slack_pin_add"
 
-    remove_pin_projection = Jido.Connect.Slack.Actions.RemovePin.jido_connect_projection()
+    remove_pin_projection = Actions.RemovePin.jido_connect_projection()
 
     assert remove_pin_projection.action_id == "slack.pin.remove"
     assert remove_pin_projection.label == "Unpin message"
@@ -2139,9 +2142,9 @@ defmodule Jido.Connect.SlackTest do
 
     assert remove_pin_projection.risk == :write
     assert remove_pin_projection.confirmation == :required_for_ai
-    assert Jido.Connect.Slack.Actions.RemovePin.name() == "slack_pin_remove"
+    assert Actions.RemovePin.name() == "slack_pin_remove"
 
-    upload_projection = Jido.Connect.Slack.Actions.UploadFile.jido_connect_projection()
+    upload_projection = Actions.UploadFile.jido_connect_projection()
 
     assert upload_projection.action_id == "slack.file.upload"
     assert upload_projection.label == "Upload file"
@@ -2167,9 +2170,9 @@ defmodule Jido.Connect.SlackTest do
 
     assert upload_projection.risk == :write
     assert upload_projection.confirmation == :required_for_ai
-    assert Jido.Connect.Slack.Actions.UploadFile.name() == "slack_file_upload"
+    assert Actions.UploadFile.name() == "slack_file_upload"
 
-    share_projection = Jido.Connect.Slack.Actions.ShareFile.jido_connect_projection()
+    share_projection = Actions.ShareFile.jido_connect_projection()
 
     assert share_projection.action_id == "slack.file.share"
     assert share_projection.label == "Share file"
@@ -2192,9 +2195,9 @@ defmodule Jido.Connect.SlackTest do
 
     assert share_projection.risk == :write
     assert share_projection.confirmation == :required_for_ai
-    assert Jido.Connect.Slack.Actions.ShareFile.name() == "slack_file_share"
+    assert Actions.ShareFile.name() == "slack_file_share"
 
-    delete_file_projection = Jido.Connect.Slack.Actions.DeleteFile.jido_connect_projection()
+    delete_file_projection = Actions.DeleteFile.jido_connect_projection()
 
     assert delete_file_projection.action_id == "slack.file.delete"
     assert delete_file_projection.label == "Delete file"
@@ -2212,12 +2215,12 @@ defmodule Jido.Connect.SlackTest do
 
     assert delete_file_projection.risk == :destructive
     assert delete_file_projection.confirmation == :always
-    assert Jido.Connect.Slack.Actions.DeleteFile.name() == "slack_file_delete"
+    assert Actions.DeleteFile.name() == "slack_file_delete"
 
-    list_projection = Jido.Connect.Slack.Actions.ListChannels.jido_connect_projection()
+    list_projection = Actions.ListChannels.jido_connect_projection()
     assert list_projection.scope_resolver == Jido.Connect.Slack.ScopeResolver
 
-    replies_projection = Jido.Connect.Slack.Actions.GetThreadReplies.jido_connect_projection()
+    replies_projection = Actions.GetThreadReplies.jido_connect_projection()
     assert replies_projection.action_id == "slack.thread.replies"
     assert replies_projection.resource == :thread
     assert replies_projection.verb == :read
@@ -2245,7 +2248,7 @@ defmodule Jido.Connect.SlackTest do
            ]
 
     members_projection =
-      Jido.Connect.Slack.Actions.ListConversationMembers.jido_connect_projection()
+      Actions.ListConversationMembers.jido_connect_projection()
 
     assert members_projection.action_id == "slack.conversation.members"
     assert members_projection.resource == :conversation_member
@@ -2266,7 +2269,7 @@ defmodule Jido.Connect.SlackTest do
            ]
 
     conversation_info_projection =
-      Jido.Connect.Slack.Actions.GetConversationInfo.jido_connect_projection()
+      Actions.GetConversationInfo.jido_connect_projection()
 
     assert conversation_info_projection.action_id == "slack.conversation.info"
     assert conversation_info_projection.resource == :conversation
@@ -2285,7 +2288,7 @@ defmodule Jido.Connect.SlackTest do
            ]
 
     create_channel_projection =
-      Jido.Connect.Slack.Actions.CreateChannel.jido_connect_projection()
+      Actions.CreateChannel.jido_connect_projection()
 
     assert create_channel_projection.action_id == "slack.channel.create"
     assert create_channel_projection.resource == :channel
@@ -2304,7 +2307,7 @@ defmodule Jido.Connect.SlackTest do
            ]
 
     archive_channel_projection =
-      Jido.Connect.Slack.Actions.ArchiveChannel.jido_connect_projection()
+      Actions.ArchiveChannel.jido_connect_projection()
 
     assert archive_channel_projection.action_id == "slack.channel.archive"
     assert archive_channel_projection.label == "Archive channel"
@@ -2324,10 +2327,10 @@ defmodule Jido.Connect.SlackTest do
 
     assert archive_channel_projection.risk == :destructive
     assert archive_channel_projection.confirmation == :always
-    assert Jido.Connect.Slack.Actions.ArchiveChannel.name() == "slack_channel_archive"
+    assert Actions.ArchiveChannel.name() == "slack_channel_archive"
 
     unarchive_channel_projection =
-      Jido.Connect.Slack.Actions.UnarchiveChannel.jido_connect_projection()
+      Actions.UnarchiveChannel.jido_connect_projection()
 
     assert unarchive_channel_projection.action_id == "slack.channel.unarchive"
     assert unarchive_channel_projection.label == "Unarchive channel"
@@ -2347,10 +2350,10 @@ defmodule Jido.Connect.SlackTest do
 
     assert unarchive_channel_projection.risk == :write
     assert unarchive_channel_projection.confirmation == :required_for_ai
-    assert Jido.Connect.Slack.Actions.UnarchiveChannel.name() == "slack_channel_unarchive"
+    assert Actions.UnarchiveChannel.name() == "slack_channel_unarchive"
 
     rename_channel_projection =
-      Jido.Connect.Slack.Actions.RenameChannel.jido_connect_projection()
+      Actions.RenameChannel.jido_connect_projection()
 
     assert rename_channel_projection.action_id == "slack.channel.rename"
     assert rename_channel_projection.label == "Rename channel"
@@ -2371,10 +2374,10 @@ defmodule Jido.Connect.SlackTest do
 
     assert rename_channel_projection.risk == :write
     assert rename_channel_projection.confirmation == :required_for_ai
-    assert Jido.Connect.Slack.Actions.RenameChannel.name() == "slack_channel_rename"
+    assert Actions.RenameChannel.name() == "slack_channel_rename"
 
     invite_users_projection =
-      Jido.Connect.Slack.Actions.InviteUsers.jido_connect_projection()
+      Actions.InviteUsers.jido_connect_projection()
 
     assert invite_users_projection.action_id == "slack.conversation.invite"
     assert invite_users_projection.label == "Invite users to channel"
@@ -2399,10 +2402,10 @@ defmodule Jido.Connect.SlackTest do
 
     assert invite_users_projection.risk == :write
     assert invite_users_projection.confirmation == :required_for_ai
-    assert Jido.Connect.Slack.Actions.InviteUsers.name() == "slack_conversation_invite"
+    assert Actions.InviteUsers.name() == "slack_conversation_invite"
 
     kick_user_projection =
-      Jido.Connect.Slack.Actions.KickUser.jido_connect_projection()
+      Actions.KickUser.jido_connect_projection()
 
     assert kick_user_projection.action_id == "slack.conversation.kick"
     assert kick_user_projection.label == "Remove user from channel"
@@ -2424,10 +2427,10 @@ defmodule Jido.Connect.SlackTest do
 
     assert kick_user_projection.risk == :destructive
     assert kick_user_projection.confirmation == :always
-    assert Jido.Connect.Slack.Actions.KickUser.name() == "slack_conversation_kick"
+    assert Actions.KickUser.name() == "slack_conversation_kick"
 
     open_conversation_projection =
-      Jido.Connect.Slack.Actions.OpenConversation.jido_connect_projection()
+      Actions.OpenConversation.jido_connect_projection()
 
     assert open_conversation_projection.action_id == "slack.conversation.open"
     assert open_conversation_projection.resource == :conversation
@@ -2448,12 +2451,12 @@ defmodule Jido.Connect.SlackTest do
              :conversation
            ]
 
-    auth_projection = Jido.Connect.Slack.Actions.AuthTest.jido_connect_projection()
+    auth_projection = Actions.AuthTest.jido_connect_projection()
     assert auth_projection.action_id == "slack.auth.test"
     assert auth_projection.resource == :auth
     assert auth_projection.verb == :read
 
-    team_projection = Jido.Connect.Slack.Actions.TeamInfo.jido_connect_projection()
+    team_projection = Actions.TeamInfo.jido_connect_projection()
     assert team_projection.action_id == "slack.team.info"
 
     assert Enum.map(team_projection.output, & &1.name) == [
@@ -2466,7 +2469,7 @@ defmodule Jido.Connect.SlackTest do
              :team
            ]
 
-    user_projection = Jido.Connect.Slack.Actions.ListUsers.jido_connect_projection()
+    user_projection = Actions.ListUsers.jido_connect_projection()
     assert user_projection.action_id == "slack.user.list"
     assert user_projection.resource == :user
     assert user_projection.verb == :list
@@ -2480,7 +2483,7 @@ defmodule Jido.Connect.SlackTest do
 
     assert Enum.map(user_projection.output, & &1.name) == [:users, :next_cursor]
 
-    user_info_projection = Jido.Connect.Slack.Actions.UserInfo.jido_connect_projection()
+    user_info_projection = Actions.UserInfo.jido_connect_projection()
     assert user_info_projection.action_id == "slack.user.info"
     assert user_info_projection.resource == :user
     assert user_info_projection.verb == :read
@@ -2507,7 +2510,7 @@ defmodule Jido.Connect.SlackTest do
            ]
 
     lookup_user_projection =
-      Jido.Connect.Slack.Actions.LookupUserByEmail.jido_connect_projection()
+      Actions.LookupUserByEmail.jido_connect_projection()
 
     assert lookup_user_projection.action_id == "slack.user.lookup_by_email"
     assert lookup_user_projection.resource == :user
@@ -2539,7 +2542,7 @@ defmodule Jido.Connect.SlackTest do
     {context, lease} = context_and_lease()
 
     assert {:ok, %{channels: [%{id: "C123", name: "general"}], next_cursor: ""}} =
-             Jido.Connect.Slack.Actions.ListChannels.run(
+             Actions.ListChannels.run(
                %{types: "public_channel"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2550,7 +2553,7 @@ defmodule Jido.Connect.SlackTest do
 
     assert {:error,
             %Connect.Error.AuthError{reason: :missing_scopes, missing_scopes: ["groups:read"]}} =
-             Jido.Connect.Slack.Actions.ListChannels.run(
+             Actions.ListChannels.run(
                %{types: "private_channel"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2564,7 +2567,7 @@ defmodule Jido.Connect.SlackTest do
     }
 
     assert {:ok, %{channels: [%{id: "G123", name: "private"}], next_cursor: ""}} =
-             Jido.Connect.Slack.Actions.ListChannels.run(
+             Actions.ListChannels.run(
                %{types: "private_channel"},
                %{integration_context: private_context, credential_lease: lease}
              )
@@ -2574,7 +2577,7 @@ defmodule Jido.Connect.SlackTest do
     {context, lease} = context_and_lease()
 
     assert {:ok, %{channel: "C123", members: ["U123", "U456"], next_cursor: "next"}} =
-             Jido.Connect.Slack.Actions.ListConversationMembers.run(
+             Actions.ListConversationMembers.run(
                %{channel: "C123", limit: 100},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2588,7 +2591,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["groups:read"]
             }} =
-             Jido.Connect.Slack.Actions.ListConversationMembers.run(
+             Actions.ListConversationMembers.run(
                %{channel: "G123"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2602,7 +2605,7 @@ defmodule Jido.Connect.SlackTest do
     }
 
     assert {:ok, %{channel: "G123", members: ["U789"]}} =
-             Jido.Connect.Slack.Actions.ListConversationMembers.run(
+             Actions.ListConversationMembers.run(
                %{channel: "G123"},
                %{integration_context: private_context, credential_lease: lease}
              )
@@ -2620,7 +2623,7 @@ defmodule Jido.Connect.SlackTest do
                 "is_channel" => true
               }
             }} =
-             Jido.Connect.Slack.Actions.GetConversationInfo.run(
+             Actions.GetConversationInfo.run(
                %{channel: "C123"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2634,7 +2637,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["groups:read"]
             }} =
-             Jido.Connect.Slack.Actions.GetConversationInfo.run(
+             Actions.GetConversationInfo.run(
                %{channel: "G123"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2644,7 +2647,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["im:read"]
             }} =
-             Jido.Connect.Slack.Actions.GetConversationInfo.run(
+             Actions.GetConversationInfo.run(
                %{channel: "D123"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2654,7 +2657,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["mpim:read"]
             }} =
-             Jido.Connect.Slack.Actions.GetConversationInfo.run(
+             Actions.GetConversationInfo.run(
                %{channel: "CMP123", conversation_type: "mpim"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2668,19 +2671,19 @@ defmodule Jido.Connect.SlackTest do
     }
 
     assert {:ok, %{channel: "G123", conversation: %{"is_private" => true}}} =
-             Jido.Connect.Slack.Actions.GetConversationInfo.run(
+             Actions.GetConversationInfo.run(
                %{channel: "G123"},
                %{integration_context: expanded_context, credential_lease: lease}
              )
 
     assert {:ok, %{channel: "D123", conversation: %{"is_im" => true}}} =
-             Jido.Connect.Slack.Actions.GetConversationInfo.run(
+             Actions.GetConversationInfo.run(
                %{channel: "D123"},
                %{integration_context: expanded_context, credential_lease: lease}
              )
 
     assert {:ok, %{channel: "CMP123", conversation: %{"is_mpim" => true}}} =
-             Jido.Connect.Slack.Actions.GetConversationInfo.run(
+             Actions.GetConversationInfo.run(
                %{channel: "CMP123", conversation_type: "mpim"},
                %{integration_context: expanded_context, credential_lease: lease}
              )
@@ -2697,7 +2700,7 @@ defmodule Jido.Connect.SlackTest do
                 is_private: false
               }
             }} =
-             Jido.Connect.Slack.Actions.CreateChannel.run(
+             Actions.CreateChannel.run(
                %{name: "project-updates", is_private: false},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2719,7 +2722,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["channels:manage"]
             }} =
-             Jido.Connect.Slack.Actions.CreateChannel.run(
+             Actions.CreateChannel.run(
                %{name: "project-updates", is_private: false},
                %{integration_context: no_manage_context, credential_lease: lease}
              )
@@ -2729,13 +2732,13 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["groups:write"]
             }} =
-             Jido.Connect.Slack.Actions.CreateChannel.run(
+             Actions.CreateChannel.run(
                %{name: "secret-updates", is_private: true},
                %{integration_context: no_manage_context, credential_lease: lease}
              )
 
     assert {:ok, %{channel: %{id: "G999", is_private: true}}} =
-             Jido.Connect.Slack.Actions.CreateChannel.run(
+             Actions.CreateChannel.run(
                %{name: "secret-updates", is_private: true},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2745,7 +2748,7 @@ defmodule Jido.Connect.SlackTest do
     {context, lease} = context_and_lease()
 
     assert {:ok, %{channel: "C999"}} =
-             Jido.Connect.Slack.Actions.ArchiveChannel.run(
+             Actions.ArchiveChannel.run(
                %{channel: "C999"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2767,7 +2770,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["channels:manage"]
             }} =
-             Jido.Connect.Slack.Actions.ArchiveChannel.run(
+             Actions.ArchiveChannel.run(
                %{channel: "C999"},
                %{integration_context: no_manage_context, credential_lease: lease}
              )
@@ -2777,7 +2780,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["groups:write"]
             }} =
-             Jido.Connect.Slack.Actions.ArchiveChannel.run(
+             Actions.ArchiveChannel.run(
                %{channel: "G999"},
                %{integration_context: no_manage_context, credential_lease: lease}
              )
@@ -2787,7 +2790,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["groups:write"]
             }} =
-             Jido.Connect.Slack.Actions.ArchiveChannel.run(
+             Actions.ArchiveChannel.run(
                %{channel: "G999", conversation_type: "public_channel"},
                %{
                  integration_context: context,
@@ -2796,7 +2799,7 @@ defmodule Jido.Connect.SlackTest do
              )
 
     assert {:ok, %{channel: "G999"}} =
-             Jido.Connect.Slack.Actions.ArchiveChannel.run(
+             Actions.ArchiveChannel.run(
                %{channel: "G999"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2806,7 +2809,7 @@ defmodule Jido.Connect.SlackTest do
     {context, lease} = context_and_lease()
 
     assert {:ok, %{channel: "C999"}} =
-             Jido.Connect.Slack.Actions.UnarchiveChannel.run(
+             Actions.UnarchiveChannel.run(
                %{channel: "C999"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2828,7 +2831,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["channels:manage"]
             }} =
-             Jido.Connect.Slack.Actions.UnarchiveChannel.run(
+             Actions.UnarchiveChannel.run(
                %{channel: "C999"},
                %{integration_context: no_manage_context, credential_lease: lease}
              )
@@ -2838,13 +2841,13 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["groups:write"]
             }} =
-             Jido.Connect.Slack.Actions.UnarchiveChannel.run(
+             Actions.UnarchiveChannel.run(
                %{channel: "G999"},
                %{integration_context: no_manage_context, credential_lease: lease}
              )
 
     assert {:ok, %{channel: "G999"}} =
-             Jido.Connect.Slack.Actions.UnarchiveChannel.run(
+             Actions.UnarchiveChannel.run(
                %{channel: "G999"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2854,7 +2857,7 @@ defmodule Jido.Connect.SlackTest do
     {context, lease} = context_and_lease()
 
     assert {:ok, %{channel: %{id: "C999", name: "renamed-channel"}}} =
-             Jido.Connect.Slack.Actions.RenameChannel.run(
+             Actions.RenameChannel.run(
                %{channel: "C999", name: "renamed-channel"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2876,7 +2879,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["channels:manage"]
             }} =
-             Jido.Connect.Slack.Actions.RenameChannel.run(
+             Actions.RenameChannel.run(
                %{channel: "C999", name: "renamed-channel"},
                %{integration_context: no_manage_context, credential_lease: lease}
              )
@@ -2886,13 +2889,13 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["groups:write"]
             }} =
-             Jido.Connect.Slack.Actions.RenameChannel.run(
+             Actions.RenameChannel.run(
                %{channel: "G999", name: "renamed-private"},
                %{integration_context: no_manage_context, credential_lease: lease}
              )
 
     assert {:ok, %{channel: %{id: "G999", name: "renamed-private"}}} =
-             Jido.Connect.Slack.Actions.RenameChannel.run(
+             Actions.RenameChannel.run(
                %{channel: "G999", name: "renamed-private"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2906,7 +2909,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :invalid_input,
               details: %{field: :name}
             }} =
-             Jido.Connect.Slack.Actions.CreateChannel.run(
+             Actions.CreateChannel.run(
                %{name: "Invalid Name", is_private: false},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2920,7 +2923,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :invalid_input,
               details: %{field: :name}
             }} =
-             Jido.Connect.Slack.Actions.RenameChannel.run(
+             Actions.RenameChannel.run(
                %{channel: "C999", name: "Invalid Name"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2942,7 +2945,7 @@ defmodule Jido.Connect.SlackTest do
               failed_users: [],
               partial_failure: false
             }} =
-             Jido.Connect.Slack.Actions.InviteUsers.run(
+             Actions.InviteUsers.run(
                %{channel: "C999", users: ["U123", "U456"], force: false},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2956,7 +2959,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :invalid_input,
               details: %{field: :users}
             }} =
-             Jido.Connect.Slack.Actions.InviteUsers.run(
+             Actions.InviteUsers.run(
                %{channel: "C999", users: []},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2966,7 +2969,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :invalid_input,
               details: %{field: :users}
             }} =
-             Jido.Connect.Slack.Actions.InviteUsers.run(
+             Actions.InviteUsers.run(
                %{channel: "C999", users: ["not-a-user"]},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2982,7 +2985,7 @@ defmodule Jido.Connect.SlackTest do
               failed_users: [%{user: "U404", error: "user_not_found", ok: false}],
               partial_failure: true
             }} =
-             Jido.Connect.Slack.Actions.InviteUsers.run(
+             Actions.InviteUsers.run(
                %{channel: "C999", users: ["U123", "U404"], force: true},
                %{integration_context: context, credential_lease: lease}
              )
@@ -2992,7 +2995,7 @@ defmodule Jido.Connect.SlackTest do
     {context, lease} = context_and_lease()
 
     assert {:ok, %{channel: "C999", user: "U123"}} =
-             Jido.Connect.Slack.Actions.KickUser.run(
+             Actions.KickUser.run(
                %{channel: "C999", user: "U123"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3006,7 +3009,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :invalid_input,
               details: %{field: :channel}
             }} =
-             Jido.Connect.Slack.Actions.KickUser.run(
+             Actions.KickUser.run(
                %{channel: "D123", user: "U123"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3016,7 +3019,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :invalid_input,
               details: %{field: :user}
             }} =
-             Jido.Connect.Slack.Actions.KickUser.run(
+             Actions.KickUser.run(
                %{channel: "C999", user: "not-a-user"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3038,7 +3041,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["channels:manage"]
             }} =
-             Jido.Connect.Slack.Actions.KickUser.run(
+             Actions.KickUser.run(
                %{channel: "C999", user: "U123"},
                %{integration_context: no_manage_context, credential_lease: lease}
              )
@@ -3048,13 +3051,13 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["groups:write"]
             }} =
-             Jido.Connect.Slack.Actions.KickUser.run(
+             Actions.KickUser.run(
                %{channel: "G999", user: "U123"},
                %{integration_context: no_manage_context, credential_lease: lease}
              )
 
     assert {:ok, %{channel: "G999", user: "U123"}} =
-             Jido.Connect.Slack.Actions.KickUser.run(
+             Actions.KickUser.run(
                %{channel: "G999", user: "U123"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3064,7 +3067,7 @@ defmodule Jido.Connect.SlackTest do
     {context, lease} = context_and_lease()
 
     assert {:ok, %{channel: "D123", conversation: %{id: "D123"}}} ==
-             Jido.Connect.Slack.Actions.OpenConversation.run(
+             Actions.OpenConversation.run(
                %{users: ["U123"]},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3086,7 +3089,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["im:write"]
             }} =
-             Jido.Connect.Slack.Actions.OpenConversation.run(
+             Actions.OpenConversation.run(
                %{users: ["U123"]},
                %{integration_context: no_write_context, credential_lease: lease}
              )
@@ -3096,13 +3099,13 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["mpim:write"]
             }} =
-             Jido.Connect.Slack.Actions.OpenConversation.run(
+             Actions.OpenConversation.run(
                %{users: ["U123", "U456"]},
                %{integration_context: no_write_context, credential_lease: lease}
              )
 
     assert {:ok, %{channel: "C456", conversation: %{is_im: false, is_mpim: true}}} =
-             Jido.Connect.Slack.Actions.OpenConversation.run(
+             Actions.OpenConversation.run(
                %{users: ["U123", "U456"]},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3117,7 +3120,7 @@ defmodule Jido.Connect.SlackTest do
               user: "U123",
               message_ts: "1700000000.000200"
             }} =
-             Jido.Connect.Slack.Actions.PostEphemeral.run(
+             Actions.PostEphemeral.run(
                %{channel: "C123", user: "U123", text: "Only you can see this"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3132,7 +3135,7 @@ defmodule Jido.Connect.SlackTest do
               subject: "general",
               details: %{field: :channel}
             }} =
-             Jido.Connect.Slack.Actions.PostEphemeral.run(
+             Actions.PostEphemeral.run(
                %{channel: "general", user: "U123", text: "Only you can see this"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3143,7 +3146,7 @@ defmodule Jido.Connect.SlackTest do
               subject: "ada",
               details: %{field: :user}
             }} =
-             Jido.Connect.Slack.Actions.PostEphemeral.run(
+             Actions.PostEphemeral.run(
                %{channel: "C123", user: "ada", text: "Only you can see this"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3165,7 +3168,7 @@ defmodule Jido.Connect.SlackTest do
               next_cursor: "next",
               has_more: true
             }} =
-             Jido.Connect.Slack.Actions.GetThreadReplies.run(
+             Actions.GetThreadReplies.run(
                %{channel: "C123", ts: "1700000000.000100", limit: 100},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3187,7 +3190,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["groups:history"]
             }} =
-             Jido.Connect.Slack.Actions.GetThreadReplies.run(
+             Actions.GetThreadReplies.run(
                %{channel: "G123", ts: parent},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3203,7 +3206,7 @@ defmodule Jido.Connect.SlackTest do
     expect_thread_page("thread_replies_private_channel", "G123", parent)
 
     assert {:ok, %{channel: "G123", thread_ts: ^parent, messages: [%{ts: ^parent} | _replies]}} =
-             Jido.Connect.Slack.Actions.GetThreadReplies.run(
+             Actions.GetThreadReplies.run(
                %{channel: "G123", ts: parent},
                %{integration_context: private_context, credential_lease: lease}
              )
@@ -3234,7 +3237,7 @@ defmodule Jido.Connect.SlackTest do
 
     for {type, scope, channel, parent, fixture} <- threads do
       run = fn scopes ->
-        Jido.Connect.Slack.Actions.GetThreadReplies.run(
+        Actions.GetThreadReplies.run(
           %{channel: channel, ts: parent, conversation_type: type},
           %{
             integration_context: %{context | connection: %{context.connection | scopes: scopes}},
@@ -3267,7 +3270,7 @@ defmodule Jido.Connect.SlackTest do
               ts: "1700000000.000100",
               message: %{text: "Hello"}
             }} =
-             Jido.Connect.Slack.Actions.PostMessage.run(
+             Actions.PostMessage.run(
                %{channel: "C123", text: "Hello"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3296,7 +3299,7 @@ defmodule Jido.Connect.SlackTest do
               paging: %{page: 2, count: 10, total: 1},
               next_cursor: "next"
             }} =
-             Jido.Connect.Slack.Actions.SearchMessages.run(
+             Actions.SearchMessages.run(
                %{
                  query: "deploy",
                  in: "#general",
@@ -3341,7 +3344,7 @@ defmodule Jido.Connect.SlackTest do
               paging: %{page: 2, count: 10, total: 1},
               next_cursor: "next"
             }} =
-             Jido.Connect.Slack.Actions.SearchFiles.run(
+             Actions.SearchFiles.run(
                %{
                  query: "report",
                  in: "#general",
@@ -3369,7 +3372,7 @@ defmodule Jido.Connect.SlackTest do
               post_at: ^post_at,
               message: %{text: "Later", type: "delayed_message"}
             }} =
-             Jido.Connect.Slack.Actions.ScheduleMessage.run(
+             Actions.ScheduleMessage.run(
                %{channel: "C123", text: "Later", post_at: post_at},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3384,7 +3387,7 @@ defmodule Jido.Connect.SlackTest do
               subject: 1,
               details: %{field: :post_at}
             }} =
-             Jido.Connect.Slack.Actions.ScheduleMessage.run(
+             Actions.ScheduleMessage.run(
                %{channel: "C123", text: "Later", post_at: 1},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3397,7 +3400,7 @@ defmodule Jido.Connect.SlackTest do
               subject: ^post_at,
               details: %{field: :post_at}
             }} =
-             Jido.Connect.Slack.Actions.ScheduleMessage.run(
+             Actions.ScheduleMessage.run(
                %{channel: "C123", text: "Later", post_at: post_at},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3411,7 +3414,7 @@ defmodule Jido.Connect.SlackTest do
               channel: "C123",
               scheduled_message_id: "Q123"
             }} =
-             Jido.Connect.Slack.Actions.UnscheduleMessage.run(
+             Actions.UnscheduleMessage.run(
                %{channel: "C123", scheduled_message_id: "Q123"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3426,7 +3429,7 @@ defmodule Jido.Connect.SlackTest do
               ts: "1700000000.000100",
               message: %{text: "Updated"}
             }} =
-             Jido.Connect.Slack.Actions.UpdateMessage.run(
+             Actions.UpdateMessage.run(
                %{channel: "C123", ts: "1700000000.000100", text: "Updated"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3440,7 +3443,7 @@ defmodule Jido.Connect.SlackTest do
               channel: "C123",
               ts: "1700000000.000100"
             }} =
-             Jido.Connect.Slack.Actions.DeleteMessage.run(
+             Actions.DeleteMessage.run(
                %{channel: "C123", ts: "1700000000.000100"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3454,7 +3457,7 @@ defmodule Jido.Connect.SlackTest do
               channel: "C123",
               ts: "1700000000.000100"
             }} =
-             Jido.Connect.Slack.Actions.DeleteMessage.run(
+             Actions.DeleteMessage.run(
                %{channel: "C123", ts: "1700000000.000100"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3469,7 +3472,7 @@ defmodule Jido.Connect.SlackTest do
               timestamp: "1700000000.000100",
               name: "thumbsup"
             }} =
-             Jido.Connect.Slack.Actions.AddReaction.run(
+             Actions.AddReaction.run(
                %{channel: "C123", timestamp: "1700000000.000100", name: "thumbsup"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3484,7 +3487,7 @@ defmodule Jido.Connect.SlackTest do
               timestamp: "1700000000.000100",
               name: "thumbsup"
             }} =
-             Jido.Connect.Slack.Actions.RemoveReaction.run(
+             Actions.RemoveReaction.run(
                %{channel: "C123", timestamp: "1700000000.000100", name: "thumbsup"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3501,7 +3504,7 @@ defmodule Jido.Connect.SlackTest do
               message: %{"text" => "Hello"},
               reactions: [%{"name" => "thumbsup", "count" => 1, "users" => ["U123"]}]
             }} =
-             Jido.Connect.Slack.Actions.ListReactions.run(
+             Actions.ListReactions.run(
                %{channel: "C123", timestamp: "1700000000.000100"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3513,7 +3516,7 @@ defmodule Jido.Connect.SlackTest do
               file: %{"name" => "report.txt"},
               reactions: [%{"name" => "eyes", "count" => 2, "users" => ["U123", "U456"]}]
             }} =
-             Jido.Connect.Slack.Actions.ListReactions.run(
+             Actions.ListReactions.run(
                %{file: "F123"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3528,7 +3531,7 @@ defmodule Jido.Connect.SlackTest do
               channel: "C123",
               timestamp: "1700000000.000100"
             }} =
-             Jido.Connect.Slack.Actions.AddPin.run(
+             Actions.AddPin.run(
                %{channel: "C123", timestamp: "1700000000.000100"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3557,7 +3560,7 @@ defmodule Jido.Connect.SlackTest do
                 }
               ]
             }} =
-             Jido.Connect.Slack.Actions.ListPins.run(
+             Actions.ListPins.run(
                %{channel: "C123"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3572,7 +3575,7 @@ defmodule Jido.Connect.SlackTest do
               channel: "C123",
               timestamp: "1700000000.000100"
             }} =
-             Jido.Connect.Slack.Actions.RemovePin.run(
+             Actions.RemovePin.run(
                %{channel: "C123", timestamp: "1700000000.000100"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3586,7 +3589,7 @@ defmodule Jido.Connect.SlackTest do
               file_id: "F123",
               files: [%{"id" => "F123", "title" => "Report"}]
             }} =
-             Jido.Connect.Slack.Actions.UploadFile.run(
+             Actions.UploadFile.run(
                %{
                  channel_id: "C123",
                  filename: "report.txt",
@@ -3606,7 +3609,7 @@ defmodule Jido.Connect.SlackTest do
               file_id: "F123",
               files: [%{"id" => "F123", "title" => "Report"}]
             }} =
-             Jido.Connect.Slack.Actions.ShareFile.run(
+             Actions.ShareFile.run(
                %{
                  file_id: "F123",
                  channels: "C123,C456",
@@ -3621,7 +3624,7 @@ defmodule Jido.Connect.SlackTest do
     {context, lease} = context_and_lease()
 
     assert {:ok, %{file_id: "F123"}} =
-             Jido.Connect.Slack.Actions.DeleteFile.run(
+             Actions.DeleteFile.run(
                %{file_id: "F123"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3636,7 +3639,7 @@ defmodule Jido.Connect.SlackTest do
               subject: "general",
               details: %{field: :channel}
             }} =
-             Jido.Connect.Slack.Actions.AddReaction.run(
+             Actions.AddReaction.run(
                %{channel: "general", timestamp: "1700000000.000100", name: "thumbsup"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3647,7 +3650,7 @@ defmodule Jido.Connect.SlackTest do
               subject: "1700000000",
               details: %{field: :timestamp}
             }} =
-             Jido.Connect.Slack.Actions.AddReaction.run(
+             Actions.AddReaction.run(
                %{channel: "C123", timestamp: "1700000000", name: "thumbsup"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3658,7 +3661,7 @@ defmodule Jido.Connect.SlackTest do
               subject: ":thumbsup:",
               details: %{field: :name}
             }} =
-             Jido.Connect.Slack.Actions.AddReaction.run(
+             Actions.AddReaction.run(
                %{channel: "C123", timestamp: "1700000000.000100", name: ":thumbsup:"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3673,7 +3676,7 @@ defmodule Jido.Connect.SlackTest do
               subject: "general",
               details: %{field: :channel}
             }} =
-             Jido.Connect.Slack.Actions.RemoveReaction.run(
+             Actions.RemoveReaction.run(
                %{channel: "general", timestamp: "1700000000.000100", name: "thumbsup"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3684,7 +3687,7 @@ defmodule Jido.Connect.SlackTest do
               subject: "1700000000",
               details: %{field: :timestamp}
             }} =
-             Jido.Connect.Slack.Actions.RemoveReaction.run(
+             Actions.RemoveReaction.run(
                %{channel: "C123", timestamp: "1700000000", name: "thumbsup"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3695,7 +3698,7 @@ defmodule Jido.Connect.SlackTest do
               subject: ":thumbsup:",
               details: %{field: :name}
             }} =
-             Jido.Connect.Slack.Actions.RemoveReaction.run(
+             Actions.RemoveReaction.run(
                %{channel: "C123", timestamp: "1700000000.000100", name: ":thumbsup:"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3709,7 +3712,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :invalid_input,
               details: %{field: :target}
             }} =
-             Jido.Connect.Slack.Actions.ListReactions.run(
+             Actions.ListReactions.run(
                %{},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3720,7 +3723,7 @@ defmodule Jido.Connect.SlackTest do
               subject: "1700000000",
               details: %{field: :timestamp}
             }} =
-             Jido.Connect.Slack.Actions.ListReactions.run(
+             Actions.ListReactions.run(
                %{channel: "C123", timestamp: "1700000000"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3730,7 +3733,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :invalid_input,
               details: %{field: :target}
             }} =
-             Jido.Connect.Slack.Actions.ListReactions.run(
+             Actions.ListReactions.run(
                %{channel: "C123", timestamp: "1700000000.000100", file: "F123"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3745,7 +3748,7 @@ defmodule Jido.Connect.SlackTest do
               subject: "general",
               details: %{field: :channel}
             }} =
-             Jido.Connect.Slack.Actions.AddPin.run(
+             Actions.AddPin.run(
                %{channel: "general", timestamp: "1700000000.000100"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3756,7 +3759,7 @@ defmodule Jido.Connect.SlackTest do
               subject: "1700000000",
               details: %{field: :timestamp}
             }} =
-             Jido.Connect.Slack.Actions.AddPin.run(
+             Actions.AddPin.run(
                %{channel: "C123", timestamp: "1700000000"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3771,7 +3774,7 @@ defmodule Jido.Connect.SlackTest do
               subject: "general",
               details: %{field: :channel}
             }} =
-             Jido.Connect.Slack.Actions.ListPins.run(
+             Actions.ListPins.run(
                %{channel: "general"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3786,7 +3789,7 @@ defmodule Jido.Connect.SlackTest do
               subject: "general",
               details: %{field: :channel}
             }} =
-             Jido.Connect.Slack.Actions.RemovePin.run(
+             Actions.RemovePin.run(
                %{channel: "general", timestamp: "1700000000.000100"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3797,7 +3800,7 @@ defmodule Jido.Connect.SlackTest do
               subject: "1700000000",
               details: %{field: :timestamp}
             }} =
-             Jido.Connect.Slack.Actions.RemovePin.run(
+             Actions.RemovePin.run(
                %{channel: "C123", timestamp: "1700000000"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3816,7 +3819,7 @@ defmodule Jido.Connect.SlackTest do
               enterprise_id: "E123",
               is_enterprise_install: true
             }} =
-             Jido.Connect.Slack.Actions.AuthTest.run(
+             Actions.AuthTest.run(
                %{},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3838,7 +3841,7 @@ defmodule Jido.Connect.SlackTest do
               ],
               next_cursor: "next"
             }} =
-             Jido.Connect.Slack.Actions.ListUsers.run(
+             Actions.ListUsers.run(
                %{limit: 100},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3863,7 +3866,7 @@ defmodule Jido.Connect.SlackTest do
               },
               user: %{id: "U123"}
             }} =
-             Jido.Connect.Slack.Actions.UserInfo.run(
+             Actions.UserInfo.run(
                %{user: "U123"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3877,7 +3880,7 @@ defmodule Jido.Connect.SlackTest do
               bot_id: "B999",
               profile: %{bot_id: "B999", display_name: "build-bot"}
             }} =
-             Jido.Connect.Slack.Actions.UserInfo.run(
+             Actions.UserInfo.run(
                %{user: "B123"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3900,13 +3903,13 @@ defmodule Jido.Connect.SlackTest do
               },
               user: %{id: "U123"}
             }} =
-             Jido.Connect.Slack.Actions.LookupUserByEmail.run(
+             Actions.LookupUserByEmail.run(
                %{email: "ada@example.com"},
                %{integration_context: context, credential_lease: lease}
              )
 
     assert {:ok, %{user_id: "UAPP", user_type: "app_user"} = app_user} =
-             Jido.Connect.Slack.Actions.LookupUserByEmail.run(
+             Actions.LookupUserByEmail.run(
                %{email: "app@example.com"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3914,7 +3917,7 @@ defmodule Jido.Connect.SlackTest do
     refute Map.has_key?(app_user, :profile)
 
     assert {:ok, %{user_id: "B123", user_type: "bot"} = bot_user} =
-             Jido.Connect.Slack.Actions.LookupUserByEmail.run(
+             Actions.LookupUserByEmail.run(
                %{email: "bot@example.com"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3932,7 +3935,7 @@ defmodule Jido.Connect.SlackTest do
               key: :slack_client,
               message: "Slack client module is required"
             }} =
-             Jido.Connect.Slack.Actions.LookupUserByEmail.run(
+             Actions.LookupUserByEmail.run(
                %{email: "ada@example.com"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3954,7 +3957,7 @@ defmodule Jido.Connect.SlackTest do
               reason: :missing_scopes,
               missing_scopes: ["users:read.email"]
             }} =
-             Jido.Connect.Slack.Actions.LookupUserByEmail.run(
+             Actions.LookupUserByEmail.run(
                %{email: "ada@example.com"},
                %{integration_context: context, credential_lease: lease}
              )
@@ -3973,14 +3976,14 @@ defmodule Jido.Connect.SlackTest do
               enterprise_name: "Example Enterprise",
               team: %{"id" => "T123"}
             }} =
-             Jido.Connect.Slack.Actions.TeamInfo.run(
+             Actions.TeamInfo.run(
                %{team_id: "T123"},
                %{integration_context: context, credential_lease: lease}
              )
   end
 
   test "generated plugin filters actions and reports availability" do
-    spec = Jido.Connect.Slack.Plugin.plugin_spec(%{})
+    spec = Slack.Plugin.plugin_spec(%{})
 
     assert spec.actions == [
              Jido.Connect.Slack.Actions.ListChannels,
@@ -4027,21 +4030,21 @@ defmodule Jido.Connect.SlackTest do
            ]
 
     filtered =
-      Jido.Connect.Slack.Plugin.plugin_spec(%{
+      Slack.Plugin.plugin_spec(%{
         allowed_actions: ["slack.channel.list"]
       })
 
     assert filtered.actions == [Jido.Connect.Slack.Actions.ListChannels]
 
     [list_available | _] =
-      Jido.Connect.Slack.Plugin.tool_availability(%{
+      Slack.Plugin.tool_availability(%{
         connection: elem(context_and_lease(), 0).connection
       })
 
     assert list_available.state == :available
 
     [missing_scopes | _] =
-      Jido.Connect.Slack.Plugin.tool_availability(%{
+      Slack.Plugin.tool_availability(%{
         connection: %{elem(context_and_lease(), 0).connection | scopes: []}
       })
 

@@ -3,6 +3,7 @@ defmodule Jido.Connect.Notion.Client.Blocks do
 
   alias Jido.Connect.Notion.Client.{Response, Transport}
 
+  @doc "Calls the Notion `retrieve_block` operation for the authenticated workspace."
   @spec retrieve_block(String.t(), String.t()) :: {:ok, map()} | {:error, term()}
   def retrieve_block(block_id, access_token)
       when is_binary(block_id) and is_binary(access_token) do
@@ -12,6 +13,7 @@ defmodule Jido.Connect.Notion.Client.Blocks do
     |> Response.handle_block_response()
   end
 
+  @doc "Calls the Notion `list_block_children` operation for the authenticated workspace."
   @spec list_block_children(String.t(), map(), String.t()) ::
           {:ok, map()} | {:error, term()}
   def list_block_children(block_id, params, access_token)
@@ -27,6 +29,7 @@ defmodule Jido.Connect.Notion.Client.Blocks do
     |> Response.handle_block_children_response()
   end
 
+  @doc "Calls the Notion `append_block_children` operation for the authenticated workspace."
   @spec append_block_children(String.t(), map(), String.t()) ::
           {:ok, map()} | {:error, term()}
   def append_block_children(block_id, params, access_token)
@@ -42,6 +45,7 @@ defmodule Jido.Connect.Notion.Client.Blocks do
     |> Response.handle_block_children_response()
   end
 
+  @doc "Calls the Notion `update_block` operation for the authenticated workspace."
   @spec update_block(String.t(), map(), String.t()) :: {:ok, map()} | {:error, term()}
   def update_block(block_id, params, access_token)
       when is_binary(block_id) and is_map(params) and is_binary(access_token) do
@@ -56,6 +60,7 @@ defmodule Jido.Connect.Notion.Client.Blocks do
     |> Response.handle_block_response()
   end
 
+  @doc "Calls the Notion `archive_block` operation for the authenticated workspace."
   @spec archive_block(String.t(), String.t()) :: {:ok, map()} | {:error, term()}
   def archive_block(block_id, access_token)
       when is_binary(block_id) and is_binary(access_token) do

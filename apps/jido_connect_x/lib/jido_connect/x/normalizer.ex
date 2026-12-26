@@ -6,22 +6,20 @@ defmodule Jido.Connect.X.Normalizer do
 
   @identifier ~r/^[A-Za-z0-9_-]+$/
 
+  @spec account(term()) :: {:ok, map()} | {:error, term()}
   def account(result) do
-    try do
-      account = result |> payload!() |> account_payload!()
-      {:ok, account_data(account)}
-    catch
-      {:x_normalization_error, reason} -> invalid_response(reason)
-    end
+    account = result |> payload!() |> account_payload!()
+    {:ok, account_data(account)}
+  catch
+    {:x_normalization_error, reason} -> invalid_response(reason)
   end
 
+  @spec list(String.t(), map(), map(), term()) :: {:ok, map()} | {:error, term()}
   def list(action, input, account, result) do
-    try do
-      payload = payload!(result)
-      {:ok, list_payload!(action, input, account, payload)}
-    catch
-      {:x_normalization_error, reason} -> invalid_response(reason)
-    end
+    payload = payload!(result)
+    {:ok, list_payload!(action, input, account, payload)}
+  catch
+    {:x_normalization_error, reason} -> invalid_response(reason)
   end
 
   defp payload!(result) when is_map(result) do

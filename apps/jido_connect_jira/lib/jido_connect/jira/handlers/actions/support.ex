@@ -6,9 +6,8 @@ defmodule Jido.Connect.Jira.Handlers.Actions.Support do
   def call(runtime, fun) when is_function(fun, 2) do
     client = Client.resolve(runtime)
 
-    with {:ok, request} <- Client.request_context(runtime),
-         {:ok, result} <- fun.(client, request) do
-      {:ok, result}
+    with {:ok, request} <- Client.request_context(runtime) do
+      fun.(client, request)
     end
   end
 end

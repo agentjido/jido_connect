@@ -1,6 +1,9 @@
 defmodule Jido.Connect.Slack.ConversationHistoryTest do
   use ExUnit.Case, async: false
 
+  alias Jido.Connect.Slack
+  alias Jido.Connect.Slack.Actions
+
   alias Jido.Connect
   alias Jido.Connect.Slack.{Message, ScopeResolver}
   alias Jido.Connect.TestSupport.LiveSmoke
@@ -97,7 +100,7 @@ defmodule Jido.Connect.Slack.ConversationHistoryTest do
     context = context(:user, ["channels:history"])
 
     assert {:ok, %{messages: [%{text: "", blocks: nil, attachments: [_attachment]}]}} =
-             Jido.Connect.Slack.Actions.GetConversationHistory.run(
+             Actions.GetConversationHistory.run(
                %{channel: @channel, conversation_type: "public_channel"},
                %{integration_context: context, credential_lease: lease(context)}
              )
@@ -250,7 +253,7 @@ defmodule Jido.Connect.Slack.ConversationHistoryTest do
 
   defp history_availability(connection) do
     %{connection: connection}
-    |> Jido.Connect.Slack.Plugin.tool_availability()
+    |> Slack.Plugin.tool_availability()
     |> Enum.find(&(&1.tool == @action_id))
   end
 

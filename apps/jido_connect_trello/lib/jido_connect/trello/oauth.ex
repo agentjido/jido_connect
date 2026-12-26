@@ -10,6 +10,7 @@ defmodule Jido.Connect.Trello.OAuth do
   alias Jido.Connect.Error
   alias Jido.Connect.Trello.Contract
 
+  @doc "Starts the Trello MCP authorization flow."
   @spec begin(keyword()) :: {:ok, map()} | {:error, Error.error()}
   def begin(opts) when is_list(opts) do
     with {:ok, result} <- flow().begin(Contract.endpoint(), opts),
@@ -28,6 +29,7 @@ defmodule Jido.Connect.Trello.OAuth do
 
   def begin(_opts), do: oauth_error(:trello_oauth_begin_failed)
 
+  @doc "Exchanges an authorization code for a Trello credential."
   @spec exchange_code(String.t(), map(), keyword()) ::
           {:ok, map()} | {:error, Error.error()}
   def exchange_code(code, secret_data, opts)
@@ -45,6 +47,7 @@ defmodule Jido.Connect.Trello.OAuth do
   def exchange_code(_code, _secret_data, _opts),
     do: oauth_error(:trello_oauth_exchange_failed)
 
+  @doc "Refreshes the Trello credential using its registered client."
   @spec refresh_token(String.t(), map(), keyword()) ::
           {:ok, map()} | {:error, Error.error()}
   def refresh_token(refresh_token, credential, opts)
@@ -94,8 +97,7 @@ defmodule Jido.Connect.Trello.OAuth do
 
     uri = if is_binary(token_endpoint), do: URI.parse(token_endpoint), else: %URI{}
 
-    if present?(client_id) and uri.scheme == "https" and is_binary(uri.host) and
-         is_nil(uri.userinfo) and is_nil(uri.query) and is_nil(uri.fragment) and
+    if present?(client_id) and secure_token_endpoint?(uri) and
          (is_nil(client_secret) or present?(client_secret)) do
       {:ok,
        %{
@@ -109,6 +111,18 @@ defmodule Jido.Connect.Trello.OAuth do
   end
 
   defp oauth_client(_client), do: oauth_error(:trello_oauth_client_invalid)
+
+  defp secure_token_endpoint?(%URI{
+         scheme: "https",
+         host: host,
+         userinfo: nil,
+         query: nil,
+         fragment: nil
+       }) do
+    is_binary(host)
+  end
+
+  defp secure_token_endpoint?(_uri), do: false
 
   defp endpoint(access_token) do
     %{

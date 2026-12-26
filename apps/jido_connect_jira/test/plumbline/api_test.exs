@@ -10,10 +10,10 @@ defmodule JidoConnectJira.PublicAPITest do
   end
 
   public_api Jido.Connect.Jira.Client.Boards do
-    @function create: 2
-    @function get: 2
     @function list: 1
-    @function list: 2
+    @spec create(map(), Jido.Connect.Jira.Client.Request.t()) :: {:error, term()} | {:ok, map()}
+    @spec get(integer(), Jido.Connect.Jira.Client.Request.t()) :: {:error, term()} | {:ok, map()}
+    @spec list(Jido.Connect.Jira.Client.Request.t(), keyword()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Jira.Client.Comments do
@@ -23,19 +23,25 @@ defmodule JidoConnectJira.PublicAPITest do
   end
 
   public_api Jido.Connect.Jira.Client.Filters do
-    @function create: 2
-    @function get: 2
-    @function get_columns: 2
     @function list: 1
-    @function list: 2
-    @function replace_shares: 3
-    @function update: 3
-    @function update_columns: 3
+    @spec create(map(), Jido.Connect.Jira.Client.Request.t()) :: {:error, term()} | {:ok, map()}
+    @spec get(integer(), Jido.Connect.Jira.Client.Request.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_columns(integer(), Jido.Connect.Jira.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
+    @spec list(Jido.Connect.Jira.Client.Request.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec replace_shares(integer(), map(), Jido.Connect.Jira.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
+    @spec update(integer(), map(), Jido.Connect.Jira.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
+    @spec update_columns(integer(), list(), Jido.Connect.Jira.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Jira.Client.IssueLifecycle do
-    @function delete: 2
-    @function list_transitions: 2
+    @spec delete(String.t(), Jido.Connect.Jira.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
+    @spec list_transitions(String.t(), Jido.Connect.Jira.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Jira.Client.IssueSearch do
@@ -47,12 +53,12 @@ defmodule JidoConnectJira.PublicAPITest do
 
   public_api Jido.Connect.Jira.Client.Normalizer do
     @function issue: 1
-    @function normalize_issue: 1
     @spec comment(map()) :: {:error, term()} | {:ok, Jido.Connect.Jira.Comment.t()}
     @spec comment_map(Jido.Connect.Jira.Comment.t()) :: map()
     @spec field_schema(map()) :: {:error, term()} | {:ok, Jido.Connect.Jira.FieldSchema.t()}
     @spec issue(map(), keyword()) :: {:error, term()} | {:ok, Jido.Connect.Jira.Issue.t()}
     @spec issue_map(Jido.Connect.Jira.Issue.t()) :: map()
+    @spec normalize_issue(term()) :: map() | nil
     @spec pagination(map()) :: {:error, term()} | {:ok, Jido.Connect.Jira.Pagination.t()}
     @spec project(map()) :: {:error, term()} | {:ok, Jido.Connect.Jira.Project.t()}
     @spec status(map()) :: {:error, term()} | {:ok, Jido.Connect.Jira.Status.t()}
@@ -61,14 +67,18 @@ defmodule JidoConnectJira.PublicAPITest do
   end
 
   public_api Jido.Connect.Jira.Client.Plans do
-    @function archive: 2
-    @function create: 2
-    @function duplicate: 3
-    @function get: 2
     @function list: 1
-    @function list: 2
-    @function trash: 2
-    @function update: 3
+    @spec archive(integer(), Jido.Connect.Jira.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
+    @spec create(map(), Jido.Connect.Jira.Client.Request.t()) :: {:error, term()} | {:ok, map()}
+    @spec duplicate(integer(), String.t(), Jido.Connect.Jira.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
+    @spec get(integer(), Jido.Connect.Jira.Client.Request.t()) :: {:error, term()} | {:ok, map()}
+    @spec list(Jido.Connect.Jira.Client.Request.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec trash(integer(), Jido.Connect.Jira.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
+    @spec update(integer(), map(), Jido.Connect.Jira.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Jira.Client.Request do
@@ -91,19 +101,19 @@ defmodule JidoConnectJira.PublicAPITest do
   end
 
   public_api Jido.Connect.Jira.Client.Response do
-    @function handle_assign_response: 1
-    @function handle_comment_response: 1
-    @function handle_field_schema_list_response: 1
-    @function handle_issue_create_response: 1
     @function handle_issue_response: 1
-    @function handle_issue_response: 2
     @function handle_issue_search_response: 1
-    @function handle_issue_search_response: 2
-    @function handle_map_response: 1
-    @function handle_project_list_response: 1
-    @function handle_project_response: 1
-    @function handle_transition_response: 1
-    @function handle_update_response: 1
+    @spec handle_assign_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_comment_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_field_schema_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_issue_create_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_issue_response(term(), list() | nil) :: {:error, term()} | {:ok, map()}
+    @spec handle_issue_search_response(term(), list() | nil) :: {:error, term()} | {:ok, map()}
+    @spec handle_map_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_project_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_project_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_transition_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_update_response(term()) :: {:error, term()} | {:ok, map() | nil}
   end
 
   public_api Jido.Connect.Jira.Client.Transport do
@@ -118,12 +128,9 @@ defmodule JidoConnectJira.PublicAPITest do
   end
 
   public_api Jido.Connect.Jira.Client do
-    @function add_comment: 3
     @function archive_plan: 2
-    @function assign_issue: 3
     @function create_board: 2
     @function create_filter: 2
-    @function create_issue: 2
     @function create_plan: 2
     @function delete_issue: 2
     @function duplicate_plan: 3
@@ -131,35 +138,52 @@ defmodule JidoConnectJira.PublicAPITest do
     @function get_filter: 2
     @function get_filter_columns: 2
     @function get_issue: 2
-    @function get_issue: 3
     @function get_plan: 2
     @function get_project: 2
-    @function get_project: 3
     @function list_boards: 1
     @function list_boards: 2
     @function list_comments: 2
     @function list_comments: 3
     @function list_field_schemas: 1
-    @function list_field_schemas: 2
     @function list_filters: 1
     @function list_filters: 2
     @function list_issue_transitions: 2
     @function list_plans: 1
     @function list_plans: 2
     @function list_projects: 1
-    @function list_projects: 2
     @function replace_filter_shares: 3
     @function request_context: 1
-    @function resolve: 1
     @function search_issues: 2
     @function search_issues: 3
     @function transition_issue: 3
-    @function transition_issue: 4
     @function trash_plan: 2
     @function update_filter: 3
     @function update_filter_columns: 3
-    @function update_issue: 3
     @function update_plan: 3
+    @spec add_comment(String.t(), String.t(), Jido.Connect.Jira.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
+    @spec assign_issue(String.t(), String.t(), Jido.Connect.Jira.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
+    @spec create_issue(map(), Jido.Connect.Jira.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
+    @spec get_issue(String.t(), Jido.Connect.Jira.Client.Request.t(), keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec get_project(String.t(), Jido.Connect.Jira.Client.Request.t(), keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec list_field_schemas(Jido.Connect.Jira.Client.Request.t(), keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec list_projects(Jido.Connect.Jira.Client.Request.t(), keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec resolve(map()) :: module()
+    @spec transition_issue(
+            String.t(),
+            String.t(),
+            Jido.Connect.Jira.Client.Request.t(),
+            keyword()
+          ) ::
+            {:error, term()} | {:ok, map()}
+    @spec update_issue(String.t(), map(), Jido.Connect.Jira.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Jira.Comment do
@@ -410,11 +434,11 @@ defmodule JidoConnectJira.PublicAPITest do
   end
 
   public_api Jido.Connect.Jira.OAuth do
-    @function authorize_url: 1
     @function exchange_code: 1
-    @function exchange_code: 2
     @function refresh_token: 1
-    @function refresh_token: 2
+    @spec authorize_url(keyword()) :: String.t()
+    @spec exchange_code(String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec refresh_token(String.t(), keyword()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Jira.Pagination do
@@ -481,7 +505,7 @@ defmodule JidoConnectJira.PublicAPITest do
   end
 
   public_api Jido.Connect.Jira.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), term(), term()) :: [String.t()]
   end
 
   public_api Jido.Connect.Jira.Status do

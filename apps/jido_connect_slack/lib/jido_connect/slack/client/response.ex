@@ -6,6 +6,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   import Normalizer
 
+  @doc "Converts the Slack channel list response into a result tuple."
+  @spec handle_channel_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_channel_list_response({:ok, %{status: status, body: %{"ok" => true} = body}})
       when status in 200..299 do
     with channels when is_list(channels) <- Map.get(body, "channels", []),
@@ -23,6 +25,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_channel_list_response(response), do: handle_error_response(response)
 
+  @doc "Converts the Slack thread replies response into a result tuple."
+  @spec handle_thread_replies_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_thread_replies_response(
         {:ok, %{status: status, body: %{"ok" => true} = body}},
         params
@@ -46,6 +50,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_thread_replies_response(response, _params), do: handle_error_response(response)
 
+  @doc "Converts the Slack conversation history response into a result tuple."
+  @spec handle_conversation_history_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_conversation_history_response(
         {:ok, %{status: status, body: %{"ok" => true} = body}},
         params
@@ -74,6 +80,8 @@ defmodule Jido.Connect.Slack.Client.Response do
   def handle_conversation_history_response(response, _params),
     do: handle_error_response(response)
 
+  @doc "Converts the Slack search messages response into a result tuple."
+  @spec handle_search_messages_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_search_messages_response({:ok, %{status: status, body: %{"ok" => true} = body}})
       when status in 200..299 do
     with messages when is_map(messages) <- Map.get(body, "messages", %{}),
@@ -96,6 +104,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_search_messages_response(response), do: handle_error_response(response)
 
+  @doc "Converts the Slack search files response into a result tuple."
+  @spec handle_search_files_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_search_files_response({:ok, %{status: status, body: %{"ok" => true} = body}})
       when status in 200..299 do
     with files when is_map(files) <- Map.get(body, "files", %{}),
@@ -117,6 +127,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_search_files_response(response), do: handle_error_response(response)
 
+  @doc "Converts the Slack conversation info response into a result tuple."
+  @spec handle_conversation_info_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_conversation_info_response(
         {:ok, %{status: status, body: %{"ok" => true} = body}},
         params
@@ -137,6 +149,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_conversation_info_response(response, _params), do: handle_error_response(response)
 
+  @doc "Converts the Slack create channel response into a result tuple."
+  @spec handle_create_channel_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_create_channel_response({:ok, %{status: status, body: %{"ok" => true} = body}})
       when status in 200..299 do
     case Data.get(body, "channel") do
@@ -150,6 +164,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_create_channel_response(response), do: handle_error_response(response)
 
+  @doc "Converts the Slack archive conversation response into a result tuple."
+  @spec handle_archive_conversation_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_archive_conversation_response(
         {:ok, %{status: status, body: %{"ok" => true}}},
         params
@@ -161,6 +177,8 @@ defmodule Jido.Connect.Slack.Client.Response do
   def handle_archive_conversation_response(response, _params),
     do: handle_error_response(response)
 
+  @doc "Converts the Slack unarchive conversation response into a result tuple."
+  @spec handle_unarchive_conversation_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_unarchive_conversation_response(
         {:ok, %{status: status, body: %{"ok" => true}}},
         params
@@ -172,6 +190,8 @@ defmodule Jido.Connect.Slack.Client.Response do
   def handle_unarchive_conversation_response(response, _params),
     do: handle_error_response(response)
 
+  @doc "Converts the Slack rename conversation response into a result tuple."
+  @spec handle_rename_conversation_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_rename_conversation_response({:ok, %{status: status, body: %{"ok" => true} = body}})
       when status in 200..299 do
     case Data.get(body, "channel") do
@@ -185,6 +205,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_rename_conversation_response(response), do: handle_error_response(response)
 
+  @doc "Converts the Slack invite conversation response into a result tuple."
+  @spec handle_invite_conversation_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_invite_conversation_response(
         {:ok, %{status: status, body: %{"ok" => true} = body}},
         params
@@ -233,6 +255,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_invite_conversation_response(response, _params), do: handle_error_response(response)
 
+  @doc "Converts the Slack kick conversation response into a result tuple."
+  @spec handle_kick_conversation_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_kick_conversation_response(
         {:ok, %{status: status, body: %{"ok" => true}}},
         params
@@ -247,6 +271,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_kick_conversation_response(response, _params), do: handle_error_response(response)
 
+  @doc "Converts the Slack open conversation response into a result tuple."
+  @spec handle_open_conversation_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_open_conversation_response({:ok, %{status: status, body: %{"ok" => true} = body}})
       when status in 200..299 do
     case Data.get(body, "channel") do
@@ -266,6 +292,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_open_conversation_response(response), do: handle_error_response(response)
 
+  @doc "Converts the Slack conversation members response into a result tuple."
+  @spec handle_conversation_members_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_conversation_members_response(
         {:ok, %{status: status, body: %{"ok" => true} = body}},
         params
@@ -291,6 +319,8 @@ defmodule Jido.Connect.Slack.Client.Response do
   def handle_conversation_members_response(response, _params),
     do: handle_error_response(response)
 
+  @doc "Converts the Slack message response into a result tuple."
+  @spec handle_message_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_message_response({:ok, %{status: status, body: %{"ok" => true} = body}})
       when status in 200..299 do
     {:ok,
@@ -303,6 +333,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_message_response(response), do: handle_error_response(response)
 
+  @doc "Converts the Slack ephemeral message response into a result tuple."
+  @spec handle_ephemeral_message_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_ephemeral_message_response(
         {:ok, %{status: status, body: %{"ok" => true} = body}},
         attrs
@@ -324,6 +356,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_ephemeral_message_response(response, _attrs), do: handle_error_response(response)
 
+  @doc "Converts the Slack scheduled message response into a result tuple."
+  @spec handle_scheduled_message_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_scheduled_message_response({:ok, %{status: status, body: %{"ok" => true} = body}})
       when status in 200..299 do
     with channel when is_binary(channel) <- Data.get(body, "channel"),
@@ -345,6 +379,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_scheduled_message_response(response), do: handle_error_response(response)
 
+  @doc "Converts the Slack delete scheduled message response into a result tuple."
+  @spec handle_delete_scheduled_message_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_delete_scheduled_message_response(
         {:ok, %{status: status, body: %{"ok" => true}}},
         attrs
@@ -360,6 +396,8 @@ defmodule Jido.Connect.Slack.Client.Response do
   def handle_delete_scheduled_message_response(response, _attrs),
     do: handle_error_response(response)
 
+  @doc "Converts the Slack delete message response into a result tuple."
+  @spec handle_delete_message_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_delete_message_response({:ok, %{status: status, body: %{"ok" => true} = body}})
       when status in 200..299 do
     {:ok,
@@ -371,6 +409,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_delete_message_response(response), do: handle_error_response(response)
 
+  @doc "Converts the Slack delete file response into a result tuple."
+  @spec handle_delete_file_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_delete_file_response({:ok, %{status: status, body: %{"ok" => true}}}, attrs)
       when status in 200..299 do
     {:ok, %{file_id: Data.get(attrs, :file_id)}}
@@ -378,6 +418,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_delete_file_response(response, _attrs), do: handle_error_response(response)
 
+  @doc "Converts the Slack add reaction response into a result tuple."
+  @spec handle_add_reaction_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_add_reaction_response({:ok, %{status: status, body: %{"ok" => true}}}, attrs)
       when status in 200..299 do
     {:ok,
@@ -390,6 +432,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_add_reaction_response(response, _attrs), do: handle_error_response(response)
 
+  @doc "Converts the Slack remove reaction response into a result tuple."
+  @spec handle_remove_reaction_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_remove_reaction_response({:ok, %{status: status, body: %{"ok" => true}}}, attrs)
       when status in 200..299 do
     {:ok,
@@ -402,6 +446,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_remove_reaction_response(response, _attrs), do: handle_error_response(response)
 
+  @doc "Converts the Slack get reactions response into a result tuple."
+  @spec handle_get_reactions_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_get_reactions_response(
         {:ok, %{status: status, body: %{"ok" => true} = body}},
         params
@@ -427,6 +473,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_get_reactions_response(response, _params), do: handle_error_response(response)
 
+  @doc "Converts the Slack pin list response into a result tuple."
+  @spec handle_pin_list_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_pin_list_response(
         {:ok, %{status: status, body: %{"ok" => true} = body}},
         params
@@ -446,6 +494,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_pin_list_response(response, _params), do: handle_error_response(response)
 
+  @doc "Converts the Slack add pin response into a result tuple."
+  @spec handle_add_pin_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_add_pin_response({:ok, %{status: status, body: %{"ok" => true}}}, attrs)
       when status in 200..299 do
     {:ok,
@@ -458,6 +508,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_add_pin_response(response, _attrs), do: handle_error_response(response)
 
+  @doc "Converts the Slack remove pin response into a result tuple."
+  @spec handle_remove_pin_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_remove_pin_response({:ok, %{status: status, body: %{"ok" => true}}}, attrs)
       when status in 200..299 do
     {:ok,
@@ -522,6 +574,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def reactions_target(_type, _body), do: {:error, :invalid_target}
 
+  @doc "Returns reactions for the selected file, comment or message."
+  @spec target_reactions(map()) :: list()
   def target_reactions(%{message: message}), do: Data.get(message, "reactions", [])
 
   def target_reactions(%{file_comment: file_comment}),
@@ -539,6 +593,8 @@ defmodule Jido.Connect.Slack.Client.Response do
     |> Enum.reject(&MapSet.member?(failed_user_ids, &1))
   end
 
+  @doc "Extracts per-user invite failures."
+  @spec normalize_invite_errors(list()) :: [map()]
   def normalize_invite_errors(errors) do
     errors
     |> Enum.filter(&is_map/1)
@@ -552,6 +608,8 @@ defmodule Jido.Connect.Slack.Client.Response do
     end)
   end
 
+  @doc "Converts a Slack scheduling timestamp to integer seconds."
+  @spec normalize_post_at(term()) :: integer() | nil
   def normalize_post_at(post_at) when is_integer(post_at), do: post_at
 
   def normalize_post_at(post_at) when is_binary(post_at) do
@@ -563,12 +621,16 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def normalize_post_at(_post_at), do: nil
 
+  @doc "Reads the result count from current or legacy search pagination."
+  @spec search_total_count(map()) :: non_neg_integer() | nil
   def search_total_count(messages) do
     messages
     |> Data.get("pagination", %{})
     |> Data.get("total_count", Data.get(messages, "total"))
   end
 
+  @doc "Converts the Slack upload url response into a result tuple."
+  @spec handle_upload_url_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_upload_url_response({:ok, %{status: status, body: %{"ok" => true} = body}})
       when status in 200..299 do
     with upload_url when is_binary(upload_url) <- Data.get(body, "upload_url"),
@@ -581,6 +643,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_upload_url_response(response), do: handle_error_response(response)
 
+  @doc "Converts the Slack file content response into a result tuple."
+  @spec handle_file_content_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_file_content_response({:ok, %{status: status} = response})
       when status in 200..299 do
     {:ok, response}
@@ -597,6 +661,8 @@ defmodule Jido.Connect.Slack.Client.Response do
     Transport.provider_error(response, provider: :slack, message: "Slack file upload failed")
   end
 
+  @doc "Converts the Slack complete upload response into a result tuple."
+  @spec handle_complete_upload_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_complete_upload_response(
         {:ok, %{status: status, body: %{"ok" => true} = body}},
         upload
@@ -613,6 +679,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_complete_upload_response(response, _upload), do: handle_error_response(response)
 
+  @doc "Converts the Slack share file response into a result tuple."
+  @spec handle_share_file_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_share_file_response({:ok, %{status: status, body: %{"ok" => true} = body}}, attrs)
       when status in 200..299 do
     files = Data.get(body, "files", [])
@@ -626,6 +694,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_share_file_response(response, _attrs), do: handle_error_response(response)
 
+  @doc "Converts the Slack user list response into a result tuple."
+  @spec handle_user_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_user_list_response({:ok, %{status: status, body: %{"ok" => true} = body}})
       when status in 200..299 do
     with users when is_list(users) <- Map.get(body, "members", []),
@@ -642,6 +712,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_user_list_response(response), do: handle_error_response(response)
 
+  @doc "Converts the Slack user info response into a result tuple."
+  @spec handle_user_info_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_user_info_response({:ok, %{status: status, body: %{"ok" => true} = body}})
       when status in 200..299 do
     case Data.get(body, "user") do
@@ -652,6 +724,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_user_info_response(response), do: handle_error_response(response)
 
+  @doc "Converts the Slack lookup user by email response into a result tuple."
+  @spec handle_lookup_user_by_email_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_lookup_user_by_email_response(
         {:ok, %{body: %{"ok" => false, "error" => "users_not_found"} = body}}
       ) do
@@ -680,6 +754,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_lookup_user_by_email_response(response), do: handle_error_response(response)
 
+  @doc "Converts the Slack map response into a result tuple."
+  @spec handle_map_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_map_response({:ok, %{status: status, body: %{"ok" => true} = body}})
       when status in 200..299 do
     {:ok, body}
@@ -687,6 +763,8 @@ defmodule Jido.Connect.Slack.Client.Response do
 
   def handle_map_response(response), do: handle_error_response(response)
 
+  @doc "Converts the Slack team info response into a result tuple."
+  @spec handle_team_info_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_team_info_response({:ok, %{status: status, body: %{"ok" => true} = body}})
       when status in 200..299 do
     case Data.get(body, "team") do
@@ -701,6 +779,8 @@ defmodule Jido.Connect.Slack.Client.Response do
   # clause keeps the `Retry-After` header in `details.retry_after`. The next
   # clause and `handle_file_content_response/1` pass only status and body on,
   # so their errors carry no `retry_after`.
+  @doc "Converts the Slack error response into a result tuple."
+  @spec handle_error_response(term()) :: {:error, term()}
   def handle_error_response({:ok, %{status: status, body: %{"ok" => false} = body} = response}) do
     Error.provider("Slack API request failed",
       provider: :slack,

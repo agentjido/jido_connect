@@ -1,6 +1,7 @@
 defmodule Jido.Connect.Trello.Normalizer.Value do
   @moduledoc false
 
+  @spec payload!(term()) :: map()
   def payload!(%{"structuredContent" => content}) when is_map(content) and map_size(content) > 0,
     do: content
 
@@ -16,6 +17,7 @@ defmodule Jido.Connect.Trello.Normalizer.Value do
 
   def payload!(_result), do: invalid!(:unsupported_envelope)
 
+  @spec required_string!(map(), String.t() | atom(), term()) :: String.t()
   def required_string!(map, key, reason) do
     case map[key] do
       value when is_binary(value) and value != "" -> value
@@ -23,6 +25,7 @@ defmodule Jido.Connect.Trello.Normalizer.Value do
     end
   end
 
+  @spec optional_string!(map(), String.t() | atom(), term()) :: String.t() | nil
   def optional_string!(map, key, reason) do
     case map[key] do
       nil -> nil
@@ -31,6 +34,7 @@ defmodule Jido.Connect.Trello.Normalizer.Value do
     end
   end
 
+  @spec required_boolean!(map(), String.t() | atom(), term()) :: boolean()
   def required_boolean!(map, key, reason) do
     case map[key] do
       value when is_boolean(value) -> value
@@ -38,6 +42,7 @@ defmodule Jido.Connect.Trello.Normalizer.Value do
     end
   end
 
+  @spec optional_boolean!(map(), String.t() | atom(), term()) :: boolean() | nil
   def optional_boolean!(map, key, reason) do
     case map[key] do
       nil -> nil
@@ -46,6 +51,7 @@ defmodule Jido.Connect.Trello.Normalizer.Value do
     end
   end
 
+  @spec optional_number!(map(), String.t() | atom(), term()) :: number() | nil
   def optional_number!(map, key, reason) do
     case map[key] do
       nil -> nil
@@ -54,6 +60,7 @@ defmodule Jido.Connect.Trello.Normalizer.Value do
     end
   end
 
+  @spec embedded!(term(), term(), term()) :: list()
   def embedded!(nil, _normalizer, _reason), do: []
 
   def embedded!(values, normalizer, _reason) when is_list(values),
@@ -61,6 +68,7 @@ defmodule Jido.Connect.Trello.Normalizer.Value do
 
   def embedded!(_values, _normalizer, reason), do: invalid!(reason)
 
+  @spec cursor_page!(term()) :: map()
   def cursor_page!(payload) do
     %{
       hasNextPage: required_boolean!(payload, "hasMore", :page_state),
@@ -68,6 +76,7 @@ defmodule Jido.Connect.Trello.Normalizer.Value do
     }
   end
 
+  @spec invalid!(term()) :: no_return()
   def invalid!(reason), do: throw({:trello_normalization_error, reason})
 
   defp text_payload!(content) do

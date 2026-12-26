@@ -3,6 +3,7 @@ defmodule Jido.Connect.Notion.Client.Comments do
 
   alias Jido.Connect.Notion.Client.{Response, Transport}
 
+  @doc "Calls the Notion `list_comments` operation for the authenticated workspace."
   @spec list_comments(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_comments(params, access_token) when is_map(params) and is_binary(access_token) do
     query = build_comments_query(params)
@@ -13,6 +14,7 @@ defmodule Jido.Connect.Notion.Client.Comments do
     |> Response.handle_comment_list_response()
   end
 
+  @doc "Calls the Notion `create_comment` operation for the authenticated workspace."
   @spec create_comment(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_comment(params, access_token) when is_map(params) and is_binary(access_token) do
     body = build_create_comment_body(params)

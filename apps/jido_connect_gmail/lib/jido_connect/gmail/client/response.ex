@@ -4,6 +4,8 @@ defmodule Jido.Connect.Gmail.Client.Response do
   alias Jido.Connect.Data
   alias Jido.Connect.Gmail.{Client.Transport, Normalizer}
 
+  @doc "Normalizes the Gmail profile response and propagates provider errors."
+  @spec handle_profile_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_profile_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.profile/1, "Gmail profile response was invalid")
@@ -16,6 +18,8 @@ defmodule Jido.Connect.Gmail.Client.Response do
 
   def handle_profile_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the Gmail label list response and propagates provider errors."
+  @spec handle_label_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_label_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, labels} <-
@@ -36,6 +40,8 @@ defmodule Jido.Connect.Gmail.Client.Response do
 
   def handle_label_list_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the Gmail draft list response and propagates provider errors."
+  @spec handle_draft_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_draft_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, drafts} <-
@@ -62,6 +68,8 @@ defmodule Jido.Connect.Gmail.Client.Response do
 
   def handle_draft_list_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the Gmail label response and propagates provider errors."
+  @spec handle_label_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_label_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.label/1, "Gmail label response was invalid")
@@ -74,6 +82,8 @@ defmodule Jido.Connect.Gmail.Client.Response do
 
   def handle_label_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the Gmail message list response and propagates provider errors."
+  @spec handle_message_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_message_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, messages} <-
@@ -100,6 +110,8 @@ defmodule Jido.Connect.Gmail.Client.Response do
 
   def handle_message_list_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the Gmail message response and propagates provider errors."
+  @spec handle_message_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_message_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.message/1, "Gmail message response was invalid")
@@ -112,6 +124,8 @@ defmodule Jido.Connect.Gmail.Client.Response do
 
   def handle_message_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the Gmail thread list response and propagates provider errors."
+  @spec handle_thread_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_thread_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, threads} <-
@@ -138,6 +152,8 @@ defmodule Jido.Connect.Gmail.Client.Response do
 
   def handle_thread_list_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the Gmail thread response and propagates provider errors."
+  @spec handle_thread_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_thread_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.thread/1, "Gmail thread response was invalid")
@@ -150,6 +166,8 @@ defmodule Jido.Connect.Gmail.Client.Response do
 
   def handle_thread_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the Gmail history list response and propagates provider errors."
+  @spec handle_history_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_history_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, history} <-
@@ -176,6 +194,8 @@ defmodule Jido.Connect.Gmail.Client.Response do
 
   def handle_history_list_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the Gmail watch response and propagates provider errors."
+  @spec handle_watch_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_watch_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.watch/1, "Gmail watch response was invalid")
@@ -188,18 +208,24 @@ defmodule Jido.Connect.Gmail.Client.Response do
 
   def handle_watch_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the Gmail stop watch response and propagates provider errors."
+  @spec handle_stop_watch_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_stop_watch_response({:ok, %{status: status}}) when status in 200..299 do
     {:ok, %{stopped?: true}}
   end
 
   def handle_stop_watch_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the Gmail empty response and propagates provider errors."
+  @spec handle_empty_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_empty_response({:ok, %{status: status}}, result) when status in 200..299 do
     {:ok, result}
   end
 
   def handle_empty_response(response, _result), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the Gmail attachment response and propagates provider errors."
+  @spec handle_attachment_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_attachment_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.attachment/1, "Gmail attachment response was invalid")
@@ -212,6 +238,8 @@ defmodule Jido.Connect.Gmail.Client.Response do
 
   def handle_attachment_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the Gmail draft response and propagates provider errors."
+  @spec handle_draft_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_draft_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.draft/1, "Gmail draft response was invalid")
@@ -234,17 +262,7 @@ defmodule Jido.Connect.Gmail.Client.Response do
   defp normalize_items(body, key, normalizer, message) do
     case Data.get(body, key, []) do
       items when is_list(items) ->
-        items
-        |> Enum.reduce_while({:ok, []}, fn payload, {:ok, acc} ->
-          case normalizer.(payload) do
-            {:ok, item} -> {:cont, {:ok, [item | acc]}}
-            {:error, _error} -> {:halt, Transport.invalid_success_response(message, body)}
-          end
-        end)
-        |> case do
-          {:ok, items} -> {:ok, Enum.reverse(items)}
-          {:error, error} -> {:error, error}
-        end
+        normalize_list(items, normalizer, message, body)
 
       _invalid ->
         Transport.invalid_success_response(message, body)
@@ -343,4 +361,18 @@ defmodule Jido.Connect.Gmail.Client.Response do
   defp normalize_string(nil), do: nil
   defp normalize_string(value) when is_binary(value), do: value
   defp normalize_string(value), do: to_string(value)
+
+  defp normalize_list(items, normalizer, message, body) do
+    items
+    |> Enum.reduce_while({:ok, []}, fn payload, {:ok, acc} ->
+      case normalizer.(payload) do
+        {:ok, item} -> {:cont, {:ok, [item | acc]}}
+        {:error, _error} -> {:halt, Transport.invalid_success_response(message, body)}
+      end
+    end)
+    |> case do
+      {:ok, items} -> {:ok, Enum.reverse(items)}
+      {:error, error} -> {:error, error}
+    end
+  end
 end

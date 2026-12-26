@@ -1,6 +1,7 @@
 defmodule Jido.Connect.Trello.Previews.Support do
   @moduledoc false
 
+  @spec build(String.t(), map(), list()) :: map()
   def build(operation, input, fields) do
     Enum.reduce(fields, %{operation: operation}, fn
       {:characters, source, target}, preview ->

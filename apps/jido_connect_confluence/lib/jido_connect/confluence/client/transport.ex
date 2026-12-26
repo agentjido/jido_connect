@@ -1,10 +1,11 @@
 defmodule Jido.Connect.Confluence.Client.Transport do
   @moduledoc "Confluence Cloud REST v2 transport boundary."
 
+  alias Jido.Connect.Confluence.Client.Request
   alias Jido.Connect.{Error, ProviderResponse, Sanitizer}
   alias Jido.Connect.Provider.Transport, as: ProviderTransport
-  alias Jido.Connect.Confluence.Client.Request
 
+  @doc "Builds an authenticated request for the tenant."
   @spec request(Request.t(), keyword()) :: Req.Request.t()
   def request(%Request{} = request, opts \\ []) when is_list(opts) do
     req_options =
@@ -21,6 +22,7 @@ defmodule Jido.Connect.Confluence.Client.Transport do
     )
   end
 
+  @doc "Converts a failed Cloud request into a provider error."
   @spec handle_error_response(term(), keyword()) :: {:error, Error.ProviderError.t()}
   def handle_error_response(response, opts \\ []) do
     envelope = ProviderResponse.from_result!(:confluence, response, opts)

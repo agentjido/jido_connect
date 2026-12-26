@@ -9,9 +9,8 @@ defmodule Jido.Connect.Jira.Handlers.Actions.AddComment do
     client = Client.resolve(runtime)
 
     with {:ok, body} <- validate_body(Map.get(input, :body)),
-         {:ok, request} <- Client.request_context(runtime),
-         {:ok, comment} <- client.add_comment(input.issue_key, body, request) do
-      {:ok, comment}
+         {:ok, request} <- Client.request_context(runtime) do
+      client.add_comment(input.issue_key, body, request)
     end
   end
 

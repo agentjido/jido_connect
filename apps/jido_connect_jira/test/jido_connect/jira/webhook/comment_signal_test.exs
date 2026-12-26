@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Jira.Webhook.CommentSignalTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Jira
+
   alias Jido.Connect.Jira.{CapturedDelivery, Webhook}
   alias Jido.Connect.TestSupport.LiveSmoke
   alias Jido.Connect.WebhookDelivery
@@ -171,7 +173,7 @@ defmodule Jido.Connect.Jira.Webhook.CommentSignalTest do
 
   defp payload!(name), do: CapturedDelivery.payload!(name)
 
-  defp trigger(id), do: Enum.find(Jido.Connect.Jira.integration().triggers, &(&1.id == id))
+  defp trigger(id), do: Enum.find(Jira.integration().triggers, &(&1.id == id))
 
   defp sign(body, secret),
     do: "sha256=" <> (:hmac |> :crypto.mac(:sha256, secret, body) |> Base.encode16(case: :lower))

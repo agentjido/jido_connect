@@ -3,9 +3,9 @@ defmodule Jido.Connect.Jira.Handlers.Actions.ExpandedActionsTest do
 
   alias Jido.Connect.Error
   alias Jido.Connect.Jira.Actions, as: GeneratedActions
+  alias Jido.Connect.Jira.Handlers.Actions
   alias Jido.Connect.Jira.Input.{Boards, Filters, Plans}
   alias Jido.Connect.Jira.TestRuntime
-  alias Jido.Connect.Jira.Handlers.Actions
 
   defmodule Client do
     alias Jido.Connect.Error

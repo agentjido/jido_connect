@@ -1,9 +1,10 @@
 defmodule Jido.Connect.Confluence.Input.Spaces do
   @moduledoc false
 
-  alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Confluence.Contract
+  alias Jido.Connect.{Data, Error}
 
+  @spec validate_get(map()) :: {:ok, map()} | {:error, term()}
   def validate_get(input) when is_map(input) do
     key = Data.get(input, :key)
 

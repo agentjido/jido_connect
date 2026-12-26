@@ -12,6 +12,7 @@ defmodule Jido.Connect.Slack.Client.Normalizer do
   Values pass through as Slack sends them, without `Data.compact/1`, so an
   empty `text` stays `""` and absent fields stay `nil`.
   """
+  @spec normalize_history_message(map(), map()) :: {:ok, map()} | {:error, term()}
   def normalize_history_message(message, params) when is_map(message) do
     message
     |> Map.take(@history_message_keys)
@@ -24,6 +25,8 @@ defmodule Jido.Connect.Slack.Client.Normalizer do
 
   def normalize_history_message(_message, _params), do: {:error, :invalid_message}
 
+  @doc "Normalizes Slack channel data."
+  @spec normalize_channel(map()) :: map()
   def normalize_channel(channel) when is_map(channel) do
     %{
       id: Data.get(channel, "id"),
@@ -34,6 +37,8 @@ defmodule Jido.Connect.Slack.Client.Normalizer do
     }
   end
 
+  @doc "Runs the Slack `normalize_conversation` operation with the supplied token."
+  @spec normalize_conversation(map()) :: map()
   def normalize_conversation(conversation) when is_map(conversation) do
     %{
       id: Data.get(conversation, "id"),
@@ -49,6 +54,8 @@ defmodule Jido.Connect.Slack.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes Slack user data."
+  @spec normalize_user(map()) :: map()
   def normalize_user(user) when is_map(user) do
     %{
       id: Data.get(user, "id"),
@@ -65,6 +72,8 @@ defmodule Jido.Connect.Slack.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Runs the Slack `normalize_user_info` operation with the supplied token."
+  @spec normalize_user_info(map()) :: map()
   def normalize_user_info(user) when is_map(user) do
     user
     |> normalize_user()
@@ -72,6 +81,8 @@ defmodule Jido.Connect.Slack.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes Slack profile data."
+  @spec normalize_profile(map()) :: map() | nil
   def normalize_profile(profile) when is_map(profile) do
     normalized =
       %{

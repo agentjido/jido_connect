@@ -3,14 +3,17 @@ defmodule Jido.Connect.Trello.Router do
 
   alias Jido.Connect.Trello.BoardIdentity
 
+  @spec tool(map(), map()) :: String.t()
   def tool(descriptor, _input), do: descriptor.tool
 
+  @spec remote_action(map(), map()) :: String.t()
   def remote_action(%{id: "trello.card.list"}, %{list_id: list_id})
       when is_binary(list_id),
       do: "list_by_list"
 
   def remote_action(descriptor, _input), do: descriptor.remote_action
 
+  @spec arguments(map(), map(), map()) :: map()
   def arguments(%{id: "trello.board.get"}, _input, identity),
     do: %{action: "get", boardId: identity.board_url}
 

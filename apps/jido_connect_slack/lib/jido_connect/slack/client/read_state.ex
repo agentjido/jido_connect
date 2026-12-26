@@ -7,6 +7,8 @@ defmodule Jido.Connect.Slack.Client.ReadState do
   @max_conversations 100
   @max_pages 5
 
+  @doc "Runs the Slack `mark_conversation_read` operation with the supplied token."
+  @spec mark_conversation_read(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def mark_conversation_read(attrs, access_token)
       when is_map(attrs) and is_binary(access_token) do
     with {:ok, _response} <- post("/conversations.mark", attrs, access_token) do
@@ -14,6 +16,8 @@ defmodule Jido.Connect.Slack.Client.ReadState do
     end
   end
 
+  @doc "Runs the Slack `list_unread_messages` operation with the supplied token."
+  @spec list_unread_messages(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_unread_messages(params, access_token)
       when is_map(params) and is_binary(access_token) do
     limit = Data.get(params, :limit, 20)
@@ -102,28 +106,7 @@ defmodule Jido.Connect.Slack.Client.ReadState do
       if remaining <= 0 do
         {:halt, {:ok, messages, true}}
       else
-        channel = Data.get(conversation, "id")
-
-        params =
-          %{channel: channel, inclusive: false, limit: min(remaining, 100)}
-          |> maybe_oldest(Data.get(conversation, "last_read"))
-
-        case get("/conversations.history", params, access_token) do
-          {:ok, response} ->
-            raw_messages = Data.get(response, "messages")
-
-            if is_list(raw_messages) and Enum.all?(raw_messages, &valid_message?/1) do
-              normalized = Enum.map(raw_messages, &normalize_message(&1, conversation))
-              has_more = Data.get(response, "has_more", false) == true
-              {:cont, {:ok, Enum.take(messages ++ normalized, limit), truncated or has_more}}
-            else
-              {:halt,
-               Transport.invalid_success_response("Slack history response was invalid", response)}
-            end
-
-          {:error, _error} = error ->
-            {:halt, error}
-        end
+        fetch_history(conversation, messages, remaining, limit, truncated, access_token)
       end
     end)
     |> case do
@@ -236,5 +219,33 @@ defmodule Jido.Connect.Slack.Client.ReadState do
     |> Transport.request()
     |> Req.post(url: path, json: body)
     |> Response.handle_map_response()
+  end
+
+  defp collect_history(response, conversation, messages, limit, truncated) do
+    raw_messages = Data.get(response, "messages")
+
+    if is_list(raw_messages) and Enum.all?(raw_messages, &valid_message?/1) do
+      normalized = Enum.map(raw_messages, &normalize_message(&1, conversation))
+      has_more = Data.get(response, "has_more", false) == true
+      {:cont, {:ok, Enum.take(messages ++ normalized, limit), truncated or has_more}}
+    else
+      {:halt, Transport.invalid_success_response("Slack history response was invalid", response)}
+    end
+  end
+
+  defp fetch_history(conversation, messages, remaining, limit, truncated, access_token) do
+    channel = Data.get(conversation, "id")
+
+    params =
+      %{channel: channel, inclusive: false, limit: min(remaining, 100)}
+      |> maybe_oldest(Data.get(conversation, "last_read"))
+
+    case get("/conversations.history", params, access_token) do
+      {:ok, response} ->
+        collect_history(response, conversation, messages, limit, truncated)
+
+      {:error, _error} = error ->
+        {:halt, error}
+    end
   end
 end

@@ -42,13 +42,22 @@ defmodule Jido.Connect.X.Contract do
     }
   }
 
+  @spec endpoint() :: String.t()
   def endpoint, do: @endpoint
+  @spec base_url() :: String.t()
   def base_url, do: @base_url
+  @spec mcp_path() :: String.t()
   def mcp_path, do: @mcp_path
+  @spec endpoint_id() :: String.t()
   def endpoint_id, do: @endpoint_id
+  @spec pagination_token_max() :: pos_integer()
   def pagination_token_max, do: @pagination_token_max
+  @spec actions() :: [map()]
   def actions, do: @actions
+  @spec tool_schemas() :: map()
   def tool_schemas, do: @tool_schemas
+  @spec tool_schema(String.t()) :: map()
   def tool_schema(tool), do: Map.fetch!(@tool_schemas, tool)
+  @spec fetch_action!(String.t()) :: map()
   def fetch_action!(id), do: Enum.find(@actions, &(&1.id == id)) || raise(ArgumentError, id)
 end

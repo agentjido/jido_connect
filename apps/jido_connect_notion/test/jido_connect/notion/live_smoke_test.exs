@@ -27,28 +27,14 @@ defmodule Jido.Connect.Notion.LiveSmokeTest do
 
   # ── Env guard ─────────────────────────────────────────────────────────
 
+  alias Jido.Connect.Notion.Handlers.Actions
+
   defp notion_token do
     System.get_env("NOTION_TOKEN")
   end
 
-  defp skip_unless_env_set do
-    unless env_configured?() do
-      ExUnit.configure(exclude: [:live_smoke])
-    end
-  end
-
-  defp env_configured? do
-    notion_token() != nil and notion_token() != ""
-  end
-
-  setup_all do
-    skip_unless_env_set()
-
-    if env_configured?() do
-      :ok
-    else
-      {:skip, "NOTION_TOKEN not set — skipping live smoke tests"}
-    end
+  if System.get_env("NOTION_TOKEN") in [nil, ""] do
+    @moduletag skip: "Set NOTION_TOKEN to run live smoke tests"
   end
 
   # ── Helper ────────────────────────────────────────────────────────────
@@ -66,7 +52,7 @@ defmodule Jido.Connect.Notion.LiveSmokeTest do
   describe "search (live)" do
     test "returns search results" do
       assert {:ok, result} =
-               Jido.Connect.Notion.Handlers.Actions.Search.run(
+               Actions.Search.run(
                  %{page_size: 5},
                  credentials()
                )
@@ -83,7 +69,7 @@ defmodule Jido.Connect.Notion.LiveSmokeTest do
 
       if page_id && page_id != "" do
         assert {:ok, %{page: page}} =
-                 Jido.Connect.Notion.Handlers.Actions.GetPage.run(
+                 Actions.GetPage.run(
                    %{page_id: page_id},
                    credentials()
                  )
@@ -101,7 +87,7 @@ defmodule Jido.Connect.Notion.LiveSmokeTest do
 
       if database_id && database_id != "" do
         assert {:ok, %{database: database}} =
-                 Jido.Connect.Notion.Handlers.Actions.GetDatabase.run(
+                 Actions.GetDatabase.run(
                    %{database_id: database_id},
                    credentials()
                  )
@@ -119,7 +105,7 @@ defmodule Jido.Connect.Notion.LiveSmokeTest do
 
       if database_id && database_id != "" do
         assert {:ok, result} =
-                 Jido.Connect.Notion.Handlers.Actions.QueryDatabase.run(
+                 Actions.QueryDatabase.run(
                    %{database_id: database_id, page_size: 5},
                    credentials()
                  )
@@ -137,7 +123,7 @@ defmodule Jido.Connect.Notion.LiveSmokeTest do
 
       if page_id && page_id != "" do
         assert {:ok, %{block: block}} =
-                 Jido.Connect.Notion.Handlers.Actions.RetrieveBlock.run(
+                 Actions.RetrieveBlock.run(
                    %{block_id: page_id},
                    credentials()
                  )
@@ -155,7 +141,7 @@ defmodule Jido.Connect.Notion.LiveSmokeTest do
 
       if page_id && page_id != "" do
         assert {:ok, result} =
-                 Jido.Connect.Notion.Handlers.Actions.ListBlockChildren.run(
+                 Actions.ListBlockChildren.run(
                    %{block_id: page_id, page_size: 5},
                    credentials()
                  )
@@ -173,7 +159,7 @@ defmodule Jido.Connect.Notion.LiveSmokeTest do
 
       if page_id && page_id != "" do
         assert {:ok, result} =
-                 Jido.Connect.Notion.Handlers.Actions.ListComments.run(
+                 Actions.ListComments.run(
                    %{block_id: page_id, page_size: 5},
                    credentials()
                  )

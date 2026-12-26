@@ -97,14 +97,14 @@ defmodule JidoConnectNotion.PublicAPITest do
   end
 
   public_api Jido.Connect.Notion.Client.Response do
-    @function handle_block_children_response: 1
-    @function handle_block_response: 1
-    @function handle_comment_list_response: 1
-    @function handle_comment_response: 1
-    @function handle_database_response: 1
-    @function handle_page_response: 1
-    @function handle_query_database_response: 1
-    @function handle_search_response: 1
+    @spec handle_block_children_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_block_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_comment_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_comment_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_database_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_page_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_query_database_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_search_response(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Notion.Client.Search do

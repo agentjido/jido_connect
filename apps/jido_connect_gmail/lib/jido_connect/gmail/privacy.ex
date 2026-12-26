@@ -29,8 +29,10 @@ defmodule Jido.Connect.Gmail.Privacy do
   @raw_body_keys MapSet.new(["raw", "body", "data", :raw, :body, :data])
 
   @doc "Fields that should be treated as message content or personal data."
+  @spec message_content_fields() :: [atom()]
   def message_content_fields, do: @message_content_fields
 
   @doc "Returns true for raw body keys that should not survive default normalization."
+  @spec raw_body_key?(term()) :: boolean()
   def raw_body_key?(key), do: MapSet.member?(@raw_body_keys, key)
 end

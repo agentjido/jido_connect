@@ -1,7 +1,10 @@
 defmodule Jido.Connect.X.Handlers.Action do
   @moduledoc false
 
+  alias Jido.Connect.X.RuntimeAdapter
+
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{action: %{id: action_id}} = runtime) do
-    Jido.Connect.X.RuntimeAdapter.execute(action_id, input, runtime)
+    RuntimeAdapter.execute(action_id, input, runtime)
   end
 end

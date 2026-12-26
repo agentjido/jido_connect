@@ -27,6 +27,7 @@ defmodule Jido.Connect.Trello.BoardIdentity do
           workspace_object_id: String.t()
         }
 
+  @spec from_runtime(term()) :: {:ok, t()} | {:error, term()}
   def from_runtime(%{
         context: %Context{connection: connection},
         credential_lease: %CredentialLease{} = lease
@@ -41,12 +42,12 @@ defmodule Jido.Connect.Trello.BoardIdentity do
 
   def from_runtime(_runtime), do: auth_error(:trello_runtime_context_required)
 
+  @spec validate_endpoint(term()) :: :ok | {:error, term()}
   def validate_endpoint(%CredentialLease{} = lease) do
     with {:ok, source} <- fetch_endpoint(lease),
          :ok <- exact_source_endpoint(source),
-         {:ok, endpoint} <- endpoint(source),
-         :ok <- exact_endpoint(endpoint) do
-      :ok
+         {:ok, endpoint} <- endpoint(source) do
+      exact_endpoint(endpoint)
     end
   end
 
@@ -87,8 +88,6 @@ defmodule Jido.Connect.Trello.BoardIdentity do
     end
   end
 
-  defp metadata_identity(_metadata), do: auth_error(:trello_board_identity_required)
-
   defp bounded_name(value)
        when is_binary(value) and value != "" and byte_size(value) <= 2_048 do
     if String.trim(value) == value and String.length(value) <= 512,
@@ -121,8 +120,7 @@ defmodule Jido.Connect.Trello.BoardIdentity do
       is_binary(uri.path) and String.starts_with?(uri.path, prefix) and
         uri.path |> String.replace_prefix(prefix, "") |> valid_slug?()
 
-    if uri.scheme == "https" and uri.host == "trello.com" and uri.port in [nil, 443] and
-         is_nil(uri.userinfo) and is_nil(uri.query) and is_nil(uri.fragment) and valid_path? do
+    if trello_site?(uri) and valid_path? do
       :ok
     else
       auth_error(:invalid_trello_board_url)
@@ -130,6 +128,19 @@ defmodule Jido.Connect.Trello.BoardIdentity do
   end
 
   defp exact_board_url(_url, _short_id), do: auth_error(:invalid_trello_board_url)
+
+  defp trello_site?(%URI{
+         scheme: "https",
+         host: "trello.com",
+         port: port,
+         userinfo: nil,
+         query: nil,
+         fragment: nil
+       }) do
+    port in [nil, 443]
+  end
+
+  defp trello_site?(_uri), do: false
 
   defp valid_slug?(slug) when is_binary(slug) do
     String.length(slug) in 1..256 and String.match?(slug, ~r/^[A-Za-z0-9_-]+$/)
@@ -159,18 +170,7 @@ defmodule Jido.Connect.Trello.BoardIdentity do
     case Data.get(source, :transport) do
       {:streamable_http, options} when is_list(options) ->
         if Keyword.keyword?(options) do
-          case Keyword.get_values(options, :url) do
-            [] ->
-              :ok
-
-            [url] ->
-              if url == Contract.endpoint(),
-                do: :ok,
-                else: auth_error(:trello_mcp_endpoint_mismatch)
-
-            _urls ->
-              auth_error(:trello_mcp_endpoint_mismatch)
-          end
+          validate_urls(Keyword.get_values(options, :url))
         else
           auth_error(:invalid_trello_mcp_endpoint)
         end
@@ -206,4 +206,11 @@ defmodule Jido.Connect.Trello.BoardIdentity do
        details: %{provider: :trello}
      )}
   end
+
+  defp validate_urls([]), do: :ok
+
+  defp validate_urls([url]),
+    do: if(url == Contract.endpoint(), do: :ok, else: auth_error(:trello_mcp_endpoint_mismatch))
+
+  defp validate_urls(_urls), do: auth_error(:trello_mcp_endpoint_mismatch)
 end

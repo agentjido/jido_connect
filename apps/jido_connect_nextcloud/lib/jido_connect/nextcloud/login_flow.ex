@@ -8,6 +8,8 @@ defmodule Jido.Connect.Nextcloud.LoginFlow do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Nextcloud.Client.Transport
 
+  @doc "Starts the Nextcloud login flow."
+  @spec init(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def init(base_url, opts \\ []) when is_binary(base_url) do
     base_url = normalize_base_url(base_url)
 
@@ -30,6 +32,8 @@ defmodule Jido.Connect.Nextcloud.LoginFlow do
     end
   end
 
+  @doc "Checks whether the user completed the login flow."
+  @spec poll(String.t(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def poll(endpoint, token, opts \\ []) when is_binary(endpoint) and is_binary(token) do
     Req.new(base_url: endpoint, headers: [{"accept", "application/json"}])
     |> Req.merge(Application.get_env(:jido_connect_nextcloud, :nextcloud_login_req_options, []))

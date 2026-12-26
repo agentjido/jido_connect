@@ -20,6 +20,8 @@ defmodule Jido.Connect.Trello.OAuthTest do
        }}
     end
 
+    def exchange_code("invalid", transaction, _opts), do: {:ok, transaction[:tokens]}
+
     def exchange_code("one-use-code", transaction, opts) do
       send(self(), {:oauth_exchange, transaction, opts})
 
@@ -50,6 +52,9 @@ defmodule Jido.Connect.Trello.OAuthTest do
   end
 
   defmodule FakeBackend do
+    def discover_resource("missing", []), do: {:ok, %{}}
+    def discover_resource("empty", []), do: {:ok, %{authorization_servers: []}}
+
     def discover_resource("https://mcp.trello.com/v1", []),
       do: {:ok, %{authorization_servers: [%{issuer: "https://auth.example"}]}}
 
@@ -160,6 +165,27 @@ defmodule Jido.Connect.Trello.OAuthTest do
     assert {:ok, refreshed} =
              DefaultFlow.refresh_token("refresh", tokens.oauth_client, scope: ["trello:read"])
 
+    resource = "https://mcp.trello.com/v1"
+    opts = [redirect_uri: redirect_uri]
+    assert {:error, :authorization_server_missing} = DefaultFlow.begin("missing", opts)
+    assert {:error, :authorization_server_ambiguous} = DefaultFlow.begin("empty", opts)
+
+    assert {:error, :authorization_server_mismatch} =
+             DefaultFlow.begin(resource, [{:authorization_server, "other"} | opts])
+
+    assert {:ok, registered} =
+             DefaultFlow.begin(resource,
+               redirect_uri: redirect_uri,
+               client_id: "registered",
+               authorization_server: "https://auth.example"
+             )
+
+    assert registered.transaction.client_id == "registered"
+    assert {:error, :trello_oauth_begin_failed} = DefaultFlow.begin(resource, [])
+
+    assert {:error, :trello_oauth_refresh_failed} =
+             DefaultFlow.refresh_token("bad", %{}, scope: "read")
+
     assert refreshed.oauth_client == tokens.oauth_client
     assert_received {:token_refreshed, [scope: "trello:read"]}
   end
@@ -236,5 +262,26 @@ defmodule Jido.Connect.Trello.OAuthTest do
     |> Keyword.fetch!(:headers)
     |> List.keyfind!("authorization", 0)
     |> elem(1)
+  end
+
+  test "rejects incomplete credentials and malformed callback data" do
+    for tokens <- [nil, %{access_token: "access", refresh_token: "refresh", oauth_client: nil}] do
+      assert {:error, _} = OAuth.exchange_code("invalid", %{tokens: tokens}, [])
+    end
+
+    assert {:error, _} = OAuth.begin(nil)
+    assert {:error, _} = OAuth.begin([])
+    assert {:error, _} = OAuth.exchange_code("", %{}, [])
+    assert {:error, _} = OAuth.exchange_code("unknown", %{}, [])
+    assert {:error, _} = OAuth.refresh_token("", %{}, [])
+    assert {:error, _} = OAuth.refresh_token("unknown", %{}, [])
+    assert {:error, _} = OAuth.refresh_token("unknown", %{oauth_client: %{}}, [])
+
+    for endpoint <- ["http://auth.example/token", "https://auth.example/token?query", nil] do
+      client = %{client_id: "id", token_endpoint: endpoint}
+
+      assert {:error, _} =
+               OAuth.refresh_token("trello-refresh-token", %{oauth_client: client}, [])
+    end
   end
 end

@@ -4,6 +4,8 @@ defmodule Jido.Connect.Slack.Client.Presence do
   alias Jido.Connect.Data
   alias Jido.Connect.Slack.Client.{Identity, Response, Transport}
 
+  @doc "Runs the Slack `get_presence` operation with the supplied token."
+  @spec get_presence(String.t()) :: {:ok, map()} | {:error, term()}
   def get_presence(access_token) when is_binary(access_token) do
     with {:ok, user_id} <- current_user_id(access_token),
          {:ok, presence} <- get("/users.getPresence", %{user: user_id}, access_token),
@@ -14,18 +16,26 @@ defmodule Jido.Connect.Slack.Client.Presence do
     end
   end
 
+  @doc "Runs the Slack `set_presence` operation with the supplied token."
+  @spec set_presence(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def set_presence(attrs, access_token) when is_map(attrs) and is_binary(access_token) do
     with {:ok, _response} <- post("/users.setPresence", attrs, access_token) do
       {:ok, %{presence: Data.get(attrs, :presence)}}
     end
   end
 
+  @doc "Runs the Slack `set_status` operation with the supplied token."
+  @spec set_status(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def set_status(attrs, access_token) when is_map(attrs) and is_binary(access_token),
     do: update_status(attrs, access_token)
 
+  @doc "Runs the Slack `clear_status` operation with the supplied token."
+  @spec clear_status(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def clear_status(attrs, access_token) when is_map(attrs) and is_binary(access_token),
     do: update_status(attrs, access_token)
 
+  @doc "Runs the Slack `list_emoji` operation with the supplied token."
+  @spec list_emoji(String.t()) :: {:ok, map()} | {:error, term()}
   def list_emoji(access_token) when is_binary(access_token) do
     with {:ok, response} <- get("/emoji.list", %{}, access_token),
          emoji when is_map(emoji) <- Data.get(response, "emoji"),
@@ -94,9 +104,6 @@ defmodule Jido.Connect.Slack.Client.Presence do
     end
   end
 
-  defp normalize_availability(response),
-    do: Transport.invalid_success_response("Slack presence response was invalid", response)
-
   defp normalize_status(profile) when is_map(profile) do
     expiration = Data.get(profile, "status_expiration")
 
@@ -124,15 +131,7 @@ defmodule Jido.Connect.Slack.Client.Presence do
         {:cont, {:ok, [item | items]}}
 
       {name, url}, {:ok, items} when is_binary(name) and name != "" and is_binary(url) ->
-        case URI.new(url) do
-          {:ok, %URI{scheme: scheme, host: host}}
-          when scheme in ["http", "https"] and is_binary(host) and host != "" ->
-            item = %{name: name, code: ":#{name}:", type: "image", image_url: url}
-            {:cont, {:ok, [item | items]}}
-
-          _error ->
-            {:halt, Transport.invalid_success_response("Slack emoji response was invalid", emoji)}
-        end
+        collect_image(name, url, items, emoji)
 
       _item, _result ->
         {:halt, Transport.invalid_success_response("Slack emoji response was invalid", emoji)}
@@ -185,6 +184,18 @@ defmodule Jido.Connect.Slack.Client.Presence do
     case DateTime.from_unix(value) do
       {:ok, datetime} -> DateTime.to_iso8601(datetime)
       _error -> nil
+    end
+  end
+
+  defp collect_image(name, url, items, emoji) do
+    case URI.new(url) do
+      {:ok, %URI{scheme: scheme, host: host}}
+      when scheme in ["http", "https"] and is_binary(host) and host != "" ->
+        item = %{name: name, code: ":#{name}:", type: "image", image_url: url}
+        {:cont, {:ok, [item | items]}}
+
+      _error ->
+        {:halt, Transport.invalid_success_response("Slack emoji response was invalid", emoji)}
     end
   end
 end

@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Gmail.Client.Params do
   @moduledoc "Gmail request parameter helpers."
 
+  @doc "Builds the Gmail message list query parameters."
+  @spec message_list_params(map()) :: keyword()
   def message_list_params(params) when is_map(params) do
     []
     |> maybe_put(:q, Map.get(params, :query))
@@ -10,8 +12,12 @@ defmodule Jido.Connect.Gmail.Client.Params do
     |> maybe_put(:includeSpamTrash, Map.get(params, :include_spam_trash))
   end
 
+  @doc "Builds the Gmail thread list query parameters."
+  @spec thread_list_params(map()) :: keyword()
   def thread_list_params(params) when is_map(params), do: message_list_params(params)
 
+  @doc "Builds the Gmail draft list query parameters."
+  @spec draft_list_params(map()) :: keyword()
   def draft_list_params(params) when is_map(params) do
     []
     |> maybe_put(:q, Map.get(params, :query))
@@ -20,12 +26,16 @@ defmodule Jido.Connect.Gmail.Client.Params do
     |> maybe_put(:includeSpamTrash, Map.get(params, :include_spam_trash))
   end
 
+  @doc "Builds the Gmail metadata get query parameters."
+  @spec metadata_get_params(map()) :: keyword()
   def metadata_get_params(params) when is_map(params) do
     []
     |> maybe_put(:format, "metadata")
     |> put_repeated(:metadataHeaders, Map.get(params, :metadata_headers, []))
   end
 
+  @doc "Builds the Gmail history list query parameters."
+  @spec history_list_params(map()) :: keyword()
   def history_list_params(params) when is_map(params) do
     []
     |> maybe_put(:startHistoryId, Map.fetch!(params, :start_history_id))
@@ -35,6 +45,8 @@ defmodule Jido.Connect.Gmail.Client.Params do
     |> put_repeated(:historyTypes, Map.get(params, :history_types, []))
   end
 
+  @doc "Builds the Gmail watch body."
+  @spec watch_body(map()) :: map()
   def watch_body(params) when is_map(params) do
     %{
       topicName: Map.fetch!(params, :topic_name),
@@ -44,6 +56,8 @@ defmodule Jido.Connect.Gmail.Client.Params do
     |> compact()
   end
 
+  @doc "Builds the Gmail send message body."
+  @spec send_message_body(map()) :: map()
   def send_message_body(params) when is_map(params) do
     %{
       raw: Map.fetch!(params, :raw),
@@ -52,16 +66,24 @@ defmodule Jido.Connect.Gmail.Client.Params do
     |> compact()
   end
 
+  @doc "Builds the Gmail create draft body."
+  @spec create_draft_body(map()) :: map()
   def create_draft_body(params) when is_map(params) do
     %{message: send_message_body(params)}
   end
 
+  @doc "Builds the Gmail update draft body."
+  @spec update_draft_body(map()) :: map()
   def update_draft_body(params) when is_map(params), do: create_draft_body(params)
 
+  @doc "Builds the Gmail send draft body."
+  @spec send_draft_body(map()) :: map()
   def send_draft_body(params) when is_map(params) do
     %{id: Map.fetch!(params, :draft_id)}
   end
 
+  @doc "Builds the Gmail label body."
+  @spec label_body(map()) :: map()
   def label_body(params) when is_map(params) do
     %{
       name: Map.get(params, :name),
@@ -72,6 +94,8 @@ defmodule Jido.Connect.Gmail.Client.Params do
     |> compact()
   end
 
+  @doc "Builds the Gmail modify labels body."
+  @spec modify_labels_body(map()) :: map()
   def modify_labels_body(params) when is_map(params) do
     %{
       addLabelIds: Map.get(params, :add_label_ids, []),
@@ -80,12 +104,16 @@ defmodule Jido.Connect.Gmail.Client.Params do
     |> compact()
   end
 
+  @doc "Builds the Gmail batch modify messages body."
+  @spec batch_modify_messages_body(map()) :: map()
   def batch_modify_messages_body(params) when is_map(params) do
     params
     |> modify_labels_body()
     |> Map.put(:ids, Map.fetch!(params, :message_ids))
   end
 
+  @doc "Builds the Gmail batch delete messages body."
+  @spec batch_delete_messages_body(map()) :: map()
   def batch_delete_messages_body(params) when is_map(params) do
     %{ids: Map.fetch!(params, :message_ids)}
   end

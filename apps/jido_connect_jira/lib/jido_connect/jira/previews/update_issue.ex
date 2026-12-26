@@ -6,6 +6,7 @@ defmodule Jido.Connect.Jira.Previews.UpdateIssue do
   alias Jido.Connect.Jira.Previews.Support
 
   @impl true
+  @spec preview(map(), map()) :: map()
   def preview(input, _context) do
     %{
       operation: "update",

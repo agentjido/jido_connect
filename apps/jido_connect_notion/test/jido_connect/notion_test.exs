@@ -111,7 +111,7 @@ defmodule Jido.Connect.NotionTest do
              name: "notion",
              module: Jido.Connect.Notion.Plugin,
              actions: actions
-           } = Jido.Connect.Notion.Plugin.plugin_spec()
+           } = Notion.Plugin.plugin_spec()
 
     assert length(actions) == 13
   end

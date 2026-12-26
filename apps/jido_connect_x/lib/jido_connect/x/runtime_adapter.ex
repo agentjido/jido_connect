@@ -7,6 +7,7 @@ defmodule Jido.Connect.X.RuntimeAdapter do
 
   @timeout 30_000
 
+  @spec execute(String.t(), map(), map()) :: {:ok, map()} | {:error, term()}
   def execute(action_id, raw_input, runtime) do
     with {:ok, identity} <- Identity.from_runtime(runtime),
          {:ok, input} <- Input.validate(action_id, raw_input),
@@ -14,9 +15,8 @@ defmodule Jido.Connect.X.RuntimeAdapter do
          call = remote_caller(runtime),
          {:ok, identity_raw} <- call.("get_users_me", %{}),
          {:ok, account} <- Normalizer.account(identity_raw),
-         :ok <- verify_account(identity, account),
-         {:ok, result} <- result(action_id, descriptor, input, account, call) do
-      {:ok, result}
+         :ok <- verify_account(identity, account) do
+      result(action_id, descriptor, input, account, call)
     end
   rescue
     error in ArgumentError ->
@@ -118,5 +118,4 @@ defmodule Jido.Connect.X.RuntimeAdapter do
   end
 
   defp error_type(%{__struct__: module}), do: inspect(module)
-  defp error_type(_error), do: "unknown"
 end

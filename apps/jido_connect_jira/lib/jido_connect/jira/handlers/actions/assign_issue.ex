@@ -9,9 +9,8 @@ defmodule Jido.Connect.Jira.Handlers.Actions.AssignIssue do
     client = Client.resolve(runtime)
 
     with {:ok, account_id} <- validate_account_id(Map.get(input, :account_id)),
-         {:ok, request} <- Client.request_context(runtime),
-         {:ok, result} <- client.assign_issue(input.issue_key, account_id, request) do
-      {:ok, result}
+         {:ok, request} <- Client.request_context(runtime) do
+      client.assign_issue(input.issue_key, account_id, request)
     end
   end
 

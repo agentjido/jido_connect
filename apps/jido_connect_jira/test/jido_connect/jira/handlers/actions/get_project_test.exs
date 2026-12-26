@@ -1,12 +1,14 @@
 defmodule Jido.Connect.Jira.Handlers.Actions.GetProjectTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Jira.TestRuntime
+
   alias Jido.Connect.Jira.Handlers.Actions.GetProject
 
   describe "run/2" do
     test "fetches a project by key using mock client" do
       input = %{project_key: "PROJ"}
-      runtime = Jido.Connect.Jira.TestRuntime.build()
+      runtime = TestRuntime.build()
 
       assert {:ok, project} = GetProject.run(input, runtime)
       assert project.key == "PROJ"

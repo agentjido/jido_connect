@@ -3,6 +3,7 @@ defmodule Jido.Connect.Notion.Client.Pages do
 
   alias Jido.Connect.Notion.Client.{Response, Transport}
 
+  @doc "Calls the Notion `get_page` operation for the authenticated workspace."
   @spec get_page(String.t(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_page(page_id, access_token)
       when is_binary(page_id) and is_binary(access_token) do
@@ -12,6 +13,7 @@ defmodule Jido.Connect.Notion.Client.Pages do
     |> Response.handle_page_response()
   end
 
+  @doc "Calls the Notion `create_page` operation for the authenticated workspace."
   @spec create_page(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_page(params, access_token) when is_map(params) and is_binary(access_token) do
     body = build_page_body(params)
@@ -22,6 +24,7 @@ defmodule Jido.Connect.Notion.Client.Pages do
     |> Response.handle_page_response()
   end
 
+  @doc "Calls the Notion `update_page` operation for the authenticated workspace."
   @spec update_page(String.t(), map(), String.t()) :: {:ok, map()} | {:error, term()}
   def update_page(page_id, params, access_token)
       when is_binary(page_id) and is_map(params) and is_binary(access_token) do
@@ -37,44 +40,9 @@ defmodule Jido.Connect.Notion.Client.Pages do
   end
 
   defp build_page_body(params) do
-    body = %{}
-
-    body =
-      case Map.get(params, :parent) do
-        nil -> body
-        parent -> Map.put(body, "parent", parent)
-      end
-
-    body =
-      case Map.get(params, :properties) do
-        nil -> body
-        properties -> Map.put(body, "properties", properties)
-      end
-
-    body =
-      case Map.get(params, :children) do
-        nil -> body
-        children -> Map.put(body, "children", children)
-      end
-
-    body =
-      case Map.get(params, :archived) do
-        nil -> body
-        archived -> Map.put(body, "archived", archived)
-      end
-
-    body =
-      case Map.get(params, :cover) do
-        nil -> body
-        cover -> Map.put(body, "cover", cover)
-      end
-
-    body =
-      case Map.get(params, :icon) do
-        nil -> body
-        icon -> Map.put(body, "icon", icon)
-      end
-
-    body
+    params
+    |> Map.take([:parent, :properties, :children, :archived, :cover, :icon])
+    |> Map.reject(fn {_key, value} -> is_nil(value) end)
+    |> Map.new(fn {key, value} -> {Atom.to_string(key), value} end)
   end
 end

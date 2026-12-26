@@ -21,6 +21,7 @@ end
 defmodule Jido.Connect.Jira.Handlers.Actions.GetBoard do
   @moduledoc false
   alias Jido.Connect.Jira.Handlers.Actions.Support
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime), do: Support.call(runtime, & &1.get_board(input.id, &2))
 end
 
@@ -29,6 +30,7 @@ defmodule Jido.Connect.Jira.Handlers.Actions.CreateBoard do
   alias Jido.Connect.Jira.Handlers.Actions.Support
   alias Jido.Connect.Jira.Input.Boards
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     with {:ok, input} <- Boards.create(input) do
       attrs = Map.take(input, [:name, :type, :filter_id, :location, :project])

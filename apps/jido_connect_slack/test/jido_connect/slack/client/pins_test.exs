@@ -1,5 +1,7 @@
 defmodule Jido.Connect.Slack.Client.PinsTest do
   use ExUnit.Case, async: false
+  alias Plug.Conn.Query
+
   alias Jido.Connect.Slack.Client
 
   setup {Req.Test, :verify_on_exit!}
@@ -59,7 +61,7 @@ defmodule Jido.Connect.Slack.Client.PinsTest do
     Req.Test.stub(__MODULE__, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/api/pins.list"
-      assert %{"channel" => "C123"} = Plug.Conn.Query.decode(conn.query_string)
+      assert %{"channel" => "C123"} = Query.decode(conn.query_string)
 
       Req.Test.json(conn, %{
         ok: true,

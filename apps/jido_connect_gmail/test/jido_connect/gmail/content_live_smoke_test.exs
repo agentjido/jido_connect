@@ -30,6 +30,8 @@ defmodule Jido.Connect.Gmail.ContentLiveSmokeTest do
   use ExUnit.Case, async: false
   use Jido.Connect.TestSupport.LiveSmoke
 
+  alias Jido.Connect.Error
+
   alias Jido.Connect
   alias Jido.Connect.Gmail
   alias Jido.Connect.Gmail.Client
@@ -195,7 +197,7 @@ defmodule Jido.Connect.Gmail.ContentLiveSmokeTest do
     def get_thread_content(%{thread_id: id}, _access_token), do: recording(@threads, id)
 
     def get_attachment(_params, _access_token),
-      do: {:error, Jido.Connect.Error.provider("attachments are not served", provider: :google)}
+      do: {:error, Error.provider("attachments are not served", provider: :google)}
 
     defp recording(names, id) do
       Enum.find_value(names, {:error, "no recording of #{id}; record it again"}, fn name ->

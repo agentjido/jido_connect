@@ -66,13 +66,15 @@ defmodule Jido.Connect.Trello.TestMCPClient do
         {:error, %{reason: :transport}}
 
       {:block_write_error, "trelloWriteCard", "create"} ->
-        send(RuntimeState.observer(), {:trello_write_started, self()})
+        await_write_failure()
 
-        receive do
-          :continue_trello_write ->
-            {:error, %{reason: :transport}}
-        end
+      request ->
+        handle_request(request, arguments)
+    end
+  end
 
+  defp handle_request(request, arguments) do
+    case request do
       {:wrong_board, "trelloReadBoard", "get"} ->
         ok(Map.put(board(), "name", "Other board"))
 
@@ -100,6 +102,15 @@ defmodule Jido.Connect.Trello.TestMCPClient do
 
       other ->
         raise "unexpected fake Trello call: #{inspect(other)}"
+    end
+  end
+
+  defp await_write_failure do
+    send(RuntimeState.observer(), {:trello_write_started, self()})
+
+    receive do
+      :continue_trello_write ->
+        {:error, %{reason: :transport}}
     end
   end
 
@@ -147,9 +158,9 @@ defmodule Jido.Connect.Trello.RuntimeTest do
   use ExUnit.Case, async: false
 
   alias Jido.Connect
-  alias Jido.Connect.MCP.EndpointLeaseManager
+  alias Jido.Connect.MCP.{EndpointLeaseManager, HostEndpoint}
   alias Jido.Connect.Trello
-  alias Jido.Connect.Trello.RuntimeState
+  alias Jido.Connect.Trello.{Actions, RuntimeState}
 
   @workspace_id "60eeea2273ccd82f506b3977"
   @board_object_id "6a61045166570c8531dc86a7"
@@ -166,13 +177,13 @@ defmodule Jido.Connect.Trello.RuntimeTest do
 
   test "generated board read forwards the host timeout", context do
     assert {:ok, %{kind: "workBoard", board: %{id: @board_ari}}} =
-             Jido.Connect.Trello.Actions.GetBoard.run(%{}, %{
+             Actions.GetBoard.run(%{}, %{
                integration_context: context.context,
                credential_lease: context.lease,
                request_timeout_ms: 5_000
              })
 
-    internal = Jido.Connect.MCP.HostEndpoint.internal_id(context.context.connection)
+    internal = HostEndpoint.internal_id(context.context.connection)
 
     assert RuntimeState.calls() == [
              {:list_tools, internal},
@@ -474,7 +485,7 @@ defmodule Jido.Connect.Trello.RuntimeTest do
       connection,
       %{
         mcp_client_module: Jido.Connect.Trello.TestMCPClient,
-        mcp_client_ref: Jido.Connect.MCP.HostEndpoint.internal_id(connection),
+        mcp_client_ref: HostEndpoint.internal_id(connection),
         mcp_endpoint: %{
           transport:
             {:streamable_http,

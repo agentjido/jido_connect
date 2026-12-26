@@ -56,84 +56,84 @@ defmodule JidoConnectGmail.PublicAPITest do
   end
 
   public_api Jido.Connect.Gmail.Client.Content do
-    @function get_attachment_content: 2
-    @function get_message_content: 2
-    @function get_thread_content: 2
+    @spec get_attachment_content(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_message_content(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_thread_content(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Gmail.Client.Params do
-    @function batch_delete_messages_body: 1
-    @function batch_modify_messages_body: 1
-    @function create_draft_body: 1
-    @function draft_list_params: 1
-    @function history_list_params: 1
-    @function label_body: 1
-    @function message_list_params: 1
-    @function metadata_get_params: 1
-    @function modify_labels_body: 1
-    @function send_draft_body: 1
-    @function send_message_body: 1
-    @function thread_list_params: 1
-    @function update_draft_body: 1
-    @function watch_body: 1
+    @spec batch_delete_messages_body(map()) :: map()
+    @spec batch_modify_messages_body(map()) :: map()
+    @spec create_draft_body(map()) :: map()
+    @spec draft_list_params(map()) :: keyword()
+    @spec history_list_params(map()) :: keyword()
+    @spec label_body(map()) :: map()
+    @spec message_list_params(map()) :: keyword()
+    @spec metadata_get_params(map()) :: keyword()
+    @spec modify_labels_body(map()) :: map()
+    @spec send_draft_body(map()) :: map()
+    @spec send_message_body(map()) :: map()
+    @spec thread_list_params(map()) :: keyword()
+    @spec update_draft_body(map()) :: map()
+    @spec watch_body(map()) :: map()
   end
 
   public_api Jido.Connect.Gmail.Client.Response do
-    @function handle_attachment_response: 1
-    @function handle_draft_list_response: 1
-    @function handle_draft_response: 1
-    @function handle_empty_response: 2
-    @function handle_history_list_response: 1
-    @function handle_label_list_response: 1
-    @function handle_label_response: 1
-    @function handle_message_list_response: 1
-    @function handle_message_response: 1
-    @function handle_profile_response: 1
-    @function handle_stop_watch_response: 1
-    @function handle_thread_list_response: 1
-    @function handle_thread_response: 1
-    @function handle_watch_response: 1
+    @spec handle_attachment_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_draft_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_draft_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_empty_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_history_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_label_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_label_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_message_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_message_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_profile_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_stop_watch_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_thread_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_thread_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_watch_response(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Gmail.Client.Transport do
-    @function base_url: 0
     @function handle_error_response: 1
     @function invalid_success_response: 2
-    @function request: 1
+    @spec base_url() :: String.t()
+    @spec request(String.t()) :: Req.Request.t()
   end
 
   public_api Jido.Connect.Gmail.Client.Users do
-    @function apply_message_labels: 2
-    @function batch_delete_messages: 2
-    @function batch_modify_messages: 2
-    @function create_draft: 2
-    @function create_label: 2
-    @function delete_draft: 2
-    @function delete_label: 2
-    @function delete_message: 2
-    @function delete_thread: 2
-    @function get_attachment: 2
-    @function get_draft: 2
-    @function get_label: 2
-    @function get_message: 2
-    @function get_profile: 2
-    @function get_thread: 2
-    @function list_drafts: 2
-    @function list_history: 2
-    @function list_labels: 2
-    @function list_messages: 2
-    @function list_threads: 2
-    @function modify_thread: 2
-    @function send_draft: 2
-    @function send_message: 2
-    @function start_watch: 2
-    @function stop_watch: 2
-    @function trash_message: 2
-    @function trash_thread: 2
-    @function untrash_message: 2
-    @function untrash_thread: 2
-    @function update_draft: 2
-    @function update_label: 2
+    @spec apply_message_labels(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec batch_delete_messages(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec batch_modify_messages(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec create_draft(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec create_label(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_draft(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_label(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_message(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_thread(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_attachment(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_draft(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_label(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_message(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_profile(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_thread(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_drafts(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_history(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_labels(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_messages(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_threads(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec modify_thread(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec send_draft(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec send_message(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec start_watch(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec stop_watch(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec trash_message(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec trash_thread(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec untrash_message(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec untrash_thread(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec update_draft(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec update_label(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Gmail.Client do
@@ -280,7 +280,7 @@ defmodule JidoConnectGmail.PublicAPITest do
   end
 
   public_api Jido.Connect.Gmail.MIME do
-    @function build_raw: 1
+    @spec build_raw(map()) :: {:error, term()} | {:ok, String.t()}
   end
 
   public_api Jido.Connect.Gmail.Message do
@@ -373,8 +373,8 @@ defmodule JidoConnectGmail.PublicAPITest do
   end
 
   public_api Jido.Connect.Gmail.Privacy do
-    @function message_content_fields: 0
-    @function raw_body_key?: 1
+    @spec message_content_fields() :: [atom()]
+    @spec raw_body_key?(term()) :: boolean()
   end
 
   public_api Jido.Connect.Gmail.Profile do
@@ -396,7 +396,7 @@ defmodule JidoConnectGmail.PublicAPITest do
   end
 
   public_api Jido.Connect.Gmail.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Gmail.Thread do

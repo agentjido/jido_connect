@@ -1,8 +1,10 @@
 defmodule Jido.Connect.X.Router do
   @moduledoc false
 
+  @spec tool(map()) :: String.t()
   def tool(descriptor), do: descriptor.tool
 
+  @spec arguments(map(), map(), map()) :: map()
   def arguments(%{id: "x.account.get"}, _input, _account), do: %{}
 
   def arguments(%{id: action}, input, %{id: account_id})

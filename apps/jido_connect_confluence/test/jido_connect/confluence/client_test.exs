@@ -1,9 +1,9 @@
 defmodule Jido.Connect.Confluence.ClientTest do
   use ExUnit.Case, async: false
 
-  alias Jido.Connect.{Connection, Error}
   alias Jido.Connect.Confluence.{ADF, Client}
   alias Jido.Connect.Confluence.Client.{Request, Transport}
+  alias Jido.Connect.{Connection, Error}
 
   setup {Req.Test, :verify_on_exit!}
 
@@ -480,6 +480,60 @@ defmodule Jido.Connect.Confluence.ClientTest do
     for call <- calls do
       assert {:error, %Error.ValidationError{reason: :invalid_confluence_input}} = call.()
     end
+  end
+
+  test "rejects non-object inputs before issuing a request" do
+    request = request_context()
+    assert {:error, _} = Request.from_runtime(%{})
+
+    for op <- [:list_pages, :get_page, :create_page, :update_page, :delete_page, :get_space] do
+      assert {:error, _} = apply(Client, op, [nil, request])
+    end
+  end
+
+  test "space lookups and resolution report empty, invalid and failed responses" do
+    request = request_context()
+
+    for op <- [:get_space, :list_pages],
+        {status, body} <- [{200, %{"results" => []}}, {200, "wrong"}, {403, %{}}] do
+      expect_response(status, body)
+      assert {:error, _} = apply(Client, op, [%{key: "OPS", space_key: "OPS"}, request])
+    end
+  end
+
+  test "page reads surface malformed results and upstream errors" do
+    request = request_context()
+
+    for {status, body} <- [{200, %{}}, {200, "wrong"}, {403, %{}}] do
+      expect_response(status, body)
+      assert {:error, _} = Client.get_page(%{id: "page-1"}, request)
+      expect_space_resolution()
+      expect_response(status, body)
+      assert {:error, _} = Client.list_pages(%{space_key: "OPS"}, request)
+    end
+  end
+
+  test "page mutations require the expected success response" do
+    request = request_context()
+    expect_response(200, %{})
+    assert {:error, _} = Client.delete_page(%{id: "page-1"}, request)
+
+    for {status, body} <- [{200, "wrong"}, {403, %{}}] do
+      expect_space_resolution()
+      expect_response(status, body)
+
+      assert {:error, _} =
+               Client.create_page(
+                 %{title: "Runbook", space_key: "OPS", markdown: "text"},
+                 request
+               )
+    end
+  end
+
+  defp expect_response(status, body) do
+    Req.Test.expect(__MODULE__, fn conn ->
+      conn |> Plug.Conn.put_status(status) |> Req.Test.json(body)
+    end)
   end
 
   defp request_context do

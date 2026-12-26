@@ -4,6 +4,8 @@ defmodule Jido.Connect.Slack.Client.Messages do
   alias Jido.Connect.Data
   alias Jido.Connect.Slack.Client.{Params, Response, Transport}
 
+  @doc "Calls Slack’s `chat.postMessage` method."
+  @spec post_message(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def post_message(attrs, access_token) when is_map(attrs) and is_binary(access_token) do
     access_token
     |> Transport.request()
@@ -11,6 +13,8 @@ defmodule Jido.Connect.Slack.Client.Messages do
     |> Response.handle_message_response()
   end
 
+  @doc "Runs the Slack `post_ephemeral` operation with the supplied token."
+  @spec post_ephemeral(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def post_ephemeral(attrs, access_token) when is_map(attrs) and is_binary(access_token) do
     access_token
     |> Transport.request()
@@ -18,6 +22,8 @@ defmodule Jido.Connect.Slack.Client.Messages do
     |> Response.handle_ephemeral_message_response(attrs)
   end
 
+  @doc "Calls Slack’s `chat.scheduleMessage` method."
+  @spec schedule_message(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def schedule_message(attrs, access_token) when is_map(attrs) and is_binary(access_token) do
     access_token
     |> Transport.request()
@@ -25,6 +31,8 @@ defmodule Jido.Connect.Slack.Client.Messages do
     |> Response.handle_scheduled_message_response()
   end
 
+  @doc "Runs the Slack `delete_scheduled_message` operation with the supplied token."
+  @spec delete_scheduled_message(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def delete_scheduled_message(attrs, access_token)
       when is_map(attrs) and is_binary(access_token) do
     access_token
@@ -36,6 +44,8 @@ defmodule Jido.Connect.Slack.Client.Messages do
     |> Response.handle_delete_scheduled_message_response(attrs)
   end
 
+  @doc "Calls Slack’s `chat.update` method."
+  @spec update_message(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def update_message(attrs, access_token) when is_map(attrs) and is_binary(access_token) do
     access_token
     |> Transport.request()
@@ -43,6 +53,8 @@ defmodule Jido.Connect.Slack.Client.Messages do
     |> Response.handle_message_response()
   end
 
+  @doc "Runs the Slack `delete_message` operation with the supplied token."
+  @spec delete_message(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def delete_message(attrs, access_token) when is_map(attrs) and is_binary(access_token) do
     access_token
     |> Transport.request()
@@ -50,6 +62,8 @@ defmodule Jido.Connect.Slack.Client.Messages do
     |> Response.handle_delete_message_response()
   end
 
+  @doc "Calls Slack’s `conversations.replies` method."
+  @spec get_thread_replies(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_thread_replies(params, access_token) when is_map(params) and is_binary(access_token) do
     access_token
     |> Transport.request()
@@ -57,6 +71,8 @@ defmodule Jido.Connect.Slack.Client.Messages do
     |> Response.handle_thread_replies_response(params)
   end
 
+  @doc "Runs the Slack `search_messages` operation with the supplied token."
+  @spec search_messages(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def search_messages(params, access_token) when is_map(params) and is_binary(access_token) do
     access_token
     |> Transport.request()

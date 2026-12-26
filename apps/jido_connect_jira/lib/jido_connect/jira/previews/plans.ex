@@ -3,6 +3,7 @@ defmodule Jido.Connect.Jira.Previews.CreatePlan do
   @behaviour Jido.Connect.ActionPreview
   alias Jido.Connect.Jira.Previews.Support
 
+  @spec preview(map(), map()) :: map()
   def preview(input, _context) do
     %{
       operation: "create_plan",

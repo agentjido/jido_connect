@@ -41,12 +41,10 @@ defmodule Jido.Connect.Gmail.Handlers.Actions.Mutation do
   def normalize_required_ids(input, field) do
     case Data.get(input, field) do
       values when is_list(values) ->
-        with {:ok, values} <- normalize_string_list(values, field) do
-          if values == [] do
-            invalid_ids(field)
-          else
-            {:ok, Map.put(input, field, values)}
-          end
+        case normalize_string_list(values, field) do
+          {:ok, []} -> invalid_ids(field)
+          {:ok, ids} -> {:ok, Map.put(input, field, ids)}
+          error -> error
         end
 
       _invalid ->
@@ -64,16 +62,14 @@ defmodule Jido.Connect.Gmail.Handlers.Actions.Mutation do
         |> Map.put(:add_label_ids, add_label_ids)
         |> Map.put(:remove_label_ids, remove_label_ids)
 
-      cond do
-        add_label_ids == [] and remove_label_ids == [] ->
-          validation_error(
-            "Gmail label mutation requires add_label_ids or remove_label_ids",
-            :invalid_label_mutation,
-            %{field: :labels}
-          )
-
-        true ->
-          {:ok, input}
+      if add_label_ids == [] and remove_label_ids == [] do
+        validation_error(
+          "Gmail label mutation requires add_label_ids or remove_label_ids",
+          :invalid_label_mutation,
+          %{field: :labels}
+        )
+      else
+        {:ok, input}
       end
     end
   end

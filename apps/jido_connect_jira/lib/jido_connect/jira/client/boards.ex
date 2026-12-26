@@ -3,6 +3,8 @@ defmodule Jido.Connect.Jira.Client.Boards do
 
   alias Jido.Connect.Jira.Client.{Normalizer.Board, Request, Transport}
 
+  @doc "Lists Jira boards using the supplied filters and paging options."
+  @spec list(Request.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list(%Request{} = request, opts \\ []) do
     params =
       %{
@@ -21,6 +23,8 @@ defmodule Jido.Connect.Jira.Client.Boards do
     normalize(response, &Board.list(&1, opts), "Jira board list response was invalid")
   end
 
+  @doc "Fetches one Jira board by ID."
+  @spec get(integer(), Request.t()) :: {:ok, map()} | {:error, term()}
   def get(id, %Request{} = request) when is_integer(id) do
     response =
       request
@@ -30,6 +34,8 @@ defmodule Jido.Connect.Jira.Client.Boards do
     normalize(response, &Board.one/1, "Jira board response was invalid")
   end
 
+  @doc "Creates a Jira board from validated attributes."
+  @spec create(map(), Request.t()) :: {:ok, map()} | {:error, term()}
   def create(attrs, %Request{} = request) when is_map(attrs) do
     location =
       %{type: Map.fetch!(attrs, :location)}

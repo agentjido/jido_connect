@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Slack.Client.FilesTest do
   use ExUnit.Case, async: false
 
+  alias Plug.Conn.Query
+
   alias Jido.Connect.Error
   alias Jido.Connect.Slack.Client
 
@@ -24,7 +26,7 @@ defmodule Jido.Connect.Slack.Client.FilesTest do
       assert conn.method == "GET"
       assert conn.request_path == "/api/reactions.get"
 
-      assert %{"file" => "F123"} = Plug.Conn.Query.decode(conn.query_string)
+      assert %{"file" => "F123"} = Query.decode(conn.query_string)
 
       Req.Test.json(conn, %{
         ok: true,

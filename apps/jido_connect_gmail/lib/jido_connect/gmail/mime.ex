@@ -33,6 +33,7 @@ defmodule Jido.Connect.Gmail.MIME do
   @email_pattern ~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
   @doc "Validates a message input and returns Gmail base64url-encoded raw MIME."
+  @spec build_raw(map()) :: {:ok, String.t()} | {:error, term()}
   def build_raw(input) when is_map(input) do
     with {:ok, to} <- validate_required_recipients(:to, Data.get(input, :to)),
          {:ok, cc} <- validate_optional_recipients(:cc, Data.get(input, :cc, [])),

@@ -3,6 +3,7 @@ defmodule Jido.Connect.Trello.Input.Checklists do
 
   alias Jido.Connect.Trello.{Contract, Input.Common}
 
+  @spec validate_list(map()) :: {:ok, map()} | {:error, term()}
   def validate_list(input) do
     with :ok <- Common.strict(input, [:card_id, :cursor, :limit]),
          card_id = Common.get(input, :card_id),
@@ -16,6 +17,7 @@ defmodule Jido.Connect.Trello.Input.Checklists do
     end
   end
 
+  @spec validate_create(map()) :: {:ok, map()} | {:error, term()}
   def validate_create(input) do
     with :ok <- Common.strict(input, [:card_id, :name, :position]),
          card_id = Common.get(input, :card_id),
@@ -28,6 +30,7 @@ defmodule Jido.Connect.Trello.Input.Checklists do
     end
   end
 
+  @spec validate_update(map()) :: {:ok, map()} | {:error, term()}
   def validate_update(input) do
     with :ok <- Common.strict(input, [:card_id, :checklist_id, :name, :position]),
          :ok <- Common.require_present(input, [:name, :position]),
@@ -52,6 +55,7 @@ defmodule Jido.Connect.Trello.Input.Checklists do
     end
   end
 
+  @spec validate_item_create(map()) :: {:ok, map()} | {:error, term()}
   def validate_item_create(input) do
     with :ok <- Common.strict(input, [:card_id, :checklist_id, :text, :position]),
          card_id = Common.get(input, :card_id),
@@ -66,6 +70,7 @@ defmodule Jido.Connect.Trello.Input.Checklists do
     end
   end
 
+  @spec validate_item_update(map()) :: {:ok, map()} | {:error, term()}
   def validate_item_update(input) do
     with :ok <-
            Common.strict(input, [

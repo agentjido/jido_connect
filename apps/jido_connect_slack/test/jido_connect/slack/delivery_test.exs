@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Slack.DeliveryTest do
   use ExUnit.Case, async: false
 
+  alias Jido.Connect.Slack.Client
+
   alias Jido.Connect
   alias Jido.Connect.TestSupport.LiveSmoke
 
@@ -9,14 +11,14 @@ defmodule Jido.Connect.Slack.DeliveryTest do
   defmodule ContextClient do
     def open_conversation(params, token) do
       send(self(), {:client, __MODULE__})
-      Jido.Connect.Slack.Client.open_conversation(params, token)
+      Client.open_conversation(params, token)
     end
   end
 
   defmodule LeaseClient do
     def open_conversation(params, token) do
       send(self(), {:client, __MODULE__})
-      Jido.Connect.Slack.Client.open_conversation(params, token)
+      Client.open_conversation(params, token)
     end
   end
 

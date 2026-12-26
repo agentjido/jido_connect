@@ -2,10 +2,11 @@ defmodule Jido.Connect.Nextcloud.Normalizer do
   @moduledoc "Normalizes Nextcloud WebDAV and OCS payloads."
 
   alias Jido.Connect.Data
-  alias Jido.Connect.Nextcloud.{FileNode, Share, Sharee}
   alias Jido.Connect.Nextcloud.Client.XML
+  alias Jido.Connect.Nextcloud.{FileNode, Share, Sharee}
 
   @doc "Normalizes a WebDAV multistatus XML response into file nodes."
+  @spec dav_nodes(binary(), keyword()) :: {:ok, [FileNode.t()]} | {:error, term()}
   def dav_nodes(xml, opts \\ [])
 
   def dav_nodes(xml, opts) when is_binary(xml) do
@@ -23,6 +24,7 @@ defmodule Jido.Connect.Nextcloud.Normalizer do
   def dav_nodes(_xml, _opts), do: {:error, :invalid_dav_response}
 
   @doc "Normalizes one WebDAV response node."
+  @spec dav_node(map(), keyword()) :: FileNode.t() | nil
   def dav_node(response, opts \\ []) do
     href = XML.child_text(response, "href", "")
     prop = response |> XML.find_deep("prop") || %{}
@@ -65,6 +67,7 @@ defmodule Jido.Connect.Nextcloud.Normalizer do
   end
 
   @doc "Normalizes a Nextcloud OCS response body and returns the data payload."
+  @spec ocs_data(term()) :: {:ok, term()} | {:error, term()}
   def ocs_data(%{"ocs" => %{"meta" => meta, "data" => data}}) do
     if successful_ocs?(meta), do: {:ok, data}, else: {:error, {:ocs_error, meta}}
   end
@@ -86,12 +89,15 @@ defmodule Jido.Connect.Nextcloud.Normalizer do
   def ocs_data(_body), do: {:error, :invalid_ocs_response}
 
   @doc "Normalizes one or many shares from OCS data."
+  @spec shares(map() | list()) :: {:ok, [Share.t()]} | {:error, term()}
   def shares(data) do
     data
     |> listish()
     |> normalize_list(&share/1)
   end
 
+  @doc "Normalizes one share."
+  @spec share(map()) :: {:ok, Share.t()} | {:error, term()}
   def share(data) when is_map(data) do
     %{
       share_id: string(Data.get(data, "id") || Data.get(data, "share_id")),
@@ -118,6 +124,7 @@ defmodule Jido.Connect.Nextcloud.Normalizer do
   def share(_data), do: {:error, :invalid_share}
 
   @doc "Normalizes sharees from OCS sharee data."
+  @spec sharees(map() | list()) :: {:ok, [Sharee.t()]} | {:error, term()}
   def sharees(data) when is_map(data) do
     data
     |> Map.values()
@@ -128,6 +135,8 @@ defmodule Jido.Connect.Nextcloud.Normalizer do
   def sharees(data) when is_list(data), do: normalize_list(data, &sharee/1)
   def sharees(_data), do: {:error, :invalid_sharees}
 
+  @doc "Normalizes one share recipient."
+  @spec sharee(map()) :: {:ok, Sharee.t()} | {:error, term()}
   def sharee(data) when is_map(data) do
     value = Data.get(data, "value", %{})
 
@@ -150,6 +159,7 @@ defmodule Jido.Connect.Nextcloud.Normalizer do
   def sharee(_data), do: {:error, :invalid_sharee}
 
   @doc "Derives Office availability from a capabilities map."
+  @spec office_capabilities(term()) :: map()
   def office_capabilities(capabilities) when is_map(capabilities) do
     capability_root =
       Data.get(capabilities, "capabilities") ||
@@ -168,6 +178,7 @@ defmodule Jido.Connect.Nextcloud.Normalizer do
   def office_capabilities(_capabilities), do: %{available?: false}
 
   @doc "Normalizes richdocuments launch metadata."
+  @spec office_launch(map()) :: {:ok, map()} | {:error, term()}
   def office_launch(data) when is_map(data) do
     data
     |> Data.compact()
@@ -176,6 +187,8 @@ defmodule Jido.Connect.Nextcloud.Normalizer do
 
   def office_launch(_data), do: {:error, :invalid_office_launch}
 
+  @doc "Converts nested structs to public maps."
+  @spec public_map(term()) :: term()
   def public_map(struct) when is_struct(struct), do: struct |> Map.from_struct() |> public_map()
   def public_map(list) when is_list(list), do: Enum.map(list, &public_map/1)
 

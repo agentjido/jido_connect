@@ -211,13 +211,15 @@ defmodule Jido.Connect.Gmail.LabelsLiveSmokeTest do
       if add != [] or remove != [] do
         body = %{"addLabelIds" => add, "removeLabelIds" => remove}
 
-        case LiveGmail.gmail_api(:post, "/messages/#{message_id}/modify", access_token,
-               json: body
-             ) do
-          %{status: 200} -> :ok
-          %{status: status} -> raise "cleanup could not relabel #{message_id}: HTTP #{status}"
-        end
+        restore_labels(access_token, message_id, body)
       end
     end)
+  end
+
+  defp restore_labels(access_token, message_id, body) do
+    case LiveGmail.gmail_api(:post, "/messages/#{message_id}/modify", access_token, json: body) do
+      %{status: 200} -> :ok
+      %{status: status} -> raise "cleanup could not relabel #{message_id}: HTTP #{status}"
+    end
   end
 end

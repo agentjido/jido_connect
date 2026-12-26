@@ -3,6 +3,7 @@ defmodule Jido.Connect.Jira.Input.Filters do
 
   alias Jido.Connect.Error
 
+  @spec columns(map()) :: {:ok, map()} | {:error, term()}
   def columns(input) do
     case Map.get(input, :columns) do
       columns when is_list(columns) and length(columns) in 1..100 ->
@@ -16,6 +17,7 @@ defmodule Jido.Connect.Jira.Input.Filters do
     end
   end
 
+  @spec share(map()) :: {:ok, map()} | {:error, term()}
   def share(input) do
     scope = Map.get(input, :scope)
     projects = Map.get(input, :projects)

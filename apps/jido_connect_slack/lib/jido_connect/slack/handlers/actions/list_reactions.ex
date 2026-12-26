@@ -36,9 +36,8 @@ defmodule Jido.Connect.Slack.Handlers.Actions.ListReactions do
     with :ok <- validate_target(input),
          :ok <- validate_channel(Data.get(input, :channel)),
          :ok <- validate_timestamp(Data.get(input, :timestamp)),
-         :ok <- validate_file(Data.get(input, :file)),
-         :ok <- validate_file_comment(Data.get(input, :file_comment)) do
-      :ok
+         :ok <- validate_file(Data.get(input, :file)) do
+      validate_file_comment(Data.get(input, :file_comment))
     end
   end
 

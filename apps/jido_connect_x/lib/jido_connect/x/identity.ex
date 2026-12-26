@@ -12,6 +12,7 @@ defmodule Jido.Connect.X.Identity do
 
   @type t :: %__MODULE__{expected_username: String.t()}
 
+  @spec from_runtime(map()) :: {:ok, t()} | {:error, term()}
   def from_runtime(%{
         context: %Context{connection: connection},
         credential_lease: %CredentialLease{} = lease
@@ -27,6 +28,7 @@ defmodule Jido.Connect.X.Identity do
   def from_runtime(_runtime), do: auth_error(:x_runtime_context_required)
 
   @doc "Normalizes one valid X username to lowercase ASCII for exact comparison."
+  @spec normalize_username(term()) :: {:ok, String.t()} | {:error, term()}
   def normalize_username(username) when is_binary(username) do
     if Regex.match?(@username, username) do
       {:ok, String.downcase(username, :ascii)}
@@ -37,6 +39,7 @@ defmodule Jido.Connect.X.Identity do
 
   def normalize_username(_username), do: auth_error(:invalid_x_username)
 
+  @spec matches_authenticated_username?(t(), term()) :: boolean()
   def matches_authenticated_username?(%__MODULE__{expected_username: expected}, authenticated) do
     case normalize_username(authenticated) do
       {:ok, normalized} -> normalized == expected
@@ -44,28 +47,30 @@ defmodule Jido.Connect.X.Identity do
     end
   end
 
+  @spec validate_endpoint(term()) :: :ok | {:error, term()}
   def validate_endpoint(%CredentialLease{} = lease) do
     with {:ok, source} <- fetch_endpoint(lease),
          :ok <- validate_source(source),
-         {:ok, endpoint} <- endpoint(source),
-         :ok <- exact_endpoint(endpoint) do
-      :ok
+         {:ok, endpoint} <- endpoint(source) do
+      exact_endpoint(endpoint)
     end
   end
 
   def validate_endpoint(_lease), do: auth_error(:x_mcp_endpoint_required)
 
   defp connection_contract(connection) do
-    with {:ok, endpoint_id} <- one_metadata_value(connection.metadata, :mcp_endpoint_id) do
-      cond do
-        connection.provider != :x -> auth_error(:x_connection_required)
-        connection.profile != :local_mcp -> auth_error(:unsupported_x_auth_profile)
-        connection.owner_type != :user -> auth_error(:x_user_owner_required)
-        endpoint_id != Contract.endpoint_id() -> auth_error(:x_mcp_endpoint_mismatch)
-        true -> :ok
-      end
-    else
-      :error -> auth_error(:x_mcp_endpoint_mismatch)
+    case one_metadata_value(connection.metadata, :mcp_endpoint_id) do
+      {:ok, endpoint_id} ->
+        cond do
+          connection.provider != :x -> auth_error(:x_connection_required)
+          connection.profile != :local_mcp -> auth_error(:unsupported_x_auth_profile)
+          connection.owner_type != :user -> auth_error(:x_user_owner_required)
+          endpoint_id != Contract.endpoint_id() -> auth_error(:x_mcp_endpoint_mismatch)
+          true -> :ok
+        end
+
+      _invalid ->
+        auth_error(:x_mcp_endpoint_mismatch)
     end
   end
 
@@ -77,8 +82,6 @@ defmodule Jido.Connect.X.Identity do
       _error -> auth_error(:invalid_x_username)
     end
   end
-
-  defp expected_username(_metadata), do: auth_error(:invalid_x_username)
 
   defp fetch_endpoint(lease) do
     case CredentialLease.fetch_field(lease, :mcp_endpoint) do
@@ -110,9 +113,8 @@ defmodule Jido.Connect.X.Identity do
            :ok <- at_most_one(opts, :base_url),
            :ok <- at_most_one(opts, :mcp_path),
            :ok <- optional_exact(opts, :url, Contract.endpoint()),
-           :ok <- optional_exact(opts, :base_url, Contract.base_url()),
-           :ok <- optional_exact(opts, :mcp_path, Contract.mcp_path()) do
-        :ok
+           :ok <- optional_exact(opts, :base_url, Contract.base_url()) do
+        optional_exact(opts, :mcp_path, Contract.mcp_path())
       end
     else
       auth_error(:x_mcp_endpoint_mismatch)
@@ -182,8 +184,6 @@ defmodule Jido.Connect.X.Identity do
       _missing_or_duplicate -> :error
     end
   end
-
-  defp one_metadata_value(_metadata, _key), do: :error
 
   defp auth_error(reason) do
     {:error,

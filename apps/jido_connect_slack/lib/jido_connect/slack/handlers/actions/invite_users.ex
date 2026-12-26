@@ -26,10 +26,12 @@ defmodule Jido.Connect.Slack.Handlers.Actions.InviteUsers do
     end
   end
 
-  defp validate_input(%{channel: channel, users: users}) do
-    with :ok <- validate_channel(channel),
-         :ok <- validate_users(users) do
-      :ok
+  defp validate_input(input) when is_map(input) do
+    channel = Map.get(input, :channel)
+    users = Map.get(input, :users)
+
+    with :ok <- validate_channel(channel) do
+      validate_users(users)
     end
   end
 
