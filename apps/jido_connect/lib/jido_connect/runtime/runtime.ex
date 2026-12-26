@@ -14,6 +14,7 @@ defmodule Jido.Connect.Runtime do
     ExecutionSnapshot,
     Field,
     PreparedAction,
+    Runtime.Options,
     Sanitizer,
     Spec,
     Telemetry,
@@ -289,23 +290,16 @@ defmodule Jido.Connect.Runtime do
   defp fetch_execution_lease(opts, operation, input, context, authorization_opts \\ nil) do
     authorization_opts = authorization_opts || auth_opts(opts)
 
-    case fetch_credential_resolver(opts, context) do
-      {:ok, resolver} ->
-        Authorization.resolve_lease(operation, input, context, resolver, authorization_opts)
-
-      :error ->
+    case Options.resolve(:credential_resolver, get_option(opts, :credential_resolver), context) do
+      nil ->
         with {:ok, lease} <- fetch_credential_lease(opts),
              :ok <-
                Authorization.authorize(operation, input, context, lease, authorization_opts) do
           {:ok, lease}
         end
-    end
-  end
 
-  defp fetch_credential_resolver(opts, %Context{credential_resolver: resolver}) do
-    case fetch_option(opts, :credential_resolver) do
-      :error when not is_nil(resolver) -> {:ok, resolver}
-      result -> result
+      resolver ->
+        Authorization.resolve_lease(operation, input, context, resolver, authorization_opts)
     end
   end
 

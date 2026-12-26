@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A `nil` credential resolver now uses the context resolver, then a supplied
+  lease if there is no resolver. Calls that previously returned a configuration
+  error can now run. To prevent execution, stop the call in the host.
+  Use `credential_resolver: false` only for an authorized, supplied lease.
+  Connect rejects supplied leases when the context and connection tenants differ.
+
 - Add MCP client resources, templates, prompts, completion, ping, and status.
 - Add authorized modern and legacy notification sessions with lease checks,
   subscriber monitoring, stream cleanup, and sanitized events.
