@@ -6,6 +6,8 @@ defmodule Jido.Connect.Things.Query do
   @views ~w(all inbox today evening anytime someday upcoming logbook trash)
   @statuses ~w(all open completed canceled)
 
+  @doc "Lists tasks matching the selected view and filters."
+  @spec list(State.t(), map(), keyword()) :: {:ok, map()} | {:error, term()}
   def list(%State{} = state, input, opts \\ []) when is_map(input) do
     today = Keyword.get(opts, :today, Date.utc_today())
 
@@ -24,10 +26,14 @@ defmodule Jido.Connect.Things.Query do
     end
   end
 
+  @doc "Searches filtered tasks across all views by default."
+  @spec search(State.t(), map(), keyword()) :: {:ok, map()} | {:error, term()}
   def search(%State{} = state, input, opts \\ []) when is_map(input) do
     list(state, Map.put(input, :view, Map.get(input, :view, "all")), opts)
   end
 
+  @doc "Reads one task and its freshness information."
+  @spec get(State.t(), String.t()) :: {:ok, map()} | {:error, term()}
   def get(%State{} = state, id) when is_binary(id) do
     with :ok <- Reader.validate_read_state(state),
          {:ok, todo} <- resolve_task(state, id) do
@@ -35,6 +41,8 @@ defmodule Jido.Connect.Things.Query do
     end
   end
 
+  @doc "Lists references of the requested kind."
+  @spec references(State.t(), atom()) :: {:ok, map()} | {:error, term()}
   def references(%State{} = state, :project) do
     with :ok <- Reader.validate_read_state(state) do
       list_references(state, :projects, fn ->
@@ -113,19 +121,17 @@ defmodule Jido.Connect.Things.Query do
     tasks =
       state.tasks
       |> Map.values()
-      |> Enum.filter(&(&1.type == :task and not &1.deleted))
-      |> Enum.filter(&view_match?(&1, filters.view, today))
-      |> Enum.filter(&status_match?(&1, filters.status))
-      |> Enum.filter(&text_match?(&1, filters.query))
-      |> Enum.filter(&relation_match?(&1, filters))
-      |> Enum.filter(&date_match?(&1.deadline_at, filters.deadline_from, filters.deadline_to))
-      |> Enum.filter(
-        &date_match?(
-          &1.scheduled_at || &1.today_reference_at,
-          filters.scheduled_from,
-          filters.scheduled_to
-        )
-      )
+      |> Enum.filter(fn task ->
+        task.type == :task and not task.deleted and
+          view_match?(task, filters.view, today) and status_match?(task, filters.status) and
+          text_match?(task, filters.query) and relation_match?(task, filters) and
+          date_match?(task.deadline_at, filters.deadline_from, filters.deadline_to) and
+          date_match?(
+            task.scheduled_at || task.today_reference_at,
+            filters.scheduled_from,
+            filters.scheduled_to
+          )
+      end)
 
     {:ok, tasks}
   end

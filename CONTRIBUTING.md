@@ -25,11 +25,19 @@ cd apps/jido_connect_airtable
 mix plumbline
 ```
 
-Each package uses the Jido standard. CI runs the full assessment for core
-and the apps listed in the provider step in `.github/workflows/ci.yml`.
-Other apps run `mix plumbline --only public_api` until their full assessment
-passes. Issue #175 tracks these apps.
-The Elixir 1.19 job still runs the regular tests without Plumbline.
+CI runs the full Jido standard for core and every provider. The Elixir
+1.19 job runs the regular tests without Plumbline. Each new provider
+needs its own `.plumbline.exs` and `test/plumbline/api_test.exs`.
+The CI loop includes each directory that matches `apps/jido_connect_*`.
+
+To repeat the CI assessment for all packages, run this from the umbrella
+root after you install the dependencies.
+
+```sh
+for app in apps/jido_connect apps/jido_connect_*; do
+  (cd "$app" && mix plumbline) || exit 1
+done
+```
 
 Review changes to exported functions, types and structs before you edit
 `test/plumbline/api_test.exs`. To inspect a module, run

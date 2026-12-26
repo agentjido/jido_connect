@@ -4,6 +4,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
   alias Jido.Connect.Data
   alias Jido.Connect.GitHub.Client.Transport
 
+  @doc "Normalizes the GitHub issue."
+  @spec normalize_issue(map()) :: map()
   def normalize_issue(issue) when is_map(issue) do
     %{
       id: Data.get(issue, "id"),
@@ -20,12 +22,16 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub assigned issue."
+  @spec normalize_assigned_issue(map()) :: map()
   def normalize_assigned_issue(issue) when is_map(issue) do
     issue
     |> normalize_issue()
     |> Map.put(:assignees, normalize_users(Data.get(issue, "assignees")))
   end
 
+  @doc "Normalizes the GitHub repository."
+  @spec normalize_repository(map()) :: map()
   def normalize_repository(repository) when is_map(repository) do
     %{
       id: Data.get(repository, "id"),
@@ -44,6 +50,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub branch."
+  @spec normalize_branch(map()) :: map()
   def normalize_branch(branch) when is_map(branch) do
     commit = Data.get(branch, "commit") || %{}
 
@@ -56,6 +64,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     }
   end
 
+  @doc "Normalizes the GitHub branch commit."
+  @spec normalize_branch_commit(term()) :: map() | nil
   def normalize_branch_commit(commit) when is_map(commit) do
     %{
       sha: Data.get(commit, "sha"),
@@ -65,6 +75,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
 
   def normalize_branch_commit(_commit), do: nil
 
+  @doc "Normalizes the GitHub ref."
+  @spec normalize_ref(map()) :: map()
   def normalize_ref(ref) when is_map(ref) do
     object = Data.get(ref, "object") || %{}
 
@@ -77,6 +89,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub ref object."
+  @spec normalize_ref_object(term()) :: map() | nil
   def normalize_ref_object(object) when is_map(object) do
     %{
       sha: Data.get(object, "sha"),
@@ -88,6 +102,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
 
   def normalize_ref_object(_object), do: nil
 
+  @doc "Normalizes the GitHub commit."
+  @spec normalize_commit(map()) :: map()
   def normalize_commit(commit) when is_map(commit) do
     details = Data.get(commit, "commit") || %{}
     author = Data.get(details, "author") || %{}
@@ -106,6 +122,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub commit actor."
+  @spec normalize_commit_actor(map() | nil, map() | nil) :: map() | nil
   def normalize_commit_actor(user, commit_actor) do
     actor =
       user
@@ -124,6 +142,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     if actor == %{}, do: nil, else: actor
   end
 
+  @doc "Normalizes the GitHub commit parents."
+  @spec normalize_commit_parents(term()) :: [map()]
   def normalize_commit_parents(parents) when is_list(parents) do
     Enum.map(parents, fn parent ->
       %{
@@ -136,6 +156,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
 
   def normalize_commit_parents(_parents), do: []
 
+  @doc "Normalizes the GitHub comparison."
+  @spec normalize_comparison(map()) :: map()
   def normalize_comparison(comparison) when is_map(comparison) do
     %{
       status: Data.get(comparison, "status"),
@@ -147,18 +169,24 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     }
   end
 
+  @doc "Normalizes the GitHub comparison commits."
+  @spec normalize_comparison_commits(term()) :: [map()]
   def normalize_comparison_commits(commits) when is_list(commits) do
     Enum.map(commits, &normalize_commit/1)
   end
 
   def normalize_comparison_commits(_commits), do: []
 
+  @doc "Normalizes the GitHub comparison files."
+  @spec normalize_comparison_files(term()) :: [map()]
   def normalize_comparison_files(files) when is_list(files) do
     Enum.map(files, &normalize_pull_request_file/1)
   end
 
   def normalize_comparison_files(_files), do: []
 
+  @doc "Normalizes the GitHub pull request."
+  @spec normalize_pull_request(map()) :: map()
   def normalize_pull_request(pull_request) when is_map(pull_request) do
     %{
       id: Data.get(pull_request, "id"),
@@ -178,6 +206,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub pull request search result."
+  @spec normalize_pull_request_search_result(map()) :: map()
   def normalize_pull_request_search_result(pull_request) when is_map(pull_request) do
     %{
       number: Data.get(pull_request, "number"),
@@ -189,6 +219,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub search issue."
+  @spec normalize_search_issue(map()) :: map()
   def normalize_search_issue(issue) when is_map(issue) do
     %{
       type: search_issue_type(issue),
@@ -205,10 +237,14 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Distinguishes a pull request from an issue in search results."
+  @spec search_issue_type(map()) :: :pull_request | :issue
   def search_issue_type(issue) do
     if Data.get(issue, "pull_request"), do: :pull_request, else: :issue
   end
 
+  @doc "Normalizes the GitHub search repository."
+  @spec normalize_search_repository(map()) :: map()
   def normalize_search_repository(repository) when is_map(repository) do
     repository
     |> normalize_repository()
@@ -226,6 +262,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub pull request details."
+  @spec normalize_pull_request_details(map()) :: map()
   def normalize_pull_request_details(pull_request) when is_map(pull_request) do
     pull_request
     |> normalize_pull_request()
@@ -247,6 +285,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub authenticated user."
+  @spec normalize_authenticated_user(map()) :: map()
   def normalize_authenticated_user(user) when is_map(user) do
     %{
       id: Data.get(user, "id"),
@@ -257,6 +297,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub user installation."
+  @spec normalize_user_installation(map()) :: map()
   def normalize_user_installation(installation) when is_map(installation) do
     %{
       id: Data.get(installation, "id"),
@@ -268,12 +310,16 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub rate resources."
+  @spec normalize_rate_resources(map()) :: map()
   def normalize_rate_resources(resources) when is_map(resources) do
     resources
     |> Enum.map(fn {name, value} -> {to_string(name), normalize_rate(value)} end)
     |> Map.new()
   end
 
+  @doc "Normalizes the GitHub rate."
+  @spec normalize_rate(map()) :: map()
   def normalize_rate(rate) when is_map(rate) do
     %{
       limit: Data.get(rate, "limit"),
@@ -286,6 +332,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
 
   def normalize_rate(_rate), do: %{}
 
+  @doc "Normalizes the GitHub pull request review."
+  @spec normalize_pull_request_review(map()) :: map()
   def normalize_pull_request_review(review) when is_map(review) do
     %{
       id: Data.get(review, "id"),
@@ -297,6 +345,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub check run."
+  @spec normalize_check_run(map()) :: map()
   def normalize_check_run(check_run) when is_map(check_run) do
     %{
       id: Data.get(check_run, "id"),
@@ -311,6 +361,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub check run app."
+  @spec normalize_check_run_app(term()) :: map() | nil
   def normalize_check_run_app(app) when is_map(app) do
     %{id: Data.get(app, "id"), slug: Data.get(app, "slug")}
     |> Data.compact()
@@ -318,6 +370,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
 
   def normalize_check_run_app(_app), do: nil
 
+  @doc "Normalizes the GitHub git tree entry."
+  @spec normalize_git_tree_entry(map()) :: map()
   def normalize_git_tree_entry(entry) when is_map(entry) do
     %{
       path: Data.get(entry, "path"),
@@ -330,6 +384,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub pull request file."
+  @spec normalize_pull_request_file(map()) :: map()
   def normalize_pull_request_file(file) when is_map(file) do
     %{
       filename: Data.get(file, "filename"),
@@ -347,6 +403,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub comment."
+  @spec normalize_comment(map()) :: map()
   def normalize_comment(comment) when is_map(comment) do
     %{
       id: Data.get(comment, "id"),
@@ -360,6 +418,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub pull request merge."
+  @spec normalize_pull_request_merge(map()) :: map()
   def normalize_pull_request_merge(result) when is_map(result) do
     %{
       sha: Data.get(result, "sha"),
@@ -369,6 +429,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub pull request reviewers."
+  @spec normalize_pull_request_reviewers(map()) :: map()
   def normalize_pull_request_reviewers(pull_request) when is_map(pull_request) do
     pull_request
     |> normalize_pull_request()
@@ -379,6 +441,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Map.put(:requested_teams, normalize_teams(Data.get(pull_request, "requested_teams")))
   end
 
+  @doc "Normalizes the GitHub pull request review comment."
+  @spec normalize_pull_request_review_comment(map()) :: map()
   def normalize_pull_request_review_comment(comment) when is_map(comment) do
     comment
     |> normalize_comment()
@@ -399,6 +463,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub workflow run."
+  @spec normalize_workflow_run(map()) :: map()
   def normalize_workflow_run(workflow_run) when is_map(workflow_run) do
     %{
       id: Data.get(workflow_run, "id"),
@@ -418,6 +484,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub release."
+  @spec normalize_release(map()) :: map()
   def normalize_release(release) when is_map(release) do
     %{
       id: Data.get(release, "id"),
@@ -438,6 +506,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub release asset."
+  @spec normalize_release_asset(map()) :: map()
   def normalize_release_asset(asset) when is_map(asset) do
     %{
       id: Data.get(asset, "id"),
@@ -457,6 +527,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub tag."
+  @spec normalize_tag(map()) :: map()
   def normalize_tag(tag) when is_map(tag) do
     commit = Data.get(tag, "commit")
 
@@ -468,6 +540,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub workflow run job."
+  @spec normalize_workflow_run_job(map()) :: map()
   def normalize_workflow_run_job(job) when is_map(job) do
     %{
       id: Data.get(job, "id"),
@@ -485,12 +559,16 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub workflow run steps."
+  @spec normalize_workflow_run_steps(term()) :: [map()]
   def normalize_workflow_run_steps(steps) when is_list(steps) do
     Enum.map(steps, &normalize_workflow_run_step/1)
   end
 
   def normalize_workflow_run_steps(_steps), do: []
 
+  @doc "Normalizes the GitHub workflow run step."
+  @spec normalize_workflow_run_step(map()) :: map()
   def normalize_workflow_run_step(step) when is_map(step) do
     %{
       number: Data.get(step, "number"),
@@ -504,6 +582,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub repository owner."
+  @spec normalize_repository_owner(term()) :: map() | nil
   def normalize_repository_owner(owner) when is_map(owner) do
     %{
       login: Data.get(owner, "login"),
@@ -516,6 +596,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
 
   def normalize_repository_owner(_owner), do: nil
 
+  @doc "Normalizes the GitHub file content."
+  @spec normalize_file_content(map()) :: {:ok, map()} | {:error, term()}
   def normalize_file_content(file) when is_map(file) do
     with "base64" <- Data.get(file, "encoding"),
          content when is_binary(content) <- Data.get(file, "content"),
@@ -527,6 +609,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     end
   end
 
+  @doc "Returns decoded UTF-8 text or the original Base64 data for binary files."
+  @spec decoded_file_content(map(), binary(), binary()) :: {:ok, map()} | {:error, term()}
   def decoded_file_content(file, decoded, encoded) do
     base = %{
       path: Data.get(file, "path"),
@@ -554,20 +638,28 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     {:ok, compact_file_content(Map.merge(Data.compact(base), content))}
   end
 
+  @doc "Removes whitespace from Base64 file content."
+  @spec strip_base64_whitespace(binary()) :: binary()
   def strip_base64_whitespace(content) do
     String.replace(content, ~r/\s+/, "")
   end
 
+  @doc "Accepts UTF-8 text without null bytes."
+  @spec text_content?(binary()) :: boolean()
   def text_content?(content) do
     String.valid?(content) and :binary.match(content, <<0>>) == :nomatch
   end
 
+  @doc "Removes absent fields from a file record."
+  @spec compact_file_content(map()) :: map()
   def compact_file_content(file) do
     file
     |> Enum.reject(fn {_key, value} -> is_nil(value) end)
     |> Map.new()
   end
 
+  @doc "Normalizes the GitHub file update."
+  @spec normalize_file_update(map()) :: map()
   def normalize_file_update(result) when is_map(result) do
     content = Data.get(result, "content") || %{}
     commit = Data.get(result, "commit") || %{}
@@ -583,6 +675,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub pull request ref."
+  @spec normalize_pull_request_ref(term()) :: map() | nil
   def normalize_pull_request_ref(ref) when is_map(ref) do
     %{
       label: Data.get(ref, "label"),
@@ -595,6 +689,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
 
   def normalize_pull_request_ref(_ref), do: nil
 
+  @doc "Normalizes the GitHub pull request ref repo."
+  @spec normalize_pull_request_ref_repo(term()) :: map() | nil
   def normalize_pull_request_ref_repo(repo) when is_map(repo) do
     %{
       id: Data.get(repo, "id"),
@@ -607,6 +703,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
 
   def normalize_pull_request_ref_repo(_repo), do: nil
 
+  @doc "Normalizes the GitHub issue context."
+  @spec normalize_issue_context(map()) :: map()
   def normalize_issue_context(issue) when is_map(issue) do
     %{
       number: Data.get(issue, "number"),
@@ -620,6 +718,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
     |> Data.compact()
   end
 
+  @doc "Normalizes the GitHub labels."
+  @spec normalize_labels(term()) :: [map()]
   def normalize_labels(labels) when is_list(labels) do
     Enum.map(labels, fn label ->
       %{
@@ -633,9 +733,13 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
 
   def normalize_labels(_labels), do: []
 
+  @doc "Normalizes the GitHub users."
+  @spec normalize_users(term()) :: [map()]
   def normalize_users(users) when is_list(users), do: Enum.map(users, &normalize_user/1)
   def normalize_users(_users), do: []
 
+  @doc "Normalizes the GitHub user."
+  @spec normalize_user(term()) :: map() | nil
   def normalize_user(user) when is_map(user) do
     %{
       login: Data.get(user, "login"),
@@ -648,9 +752,13 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
 
   def normalize_user(_user), do: nil
 
+  @doc "Normalizes the GitHub teams."
+  @spec normalize_teams(term()) :: [map()]
   def normalize_teams(teams) when is_list(teams), do: Enum.map(teams, &normalize_team/1)
   def normalize_teams(_teams), do: []
 
+  @doc "Normalizes the GitHub team."
+  @spec normalize_team(term()) :: map() | nil
   def normalize_team(team) when is_map(team) do
     %{
       id: Data.get(team, "id"),
@@ -665,6 +773,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
 
   def normalize_team(_team), do: nil
 
+  @doc "Normalizes the GitHub milestone."
+  @spec normalize_milestone(term()) :: map() | nil
   def normalize_milestone(milestone) when is_map(milestone) do
     %{
       number: Data.get(milestone, "number"),
@@ -678,6 +788,8 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
 
   def normalize_milestone(_milestone), do: nil
 
+  @doc "Maps the job status and conclusion to one CI status."
+  @spec normalize_ci_status(term(), term()) :: String.t()
   def normalize_ci_status(_status, conclusion) when conclusion in ["success", "failure"] do
     conclusion
   end
@@ -700,18 +812,21 @@ defmodule Jido.Connect.GitHub.Client.Normalizer do
   def normalize_ci_status(status, _conclusion) when is_binary(status), do: status
   def normalize_ci_status(_status, _conclusion), do: "unknown"
 
+  @doc "Returns the highest-priority CI status across the supplied jobs."
+  @spec aggregate_ci_status([map()]) :: String.t()
   def aggregate_ci_status([]), do: "unknown"
 
   def aggregate_ci_status(jobs) do
     statuses = Enum.map(jobs, &Map.get(&1, :ci_status, "unknown"))
 
+    Enum.find(
+      ~w(failure timed_out action_required cancelled in_progress queued),
+      &(&1 in statuses)
+    ) || completed_status(statuses)
+  end
+
+  defp completed_status(statuses) do
     cond do
-      "failure" in statuses -> "failure"
-      "timed_out" in statuses -> "timed_out"
-      "action_required" in statuses -> "action_required"
-      "cancelled" in statuses -> "cancelled"
-      "in_progress" in statuses -> "in_progress"
-      "queued" in statuses -> "queued"
       Enum.all?(statuses, &(&1 == "success")) -> "success"
       Enum.all?(statuses, &(&1 == "skipped")) -> "skipped"
       Enum.all?(statuses, &(&1 in ["success", "skipped", "neutral"])) -> "neutral"

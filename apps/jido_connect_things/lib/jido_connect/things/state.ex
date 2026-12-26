@@ -30,6 +30,10 @@ defmodule Jido.Connect.Things.State do
   ]
   defstruct @enforce_keys
 
+  @type t :: %__MODULE__{}
+
+  @doc "Creates an empty history state."
+  @spec new() :: t()
   def new do
     %__MODULE__{
       provider_head: 0,
@@ -46,6 +50,8 @@ defmodule Jido.Connect.Things.State do
     }
   end
 
+  @doc "Resets the state if the history fingerprint changed."
+  @spec bind_history(t(), String.t()) :: t()
   def bind_history(%__MODULE__{history_fingerprint: nil} = state, fingerprint)
       when is_binary(fingerprint),
       do: %{state | history_fingerprint: fingerprint}
@@ -56,17 +62,14 @@ defmodule Jido.Connect.Things.State do
     %{new() | history_fingerprint: fingerprint}
   end
 
+  @doc "Applies a page that starts at the last processed index."
+  @spec apply_page(t(), list(), non_neg_integer()) :: {:ok, t()} | {:error, term()}
   def apply_page(%__MODULE__{} = state, items, start_index)
       when is_list(items) and is_integer(start_index) and start_index >= 0 do
     if state.last_server_index == start_index do
       items
       |> Enum.with_index(start_index + 1)
-      |> Enum.reduce_while({:ok, state}, fn {server_item, server_index}, {:ok, state} ->
-        case apply_server_item(state, server_item, server_index) do
-          {:ok, state} -> {:cont, {:ok, %{state | last_server_index: server_index}}}
-          {:error, _reason} = error -> {:halt, error}
-        end
-      end)
+      |> Enum.reduce_while({:ok, state}, &fold_item/2)
     else
       {:error, issue(:history, :incremental_start_mismatch, start_index)}
     end
@@ -75,6 +78,8 @@ defmodule Jido.Connect.Things.State do
   def apply_page(_state, _items, _start_index),
     do: {:error, issue(:history, :invalid_page, nil)}
 
+  @doc "Checks that the folded history reaches the provider head."
+  @spec finish(t(), non_neg_integer()) :: {:ok, t()} | {:error, term()}
   def finish(%__MODULE__{} = state, provider_head)
       when is_integer(provider_head) and provider_head >= 0 do
     if state.last_server_index == provider_head do
@@ -91,8 +96,12 @@ defmodule Jido.Connect.Things.State do
   def finish(_state, _provider_head),
     do: {:error, issue(:history, :invalid_provider_head, nil)}
 
+  @doc "Finds a task by identifier, including deleted tasks."
+  @spec task(t(), String.t()) :: Todo.t() | nil
   def task(%__MODULE__{} = state, id), do: Map.get(state.tasks, id)
 
+  @doc "Returns active tasks with their checklist items."
+  @spec active_tasks(t()) :: [Todo.t()]
   def active_tasks(%__MODULE__{} = state) do
     state.tasks
     |> Map.values()
@@ -100,6 +109,8 @@ defmodule Jido.Connect.Things.State do
     |> attach_checklists(state.checklist_items)
   end
 
+  @doc "Requires an active task with complete state for a write."
+  @spec write_safe_task(t(), String.t()) :: {:ok, Todo.t()} | {:error, term()}
   def write_safe_task(%__MODULE__{} = state, id) do
     case Map.get(state.tasks, id) do
       %Todo{} = todo when not todo.deleted and todo.state_complete -> {:ok, todo}
@@ -242,13 +253,7 @@ defmodule Jido.Connect.Things.State do
           |> mark_deleted(:tags, target, server_index)
 
         checklist_items =
-          Map.new(state.checklist_items, fn {id, item} ->
-            if item.task_id == target do
-              {id, %{item | deleted: true, last_server_index: server_index}}
-            else
-              {id, item}
-            end
-          end)
+          Map.new(state.checklist_items, &mark_checklist_deleted(&1, target, server_index))
 
         {:ok,
          %{
@@ -302,4 +307,16 @@ defmodule Jido.Connect.Things.State do
   end
 
   defp issue(scope, reason, details), do: %{scope: scope, reason: reason, details: details}
+
+  defp fold_item({server_item, server_index}, {:ok, state}) do
+    case apply_server_item(state, server_item, server_index) do
+      {:ok, state} -> {:cont, {:ok, %{state | last_server_index: server_index}}}
+      {:error, _reason} = error -> {:halt, error}
+    end
+  end
+
+  defp mark_checklist_deleted({id, %{task_id: target} = item}, target, index),
+    do: {id, %{item | deleted: true, last_server_index: index}}
+
+  defp mark_checklist_deleted(entry, _target, _index), do: entry
 end

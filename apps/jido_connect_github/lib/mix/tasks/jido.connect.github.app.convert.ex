@@ -96,11 +96,7 @@ defmodule Mix.Tasks.Jido.Connect.Github.App.Convert do
       |> Enum.map(fn line ->
         case String.split(line, "=", parts: 2) do
           [key, _value] ->
-            if MapSet.member?(update_keys, key) do
-              "#{key}=#{Map.fetch!(updates, key)}"
-            else
-              line
-            end
+            replace_value(key, line, update_keys, updates)
 
           _other ->
             line
@@ -135,4 +131,8 @@ defmodule Mix.Tasks.Jido.Connect.Github.App.Convert do
 
   defp append_missing_lines(lines, missing_lines),
     do: lines ++ ["", "# GitHub App manifest output"] ++ missing_lines
+
+  defp replace_value(key, line, update_keys, updates) do
+    if MapSet.member?(update_keys, key), do: "#{key}=#{Map.fetch!(updates, key)}", else: line
+  end
 end

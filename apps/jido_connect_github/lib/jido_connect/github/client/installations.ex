@@ -3,6 +3,8 @@ defmodule Jido.Connect.GitHub.Client.Installations do
 
   alias Jido.Connect.GitHub.Client.{Response, Transport}
 
+  @doc "Reads the GitHub App installation with this ID."
+  @spec fetch_installation(integer(), String.t()) :: {:ok, map()} | {:error, term()}
   def fetch_installation(installation_id, access_token) when is_integer(installation_id) do
     access_token
     |> Transport.request()

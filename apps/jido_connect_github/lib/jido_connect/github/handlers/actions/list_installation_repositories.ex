@@ -32,7 +32,8 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.ListInstallationRepositories do
     {:error,
      Error.validation(
        "GitHub installation repository listing requires an installation connection",
-       field: :connection
+       reason: :installation_connection_required,
+       subject: :connection
      )}
   end
 

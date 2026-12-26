@@ -33,9 +33,10 @@ defmodule Jido.Connect.GitHub.AccountSetup do
 
   @impl true
   def refresh(token, opts) do
-    with {:ok, response} <- OAuth.refresh_token(token, opts) do
-      normalize(response, opts)
-    else
+    case OAuth.refresh_token(token, opts) do
+      {:ok, response} ->
+        normalize(response, opts)
+
       {:error, %Error.ProviderError{reason: "bad_refresh_token"}} ->
         {:error, Error.auth("Reconnect GitHub", reason: :reconnect_required)}
 

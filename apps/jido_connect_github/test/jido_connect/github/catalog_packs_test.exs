@@ -1,6 +1,7 @@
 defmodule Jido.Connect.GitHub.CatalogPacksTest do
   use ExUnit.Case, async: true
 
+  alias Jido.AI.ToolSource
   alias Jido.Connect
   alias Jido.Connect.AI.CatalogToolSource
   alias Jido.Connect.Catalog
@@ -67,7 +68,7 @@ defmodule Jido.Connect.GitHub.CatalogPacksTest do
     assert {:ok, source} = CatalogToolSource.new(GitHub, CatalogPacks.issues_read())
 
     assert {:ok, tools} =
-             Jido.AI.ToolSource.load(%{jido_ai_tool_sources: [source]})
+             ToolSource.load(%{jido_ai_tool_sources: [source]})
 
     assert Enum.map(tools, & &1.name) == [
              "github_issue_list",
@@ -94,8 +95,8 @@ defmodule Jido.Connect.GitHub.CatalogPacksTest do
                 }
               ]
             }} =
-             Jido.AI.ToolSource.run(
-               Jido.AI.ToolSource.executor(tool),
+             ToolSource.run(
+               ToolSource.executor(tool),
                call,
                %{integration_context: context, credential_lease: lease}
              )

@@ -17,6 +17,7 @@ defmodule Jido.Connect.Things.ChangePlanner do
     "things.todo.restore"
   ]
 
+  @spec prepare(String.t(), map(), State.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def prepare("things.todo.create", input, %State{} = state, opts) do
     id = Keyword.fetch!(opts, :id)
     timestamp = Keyword.fetch!(opts, :timestamp)
@@ -268,10 +269,7 @@ defmodule Jido.Connect.Things.ChangePlanner do
   defp validate_tags(state, ids) do
     with :ok <- unique_ids(ids, :tag_ids) do
       Enum.reduce_while(ids, :ok, fn id, :ok ->
-        case Map.get(state.tags, id) do
-          %{entity_version: "Tag4", deleted: false, state_complete: true} -> {:cont, :ok}
-          _value -> {:halt, Protocol.error(:invalid_tag_destination, %{id: id})}
-        end
+        validate_tag(state, id)
       end)
     end
   end
@@ -279,15 +277,14 @@ defmodule Jido.Connect.Things.ChangePlanner do
   defp validate_relations(state, relations) do
     with :ok <- relation_shape(relations),
          :ok <- validate_area(state, relations.area_ids),
-         :ok <- validate_project(state, relations.project_ids),
-         :ok <- validate_heading(state, relations.heading_ids, relations.project_ids) do
-      :ok
+         :ok <- validate_project(state, relations.project_ids) do
+      validate_heading(state, relations.heading_ids, relations.project_ids)
     end
   end
 
   defp relation_shape(%{area_ids: area, project_ids: project, heading_ids: heading}) do
     cond do
-      length(area) > 1 or length(project) > 1 or length(heading) > 1 ->
+      Enum.any?([area, project, heading], &(length(&1) > 1)) ->
         Protocol.error(:invalid_container_shape)
 
       area != [] and (project != [] or heading != []) ->
@@ -361,17 +358,17 @@ defmodule Jido.Connect.Things.ChangePlanner do
   defp singleton(value), do: [value]
 
   defp unique_ids(ids, field) when is_list(ids) do
-    cond do
-      Enum.uniq(ids) != ids ->
-        Protocol.error(:duplicate_identifier, %{field: field})
+    if Enum.uniq(ids) != ids do
+      Protocol.error(:duplicate_identifier, %{field: field})
+    else
+      Enum.reduce_while(ids, :ok, &check_id(&1, &2, field))
+    end
+  end
 
-      true ->
-        Enum.reduce_while(ids, :ok, fn id, :ok ->
-          case validate_identifier(id, field) do
-            :ok -> {:cont, :ok}
-            error -> {:halt, error}
-          end
-        end)
+  defp check_id(id, :ok, field) do
+    case validate_identifier(id, field) do
+      :ok -> {:cont, :ok}
+      error -> {:halt, error}
     end
   end
 
@@ -427,9 +424,15 @@ defmodule Jido.Connect.Things.ChangePlanner do
     do: Date.to_iso8601(DateTime.to_date(value))
 
   defp schedule_value(%Todo{schedule: value}) when is_atom(value), do: Atom.to_string(value)
-  defp schedule_value(_todo), do: nil
 
   defp date_value(%DateTime{} = value), do: value |> DateTime.to_date() |> Date.to_iso8601()
   defp date_value(_value), do: nil
   defp action_name(action_id), do: String.replace_prefix(action_id, "things.todo.", "")
+
+  defp validate_tag(state, id) do
+    case Map.get(state.tags, id) do
+      %{entity_version: "Tag4", deleted: false, state_complete: true} -> {:cont, :ok}
+      _value -> {:halt, Protocol.error(:invalid_tag_destination, %{id: id})}
+    end
+  end
 end

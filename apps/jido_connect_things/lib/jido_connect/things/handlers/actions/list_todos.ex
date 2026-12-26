@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Things.Handlers.Actions.ListTodos do
   @moduledoc false
 
+  alias Jido.Connect.Sanitizer
+
   alias Jido.Connect.Error
 
   alias Jido.Connect.Things.{
@@ -8,18 +10,17 @@ defmodule Jido.Connect.Things.Handlers.Actions.ListTodos do
     Query,
     ReadAdapter,
     Reader,
-    Runtime
+    RuntimeContext
   }
 
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{context: context, credential_lease: lease}) when is_map(input) do
-    runtime = Runtime.runtime_context(context)
+    runtime = RuntimeContext.fetch(context)
 
     case {Map.get(runtime, :read_adapter), adapter_compatible?(input)} do
       {adapter, true} when not is_nil(adapter) ->
-        with {:ok, result} <- ReadAdapter.list(adapter, context.connection.id, input.limit),
-             {:ok, output} <- normalize_adapter_result(result, input.limit) do
-          {:ok, output}
+        with {:ok, result} <- ReadAdapter.list(adapter, context.connection.id, input.limit) do
+          normalize_adapter_result(result, input.limit)
         end
 
       _provider_read ->
@@ -52,8 +53,8 @@ defmodule Jido.Connect.Things.Handlers.Actions.ListTodos do
        %{
          view: "inbox",
          count: length(todos),
-         todos: Enum.map(todos, &Jido.Connect.Sanitizer.sanitize(&1, :transport)),
-         freshness: Jido.Connect.Sanitizer.sanitize(freshness, :transport)
+         todos: Enum.map(todos, &Sanitizer.sanitize(&1, :transport)),
+         freshness: Sanitizer.sanitize(freshness, :transport)
        }
        |> Enum.reject(fn {_key, value} -> is_nil(value) end)
        |> Map.new()}

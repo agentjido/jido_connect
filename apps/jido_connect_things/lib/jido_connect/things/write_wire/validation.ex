@@ -4,9 +4,12 @@ defmodule Jido.Connect.Things.WriteWire.Validation do
   alias Jido.Connect.Error
   alias Jido.Connect.Things.Identifier
 
+  @spec title(term()) :: {:ok, String.t()} | {:error, term()}
   def title(value), do: text(value, :title, 1, 2_000, false)
+  @spec notes(term()) :: {:ok, String.t()} | {:error, term()}
   def notes(value), do: text(value, :notes, 0, 10_000, true)
 
+  @spec identifier(term()) :: {:ok, String.t()} | {:error, term()}
   def identifier(value) do
     case Identifier.validate(value) do
       :ok -> {:ok, value}
@@ -14,6 +17,7 @@ defmodule Jido.Connect.Things.WriteWire.Validation do
     end
   end
 
+  @spec timestamp(term()) :: {:ok, float()} | {:error, term()}
   def timestamp(%DateTime{} = datetime) do
     {:ok, DateTime.to_unix(datetime, :microsecond) / 1_000_000}
   end
@@ -29,6 +33,7 @@ defmodule Jido.Connect.Things.WriteWire.Validation do
 
   def timestamp(_value), do: validation_error(:timestamp, :invalid_timestamp)
 
+  @spec nullable_date(term()) :: {:ok, number() | nil} | {:error, term()}
   def nullable_date(nil), do: {:ok, nil}
 
   def nullable_date(%Date{} = value), do: day_timestamp(value)
@@ -42,16 +47,14 @@ defmodule Jido.Connect.Things.WriteWire.Validation do
 
   def nullable_date(_value), do: validation_error(:date, :invalid_date)
 
+  @spec identifiers(term(), atom(), pos_integer()) :: {:ok, [String.t()]} | {:error, term()}
   def identifiers(values, field, maximum \\ 100)
 
   def identifiers(values, field, maximum)
       when is_list(values) and length(values) <= maximum do
     if Enum.uniq(values) == values do
       Enum.reduce_while(values, {:ok, []}, fn value, {:ok, ids} ->
-        case identifier(value) do
-          {:ok, id} -> {:cont, {:ok, ids ++ [id]}}
-          {:error, _error} -> {:halt, validation_error(field, :unsafe_identifier)}
-        end
+        collect_id(value, ids, field)
       end)
     else
       validation_error(field, :duplicate_identifier)
@@ -63,6 +66,7 @@ defmodule Jido.Connect.Things.WriteWire.Validation do
 
   def identifiers(_values, field, _maximum), do: validation_error(field, :must_be_list)
 
+  @spec changes(map()) :: {:ok, keyword()} | {:error, term()}
   def changes(input) when is_map(input) do
     attrs =
       [
@@ -131,5 +135,12 @@ defmodule Jido.Connect.Things.WriteWire.Validation do
        subject: field,
        details: Map.put(details, :field, field)
      )}
+  end
+
+  defp collect_id(value, ids, field) do
+    case identifier(value) do
+      {:ok, id} -> {:cont, {:ok, ids ++ [id]}}
+      {:error, _error} -> {:halt, validation_error(field, :unsafe_identifier)}
+    end
   end
 end

@@ -7,6 +7,8 @@ defmodule Jido.Connect.Things.WriteWire do
   raw positions, or writes for any other entity.
   """
 
+  alias Jido.Connect.Error
+
   alias Jason.OrderedObject
   alias Jido.Connect.Things.WriteWire.Validation
 
@@ -16,10 +18,17 @@ defmodule Jido.Connect.Things.WriteWire do
     @moduledoc false
     @enforce_keys [:id, :action, :entity, :payload, :body, :body_sha256, :operation_sha256]
     defstruct @enforce_keys
+
+    @type t :: %__MODULE__{}
   end
 
+  @doc "Returns the supported write schema version."
+  @spec schema() :: pos_integer()
   def schema, do: @schema
 
+  @doc "Encodes an inbox task with the supplied title and notes."
+  @spec create(String.t(), String.t(), String.t(), DateTime.t() | number()) ::
+          {:ok, Operation.t()} | {:error, term()}
   def create(id, title, notes, timestamp) do
     create_task(
       id,
@@ -29,6 +38,9 @@ defmodule Jido.Connect.Things.WriteWire do
     )
   end
 
+  @doc "Validates creation fields and encodes the task operation."
+  @spec create_task(String.t(), map(), DateTime.t() | number(), Date.t()) ::
+          {:ok, Operation.t()} | {:error, term()}
   def create_task(id, input, timestamp, today) when is_map(input) and is_struct(today, Date) do
     with {:ok, id} <- Validation.identifier(id),
          {:ok, title} <- Validation.title(Map.get(input, :title)),
@@ -82,10 +94,16 @@ defmodule Jido.Connect.Things.WriteWire do
     end
   end
 
+  @doc "Encodes changed task fields using the current date."
+  @spec update(String.t(), map(), DateTime.t() | number()) ::
+          {:ok, Operation.t()} | {:error, term()}
   def update(id, input, timestamp) when is_map(input) do
     update(id, input, timestamp, Date.utc_today())
   end
 
+  @doc "Encodes changed task fields relative to the specified date."
+  @spec update(String.t(), map(), DateTime.t() | number(), Date.t()) ::
+          {:ok, Operation.t()} | {:error, term()}
   def update(id, input, timestamp, today) when is_map(input) and is_struct(today, Date) do
     with {:ok, id} <- Validation.identifier(id),
          {:ok, attrs} <- Validation.changes(input),
@@ -95,6 +113,8 @@ defmodule Jido.Connect.Things.WriteWire do
     end
   end
 
+  @doc "Checks that the encoded body and operation digests match their fields."
+  @spec verify(Operation.t()) :: :ok | {:error, term()}
   def verify(%Operation{} = operation) do
     with {:ok, rebuilt} <- operation(operation.id, operation.action, operation.payload) do
       if rebuilt.body == operation.body and rebuilt.body_sha256 == operation.body_sha256 and
@@ -109,10 +129,7 @@ defmodule Jido.Connect.Things.WriteWire do
   defp update_fields(attrs, today) do
     Enum.reduce_while(attrs, {:ok, []}, fn
       {:title, value}, {:ok, fields} ->
-        case Validation.title(value) do
-          {:ok, title} -> {:cont, {:ok, fields ++ [{"tt", title}]}}
-          {:error, _error} = error -> {:halt, error}
-        end
+        append_field(Validation.title(value), "tt", fields)
 
       {:notes, value}, {:ok, fields} ->
         case Validation.notes(value) do
@@ -121,33 +138,13 @@ defmodule Jido.Connect.Things.WriteWire do
         end
 
       {:schedule, value}, {:ok, fields} ->
-        case schedule(value, today) do
-          {:ok, schedule} ->
-            {:cont,
-             {:ok,
-              fields ++
-                [
-                  {"st", schedule.start},
-                  {"sr", schedule.scheduled_at},
-                  {"tir", schedule.today_reference_at},
-                  {"sb", schedule.evening}
-                ]}}
-
-          {:error, _error} = error ->
-            {:halt, error}
-        end
+        schedule_fields(value, today, fields)
 
       {:deadline, value}, {:ok, fields} ->
-        case Validation.nullable_date(value) do
-          {:ok, deadline} -> {:cont, {:ok, fields ++ [{"dd", deadline}]}}
-          {:error, _error} = error -> {:halt, error}
-        end
+        append_field(Validation.nullable_date(value), "dd", fields)
 
       {:tag_ids, value}, {:ok, fields} ->
-        case Validation.identifiers(value, :tag_ids) do
-          {:ok, ids} -> {:cont, {:ok, fields ++ [{"tg", ids}]}}
-          {:error, _error} = error -> {:halt, error}
-        end
+        append_field(Validation.identifiers(value, :tag_ids), "tg", fields)
 
       {:area_ids, _value}, {:ok, fields} ->
         relation_update_fields(attrs, fields)
@@ -176,6 +173,9 @@ defmodule Jido.Connect.Things.WriteWire do
         {:halt, validation_error(:in_trash, :must_be_boolean)}
     end)
   end
+
+  defp append_field({:ok, value}, key, fields), do: {:cont, {:ok, fields ++ [{key, value}]}}
+  defp append_field({:error, _reason} = error, _key, _fields), do: {:halt, error}
 
   defp relation_update_fields(attrs, fields) do
     values = Map.new(attrs)
@@ -305,7 +305,7 @@ defmodule Jido.Connect.Things.WriteWire do
 
   defp validation_error(field, reason) do
     {:error,
-     Jido.Connect.Error.validation("Things action input is invalid",
+     Error.validation("Things action input is invalid",
        reason: reason,
        subject: field
      )}
@@ -346,5 +346,23 @@ defmodule Jido.Connect.Things.WriteWire do
     |> IO.iodata_to_binary()
     |> then(&:crypto.hash(:sha256, &1))
     |> Base.encode16(case: :lower)
+  end
+
+  defp schedule_fields(value, today, fields) do
+    case schedule(value, today) do
+      {:ok, schedule} ->
+        {:cont,
+         {:ok,
+          fields ++
+            [
+              {"st", schedule.start},
+              {"sr", schedule.scheduled_at},
+              {"tir", schedule.today_reference_at},
+              {"sb", schedule.evening}
+            ]}}
+
+      {:error, _error} = error ->
+        {:halt, error}
+    end
   end
 end

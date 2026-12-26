@@ -25,8 +25,11 @@ defmodule Jido.Connect.GitHub.Connections do
   `:tenant_id` is required. `:owner_id` is required unless the GitHub user
   payload includes `login` or `id`.
   """
+  @spec user_connection(keyword()) :: {:ok, map()} | {:error, term()}
   def user_connection(opts) when is_list(opts), do: user_connection(%{}, opts)
 
+  @doc "Builds a user connection with GitHub account attributes."
+  @spec user_connection(map(), keyword()) :: {:ok, map()} | {:error, term()}
   def user_connection(attrs, opts) when is_map(attrs) and is_list(opts) do
     tenant_id = fetch_required!(opts, :tenant_id)
     owner_type = Keyword.get(opts, :owner_type, :app_user)
@@ -63,6 +66,7 @@ defmodule Jido.Connect.GitHub.Connections do
   only permission-derived scope names and public binding metadata. It never
   contains the access token.
   """
+  @spec github_app_user_connection(map(), keyword()) :: {:ok, map()} | {:error, term()}
   def github_app_user_connection(attrs, opts) when is_map(attrs) and is_list(opts) do
     permissions = Keyword.get(opts, :permissions, Data.get(attrs, "permissions", %{}))
 
@@ -86,6 +90,8 @@ defmodule Jido.Connect.GitHub.Connections do
   installations default to app-user-owned connections. Hosts can override
   `:owner_type` and `:owner_id` when their tenancy model differs.
   """
+  @spec installation_connection(map() | String.t() | integer(), keyword()) ::
+          {:ok, map()} | {:error, term()}
   def installation_connection(installation, opts) when is_list(opts) do
     installation = normalize_installation(installation)
     installation_id = installation_id!(installation)
@@ -121,10 +127,16 @@ defmodule Jido.Connect.GitHub.Connections do
     Connect.Connection.new(connection_attrs)
   end
 
+  @doc "Builds a connection for an organization installation."
+  @spec org_installation_connection(map() | String.t() | integer(), keyword()) ::
+          {:ok, map()} | {:error, term()}
   def org_installation_connection(installation, opts) when is_list(opts) do
     installation_connection(installation, Keyword.put_new(opts, :owner_type, :tenant))
   end
 
+  @doc "Builds a connection for a personal installation."
+  @spec user_installation_connection(map() | String.t() | integer(), keyword()) ::
+          {:ok, map()} | {:error, term()}
   def user_installation_connection(installation, opts) when is_list(opts) do
     installation_connection(installation, Keyword.put_new(opts, :owner_type, :app_user))
   end

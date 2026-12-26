@@ -28,9 +28,11 @@ defmodule Jido.Connect.Things.CatalogPacks do
                   ]
   @destructive_tools @editor_tools ++ ["things.todo.trash"]
 
+  @doc "Lists the Things catalog packs."
   @spec all() :: [Pack.t()]
   def all, do: [reader(), editor(), destructive()]
 
+  @doc "Returns the read-only pack."
   @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
@@ -43,6 +45,7 @@ defmodule Jido.Connect.Things.CatalogPacks do
     })
   end
 
+  @doc "Returns the task editor pack."
   @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
@@ -61,6 +64,7 @@ defmodule Jido.Connect.Things.CatalogPacks do
     })
   end
 
+  @doc "Returns the pack for destructive task operations."
   @spec destructive() :: Pack.t()
   def destructive do
     Pack.new!(%{

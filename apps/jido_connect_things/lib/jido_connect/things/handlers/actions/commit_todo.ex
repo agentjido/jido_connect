@@ -2,7 +2,7 @@ defmodule Jido.Connect.Things.Handlers.Actions.CommitTodo do
   @moduledoc false
 
   alias Jido.Connect.Error
-  alias Jido.Connect.Things.{Client, Runtime, Writer}
+  alias Jido.Connect.Things.{Client, RuntimeContext, Writer}
   alias Jido.Connect.Things.Writer.Plan
 
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
@@ -12,7 +12,7 @@ defmodule Jido.Connect.Things.Handlers.Actions.CommitTodo do
         credential_lease: lease,
         execution: %{prepared_action_id: prepared_action_id}
       }) do
-    runtime = Runtime.runtime_context(context)
+    runtime = RuntimeContext.fetch(context)
     plan = Map.get(runtime, :provider_plan)
 
     with :ok <- validate_execution(action.id, prepared_action_id, plan, runtime),

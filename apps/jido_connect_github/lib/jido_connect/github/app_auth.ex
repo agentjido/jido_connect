@@ -13,6 +13,8 @@ defmodule Jido.Connect.GitHub.AppAuth do
   @api_version "2022-11-28"
   @jwt_ttl_seconds 600
 
+  @doc "Signs a short-lived application JWT with the configured private key."
+  @spec app_jwt(keyword()) :: {:ok, String.t()} | {:error, term()}
   def app_jwt(opts \\ []) do
     with {:ok, app_id} <- fetch_app_id(opts),
          {:ok, private_key} <- fetch_private_key(opts) do
@@ -28,6 +30,8 @@ defmodule Jido.Connect.GitHub.AppAuth do
     end
   end
 
+  @doc "Exchanges an application JWT for an installation token."
+  @spec installation_token(integer(), keyword()) :: {:ok, map()} | {:error, term()}
   def installation_token(installation_id, opts \\ []) when is_integer(installation_id) do
     with {:ok, jwt} <- app_jwt(opts) do
       body =
@@ -42,6 +46,9 @@ defmodule Jido.Connect.GitHub.AppAuth do
     end
   end
 
+  @doc "Builds a credential lease for the installation."
+  @spec installation_credential_lease(integer(), map(), keyword()) ::
+          {:ok, map()} | {:error, term()}
   def installation_credential_lease(installation_id, context, opts \\ []) do
     with {:ok, token} <- installation_token(installation_id, opts) do
       connection_id = Keyword.get(opts, :connection_id, "github-installation-#{installation_id}")
@@ -87,6 +94,8 @@ defmodule Jido.Connect.GitHub.AppAuth do
     end
   end
 
+  @doc "Lists installations accessible to the GitHub App."
+  @spec list_installations(keyword()) :: {:ok, [map()]} | {:error, term()}
   def list_installations(opts \\ []) do
     with {:ok, jwt} <- app_jwt(opts) do
       jwt
@@ -96,6 +105,8 @@ defmodule Jido.Connect.GitHub.AppAuth do
     end
   end
 
+  @doc "Looks up the app installation for a repository."
+  @spec repo_installation(String.t(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def repo_installation(owner, repo, opts \\ []) do
     with {:ok, jwt} <- app_jwt(opts) do
       jwt
@@ -154,8 +165,7 @@ defmodule Jido.Connect.GitHub.AppAuth do
 
     signing_input =
       [header, payload]
-      |> Enum.map(&(&1 |> Jason.encode!() |> base64url()))
-      |> Enum.join(".")
+      |> Enum.map_join(".", &(&1 |> Jason.encode!() |> base64url()))
 
     signature =
       signing_input

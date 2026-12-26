@@ -60,23 +60,33 @@ defmodule Jido.Connect.Things.Todo do
   @spec new!(map()) :: t()
   def new!(attrs), do: Zoi.parse!(@schema, attrs)
 
+  @doc "Checks whether this task is visible in the open inbox."
+  @spec visible_open_inbox?(t()) :: boolean()
   def visible_open_inbox?(%__MODULE__{} = todo) do
     todo.status == :open and todo.schedule == :inbox and todo.type == :task and
       not todo.in_trash and not todo.deleted
   end
 
+  @doc "Checks whether this task can appear in the inbox."
+  @spec eligible_inbox?(t()) :: boolean()
   def eligible_inbox?(%__MODULE__{} = todo) do
     visible_open_inbox?(todo) and write_safe?(todo)
   end
 
+  @doc "Checks whether the recorded task state permits a write."
+  @spec write_safe?(t()) :: boolean()
   def write_safe?(%__MODULE__{} = todo) do
     todo.entity_version == "Task6" and todo.state_complete and todo.note_state == :complete and
       not todo.recurrence_state_present and not todo.reminder_present and
       match?(%DateTime{}, concurrency_at(todo))
   end
 
+  @doc "Returns the revision time used to detect concurrent changes."
+  @spec concurrency_at(t()) :: DateTime.t() | nil
   def concurrency_at(%__MODULE__{} = todo), do: todo.modified_at || todo.created_at
 
+  @doc "Returns the public task fields."
+  @spec to_public_map(t()) :: map()
   def to_public_map(%__MODULE__{} = todo) do
     %{
       id: todo.id,

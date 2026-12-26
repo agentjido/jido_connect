@@ -4,6 +4,8 @@ defmodule Jido.Connect.GitHub.Client.Releases do
   alias Jido.Connect.Data
   alias Jido.Connect.GitHub.Client.{Params, Response, Transport}
 
+  @doc "Fetches releases and tags for the same repository page."
+  @spec list_releases(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_releases(%{repo: repo} = params, access_token)
       when is_binary(repo) and is_binary(access_token) do
     request_params = Params.release_list_params(params)
@@ -21,6 +23,8 @@ defmodule Jido.Connect.GitHub.Client.Releases do
     end
   end
 
+  @doc "Creates a repository release with the supplied metadata."
+  @spec create_release(String.t(), map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_release(repo, attrs, access_token)
       when is_binary(repo) and is_map(attrs) and is_binary(access_token) do
     access_token
@@ -29,6 +33,8 @@ defmodule Jido.Connect.GitHub.Client.Releases do
     |> Response.handle_release_response()
   end
 
+  @doc "Validates the upload URL and decodes the asset before sending its bytes."
+  @spec upload_release_asset(String.t(), map(), String.t()) :: {:ok, map()} | {:error, term()}
   def upload_release_asset(upload_url, attrs, access_token)
       when is_binary(upload_url) and is_map(attrs) and is_binary(access_token) do
     with {:ok, url} <- Params.release_asset_upload_url(upload_url),
