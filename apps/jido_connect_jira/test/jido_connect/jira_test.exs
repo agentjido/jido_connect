@@ -1,6 +1,9 @@
 defmodule Jido.Connect.JiraTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Jira.Actions
+  alias Jido.Connect.Jira.TestRuntime
+
   alias Jido.Connect
   alias Jido.Connect.Jira
 
@@ -156,7 +159,7 @@ defmodule Jido.Connect.JiraTest do
   end
 
   test "passes injected clients as runtime infrastructure" do
-    runtime = Jido.Connect.Jira.TestRuntime.build()
+    runtime = TestRuntime.build()
 
     lease =
       Connect.CredentialLease.from_connection!(
@@ -175,7 +178,7 @@ defmodule Jido.Connect.JiraTest do
   end
 
   test "validates normalized issue results against the strict declared output" do
-    runtime = Jido.Connect.Jira.TestRuntime.build()
+    runtime = TestRuntime.build()
 
     lease =
       Connect.CredentialLease.from_connection!(
@@ -202,7 +205,7 @@ defmodule Jido.Connect.JiraTest do
   end
 
   test "prepares a safe Jira comment preview without calling the provider" do
-    runtime = Jido.Connect.Jira.TestRuntime.build()
+    runtime = TestRuntime.build()
 
     lease =
       Connect.CredentialLease.from_connection!(
@@ -227,7 +230,7 @@ defmodule Jido.Connect.JiraTest do
   end
 
   test "prepares safe issue write previews without calling the provider" do
-    runtime = Jido.Connect.Jira.TestRuntime.build()
+    runtime = TestRuntime.build()
 
     lease =
       Connect.CredentialLease.from_connection!(
@@ -473,7 +476,7 @@ defmodule Jido.Connect.JiraTest do
              name: "jira",
              module: Jido.Connect.Jira.Plugin,
              actions: @jira_action_modules
-           } = Jido.Connect.Jira.Plugin.plugin_spec()
+           } = Jira.Plugin.plugin_spec()
   end
 
   test "loads Jira Spark DSL fragments" do
@@ -504,7 +507,7 @@ defmodule Jido.Connect.JiraTest do
   end
 
   test "generated action metadata tracks the DSL action" do
-    projection = Jido.Connect.Jira.Actions.GetIssue.jido_connect_projection()
+    projection = Actions.GetIssue.jido_connect_projection()
 
     assert projection.action_id == "jira.issue.get"
     assert projection.label == "Get issue"
@@ -536,7 +539,7 @@ defmodule Jido.Connect.JiraTest do
     assert projection.auth_profiles == [:api_token, :oauth2_user]
     assert projection.scope_resolver == Jido.Connect.Jira.ScopeResolver
 
-    assert Jido.Connect.Jira.Actions.GetIssue.name() == "jira_issue_get"
+    assert Actions.GetIssue.name() == "jira_issue_get"
   end
 
   describe "plugin tool availability" do
@@ -637,7 +640,7 @@ defmodule Jido.Connect.JiraTest do
 
       for action <- write_actions do
         assert availability[action.id].state == :missing_scopes
-        assert length(availability[action.id].missing_scopes) > 0
+        assert availability[action.id].missing_scopes != []
       end
     end
   end

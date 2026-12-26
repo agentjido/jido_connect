@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Slack.WebhookTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Slack
+
   alias Jido.Connect.{Error, WebhookDelivery}
   alias Jido.Connect.Slack.Webhook
   alias Jido.Connect.TestSupport.LiveSmoke
@@ -1266,7 +1268,7 @@ defmodule Jido.Connect.Slack.WebhookTest do
     assert String.ends_with?(text, " End of capture text.")
   end
 
-  defp trigger(id), do: Enum.find(Jido.Connect.Slack.integration().triggers, &(&1.id == id))
+  defp trigger(id), do: Enum.find(Slack.integration().triggers, &(&1.id == id))
 
   defp slack_signature(secret, timestamp, body) do
     base = "v0:#{timestamp}:#{body}"

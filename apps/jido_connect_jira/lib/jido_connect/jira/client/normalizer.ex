@@ -84,6 +84,7 @@ defmodule Jido.Connect.Jira.Client.Normalizer do
 
   Returns `nil` when `issue/1` fails.
   """
+  @spec normalize_issue(term()) :: map() | nil
   def normalize_issue(payload) when is_map(payload) do
     case issue(payload) do
       {:ok, struct} -> issue_map(struct)

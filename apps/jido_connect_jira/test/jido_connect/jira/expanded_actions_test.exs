@@ -1,6 +1,9 @@
 defmodule Jido.Connect.Jira.ExpandedActionsTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Catalog
+  alias Jido.Connect.Jira.TestRuntime
+
   alias Jido.Connect
   alias Jido.Connect.Error
   alias Jido.Connect.Jira
@@ -86,10 +89,10 @@ defmodule Jido.Connect.Jira.ExpandedActionsTest do
 
   test "publishes typed plan configuration and update requirements" do
     assert {:ok, %{input_json_schema: create_schema}} =
-             Jido.Connect.Catalog.describe_tool("jira.plan.create", modules: [Jira])
+             Catalog.describe_tool("jira.plan.create", modules: [Jira])
 
     assert {:ok, %{host_policy_required?: true}} =
-             Jido.Connect.Catalog.describe_tool("jira.plan.get", modules: [Jira])
+             Catalog.describe_tool("jira.plan.get", modules: [Jira])
 
     assert %{
              "type" => "array",
@@ -114,7 +117,7 @@ defmodule Jido.Connect.Jira.ExpandedActionsTest do
            } = get_in(create_schema, ["properties", "scheduling"])
 
     assert {:ok, %{input_json_schema: update_schema}} =
-             Jido.Connect.Catalog.describe_tool("jira.plan.update", modules: [Jira])
+             Catalog.describe_tool("jira.plan.update", modules: [Jira])
 
     required_alternatives =
       update_schema["anyOf"]
@@ -147,7 +150,7 @@ defmodule Jido.Connect.Jira.ExpandedActionsTest do
   end
 
   test "runtime validation rejects out-of-range paging before the client runs" do
-    runtime = Jido.Connect.Jira.TestRuntime.build(provider_client: NoCallClient)
+    runtime = TestRuntime.build(provider_client: NoCallClient)
 
     assert {:error, %Error.ValidationError{}} =
              Connect.invoke(Jira, "jira.board.list", %{limit: 101}, runtime_opts(runtime))
@@ -165,7 +168,7 @@ defmodule Jido.Connect.Jira.ExpandedActionsTest do
   end
 
   test "runtime preparation keeps destructive writes gated and side-effect free" do
-    runtime = Jido.Connect.Jira.TestRuntime.build(provider_client: NoCallClient)
+    runtime = TestRuntime.build(provider_client: NoCallClient)
 
     for {action_id, input, operation} <- [
           {"jira.issue.delete", %{issue_key: "PROJ-1"}, "delete_issue"},
@@ -180,7 +183,7 @@ defmodule Jido.Connect.Jira.ExpandedActionsTest do
   end
 
   test "plan actions require an explicit host policy" do
-    runtime = Jido.Connect.Jira.TestRuntime.build(provider_client: NoCallClient)
+    runtime = TestRuntime.build(provider_client: NoCallClient)
 
     assert {:error, %Error.AuthError{reason: :policy_denied}} =
              Connect.invoke(

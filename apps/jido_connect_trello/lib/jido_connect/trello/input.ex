@@ -1,8 +1,11 @@
 defmodule Jido.Connect.Trello.Input do
   @moduledoc false
 
+  alias Jido.Connect.Trello.Input.Common
+
   alias Jido.Connect.Trello.Input.{Boards, Cards, Checklists, Lists}
 
+  @spec validate(String.t(), term()) :: {:ok, map()} | {:error, term()}
   def validate("trello.board.get", input), do: Boards.validate_get(input)
   def validate("trello.label.list", input), do: Boards.validate_labels(input)
   def validate("trello.list.list", input), do: Lists.validate_list(input)
@@ -27,5 +30,5 @@ defmodule Jido.Connect.Trello.Input do
   def validate("trello.checklist.item.create", input), do: Checklists.validate_item_create(input)
   def validate("trello.checklist.item.update", input), do: Checklists.validate_item_update(input)
 
-  def validate(_action, _input), do: Jido.Connect.Trello.Input.Common.invalid(:action)
+  def validate(_action, _input), do: Common.invalid(:action)
 end

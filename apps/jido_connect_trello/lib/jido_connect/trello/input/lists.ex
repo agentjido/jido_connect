@@ -3,6 +3,7 @@ defmodule Jido.Connect.Trello.Input.Lists do
 
   alias Jido.Connect.Trello.{Contract, Input.Common}
 
+  @spec validate_list(map()) :: {:ok, map()} | {:error, term()}
   def validate_list(input) do
     with :ok <- Common.strict(input, [:cursor, :limit]),
          cursor = Common.get(input, :cursor),
@@ -14,9 +15,12 @@ defmodule Jido.Connect.Trello.Input.Lists do
     end
   end
 
+  @spec validate_get(map()) :: {:ok, map()} | {:error, term()}
   def validate_get(input), do: identity(input)
+  @spec validate_archive(map()) :: {:ok, map()} | {:error, term()}
   def validate_archive(input), do: identity(input)
 
+  @spec validate_create(map()) :: {:ok, map()} | {:error, term()}
   def validate_create(input) do
     with :ok <- Common.strict(input, [:name, :position]),
          name = Common.get(input, :name),
@@ -27,6 +31,7 @@ defmodule Jido.Connect.Trello.Input.Lists do
     end
   end
 
+  @spec validate_update(map()) :: {:ok, map()} | {:error, term()}
   def validate_update(input) do
     with :ok <- Common.strict(input, [:id, :name]),
          id = Common.get(input, :id),
@@ -37,6 +42,7 @@ defmodule Jido.Connect.Trello.Input.Lists do
     end
   end
 
+  @spec validate_move(map()) :: {:ok, map()} | {:error, term()}
   def validate_move(input) do
     with :ok <- Common.strict(input, [:id, :position]),
          id = Common.get(input, :id),

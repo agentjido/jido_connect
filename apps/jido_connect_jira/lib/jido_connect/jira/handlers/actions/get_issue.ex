@@ -7,10 +7,8 @@ defmodule Jido.Connect.Jira.Handlers.Actions.GetIssue do
   def run(input, runtime) do
     client = Client.resolve(runtime)
 
-    with {:ok, request} <- Client.request_context(runtime),
-         {:ok, issue} <-
-           client.get_issue(input.issue_key, request, fields: Map.get(input, :fields)) do
-      {:ok, issue}
+    with {:ok, request} <- Client.request_context(runtime) do
+      client.get_issue(input.issue_key, request, fields: Map.get(input, :fields))
     end
   end
 end

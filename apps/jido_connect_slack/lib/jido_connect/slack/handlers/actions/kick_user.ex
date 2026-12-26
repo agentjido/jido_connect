@@ -24,9 +24,8 @@ defmodule Jido.Connect.Slack.Handlers.Actions.KickUser do
   end
 
   defp validate_input(%{channel: channel, user: user}) do
-    with :ok <- validate_channel(channel),
-         :ok <- validate_user(user) do
-      :ok
+    with :ok <- validate_channel(channel) do
+      validate_user(user)
     end
   end
 

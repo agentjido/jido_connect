@@ -8,10 +8,8 @@ defmodule Jido.Connect.Jira.Handlers.Actions.TransitionIssue do
     opts = build_transition_opts(input)
     client = Client.resolve(runtime)
 
-    with {:ok, request} <- Client.request_context(runtime),
-         {:ok, result} <-
-           client.transition_issue(input.issue_key, input.transition_id, request, opts) do
-      {:ok, result}
+    with {:ok, request} <- Client.request_context(runtime) do
+      client.transition_issue(input.issue_key, input.transition_id, request, opts)
     end
   end
 

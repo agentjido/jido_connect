@@ -3,6 +3,8 @@ defmodule Jido.Connect.Slack.Client.Pins do
 
   alias Jido.Connect.Slack.Client.{Params, Response, Transport}
 
+  @doc "Calls Slack’s `pins.list` method."
+  @spec list_pins(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_pins(params, access_token) when is_map(params) and is_binary(access_token) do
     access_token
     |> Transport.request()
@@ -10,6 +12,8 @@ defmodule Jido.Connect.Slack.Client.Pins do
     |> Response.handle_pin_list_response(params)
   end
 
+  @doc "Runs the Slack `add_pin` operation with the supplied token."
+  @spec add_pin(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def add_pin(attrs, access_token) when is_map(attrs) and is_binary(access_token) do
     access_token
     |> Transport.request()
@@ -17,6 +21,8 @@ defmodule Jido.Connect.Slack.Client.Pins do
     |> Response.handle_add_pin_response(attrs)
   end
 
+  @doc "Calls Slack’s `pins.remove` method."
+  @spec remove_pin(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def remove_pin(attrs, access_token) when is_map(attrs) and is_binary(access_token) do
     access_token
     |> Transport.request()

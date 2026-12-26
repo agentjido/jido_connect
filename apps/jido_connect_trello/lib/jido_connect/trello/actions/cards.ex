@@ -2,6 +2,8 @@ defmodule Jido.Connect.Trello.Actions.Cards do
   @moduledoc false
   use Spark.Dsl.Fragment, of: Jido.Connect
 
+  alias Jido.Connect.Schema
+
   alias Jido.Connect.Trello.Contract
 
   actions do
@@ -139,7 +141,7 @@ defmodule Jido.Connect.Trello.Actions.Cards do
       handler(Jido.Connect.Trello.Handlers.Action)
       preview(Jido.Connect.Trello.Previews.CardUpdate)
       effect(:write, confirmation: :required_for_ai)
-      input_json_schema_overlay(Jido.Connect.Schema.at_least_one_of([:name, :description, :due]))
+      input_json_schema_overlay(Schema.at_least_one_of([:name, :description, :due]))
 
       access do
         auth([:oauth_user], default: :oauth_user)

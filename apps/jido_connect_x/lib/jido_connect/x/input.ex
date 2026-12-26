@@ -4,6 +4,7 @@ defmodule Jido.Connect.X.Input do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.X.Contract
 
+  @spec validate(String.t(), term()) :: {:ok, map()} | {:error, term()}
   def validate("x.account.get", input) do
     with :ok <- strict(input, []) do
       {:ok, %{}}

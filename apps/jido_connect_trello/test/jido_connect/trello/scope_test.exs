@@ -221,4 +221,40 @@ defmodule Jido.Connect.Trello.ScopeTest do
   end
 
   defp structured(payload), do: %{"structuredContent" => payload}
+
+  test "validates the target list and source card before a move" do
+    call = fn
+      "trelloReadList", _, false -> {:ok, structured(lists_page([list()], false, nil))}
+      "trelloReadCard", _, false -> {:ok, structured(cards_page([card()], false, nil))}
+    end
+
+    assert :ok =
+             Scope.verify_request(
+               "trello.card.move",
+               %{card_id: @card_ari, list_id: @list_ari},
+               identity(),
+               call
+             )
+
+    assert :ok = Scope.verify_request("trello.card.list", %{list_id: @list_ari}, identity(), call)
+    assert :ok = Scope.verify_request("trello.list.get", %{id: @list_ari}, identity(), call)
+
+    assert :ok =
+             Scope.verify_request("trello.card.update", %{card_id: @card_ari}, identity(), call)
+
+    assert :ok =
+             Scope.verify_request(
+               "trello.checklist.list",
+               %{card_id: @card_ari},
+               identity(),
+               call
+             )
+
+    assert {:error, _} = Scope.verify_board(identity(), %{})
+
+    for invalid <- [123, "bad"] do
+      assert {:error, _} =
+               Scope.verify_request("trello.list.get", %{id: invalid}, identity(), call)
+    end
+  end
 end

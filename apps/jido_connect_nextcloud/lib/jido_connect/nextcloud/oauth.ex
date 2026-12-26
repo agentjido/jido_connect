@@ -8,6 +8,8 @@ defmodule Jido.Connect.Nextcloud.OAuth do
 
   alias Jido.Connect.{Data, Error, OAuth}
 
+  @doc "Builds the Nextcloud OAuth authorization URL."
+  @spec authorize_url(keyword()) :: String.t()
   def authorize_url(opts) when is_list(opts) do
     base_url = opts |> Keyword.fetch!(:base_url) |> normalize_base_url()
     client_id = OAuth.fetch_required!(opts, :client_id, "NEXTCLOUD_CLIENT_ID")
@@ -22,6 +24,8 @@ defmodule Jido.Connect.Nextcloud.OAuth do
     })
   end
 
+  @doc "Exchanges an authorization code for tokens."
+  @spec exchange_code(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def exchange_code(code, opts \\ []) when is_binary(code) and is_list(opts) do
     base_url = opts |> Keyword.fetch!(:base_url) |> normalize_base_url()
     client_id = OAuth.fetch_required!(opts, :client_id, "NEXTCLOUD_CLIENT_ID")
@@ -42,6 +46,8 @@ defmodule Jido.Connect.Nextcloud.OAuth do
     |> handle_token_response(base_url)
   end
 
+  @doc "Requests new tokens with a refresh token."
+  @spec refresh_token(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def refresh_token(refresh_token, opts \\ []) when is_binary(refresh_token) and is_list(opts) do
     base_url = opts |> Keyword.fetch!(:base_url) |> normalize_base_url()
     client_id = OAuth.fetch_required!(opts, :client_id, "NEXTCLOUD_CLIENT_ID")

@@ -3,6 +3,7 @@ defmodule Jido.Connect.Trello.Normalizer.List do
 
   alias Jido.Connect.Trello.Normalizer.{Card, Value}
 
+  @spec normalize!(term()) :: map()
   def normalize!(list) when is_map(list) do
     %{
       id: Value.required_string!(list, "id", :list_id),
@@ -15,6 +16,7 @@ defmodule Jido.Connect.Trello.Normalizer.List do
 
   def normalize!(_list), do: Value.invalid!(:list)
 
+  @spec page!(term()) :: {[map()], map()}
   def page!(%{"lists" => lists, "pageInfo" => page}) when is_list(lists) and is_map(page) do
     page_info = %{
       hasNextPage: Value.required_boolean!(page, "hasNextPage", :list_page_state),

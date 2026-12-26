@@ -257,22 +257,39 @@ defmodule Jido.Connect.Trello.Contract do
 
   @action_mutations Map.new(@actions, &{&1.id, &1.mutation?})
 
+  @spec endpoint() :: String.t()
   def endpoint, do: @endpoint
+  @spec base_url() :: String.t()
   def base_url, do: @base_url
+  @spec mcp_path() :: String.t()
   def mcp_path, do: @mcp_path
+  @spec endpoint_id() :: String.t()
   def endpoint_id, do: @endpoint_id
+  @spec default_scopes() :: [String.t()]
   def default_scopes, do: @default_scopes
+  @spec actions() :: [map()]
   def actions, do: @actions
+  @spec tool_schemas() :: map()
   def tool_schemas, do: @tool_schemas
+  @spec tool_schema(String.t()) :: map()
   def tool_schema(tool), do: Map.fetch!(@tool_schemas, tool)
+  @spec position_schema() :: map()
   def position_schema, do: @position
+  @spec cursor_max() :: pos_integer()
   def cursor_max, do: @cursor_max
+  @spec ari_max() :: pos_integer()
   def ari_max, do: @ari_max
+  @spec name_max() :: pos_integer()
   def name_max, do: @name_max
+  @spec description_max() :: pos_integer()
   def description_max, do: @description_max
+  @spec query_max() :: pos_integer()
   def query_max, do: @query_max
+  @spec checklist_text_max() :: pos_integer()
   def checklist_text_max, do: @checklist_text_max
 
+  @spec fetch_action!(String.t()) :: map()
   def fetch_action!(id), do: Enum.find(@actions, &(&1.id == id)) || raise(ArgumentError, id)
+  @spec mutation?(String.t()) :: boolean()
   def mutation?(action), do: Map.get(@action_mutations, action, true)
 end

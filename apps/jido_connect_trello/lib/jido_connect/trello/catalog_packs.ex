@@ -33,9 +33,11 @@ defmodule Jido.Connect.Trello.CatalogPacks do
                     "trello.checklist.item.update"
                   ]
 
+  @doc "Lists all Trello catalog packs."
   @spec all() :: [Pack.t()]
   def all, do: [reader(), editor(), destructive()]
 
+  @doc "Returns the board reader pack."
   @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
@@ -48,6 +50,7 @@ defmodule Jido.Connect.Trello.CatalogPacks do
     })
   end
 
+  @doc "Returns the board editor pack."
   @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
@@ -60,6 +63,7 @@ defmodule Jido.Connect.Trello.CatalogPacks do
     })
   end
 
+  @doc "Returns the pack for destructive operations."
   @spec destructive() :: Pack.t()
   def destructive do
     Pack.new!(%{

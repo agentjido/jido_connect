@@ -20,6 +20,7 @@ end
 defmodule Jido.Connect.Jira.Handlers.Actions.GetFilter do
   @moduledoc false
   alias Jido.Connect.Jira.Handlers.Actions.Support
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime), do: Support.call(runtime, & &1.get_filter(input.id, &2))
 end
 
@@ -27,6 +28,7 @@ defmodule Jido.Connect.Jira.Handlers.Actions.CreateFilter do
   @moduledoc false
   alias Jido.Connect.Jira.Handlers.Actions.Support
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     attrs = Map.take(input, [:name, :query, :description, :favorite])
     Support.call(runtime, & &1.create_filter(attrs, &2))
@@ -37,6 +39,7 @@ defmodule Jido.Connect.Jira.Handlers.Actions.UpdateFilter do
   @moduledoc false
   alias Jido.Connect.Jira.Handlers.Actions.Support
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     attrs = Map.take(input, [:name, :query, :description, :favorite])
     Support.call(runtime, & &1.update_filter(input.id, attrs, &2))
@@ -46,6 +49,7 @@ end
 defmodule Jido.Connect.Jira.Handlers.Actions.GetFilterColumns do
   @moduledoc false
   alias Jido.Connect.Jira.Handlers.Actions.Support
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime), do: Support.call(runtime, & &1.get_filter_columns(input.id, &2))
 end
 
@@ -54,6 +58,7 @@ defmodule Jido.Connect.Jira.Handlers.Actions.UpdateFilterColumns do
   alias Jido.Connect.Jira.Handlers.Actions.Support
   alias Jido.Connect.Jira.Input.Filters
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     with {:ok, input} <- Filters.columns(input) do
       Support.call(runtime, & &1.update_filter_columns(input.id, input.columns, &2))
@@ -66,6 +71,7 @@ defmodule Jido.Connect.Jira.Handlers.Actions.UpdateFilterShare do
   alias Jido.Connect.Jira.Handlers.Actions.Support
   alias Jido.Connect.Jira.Input.Filters
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     with {:ok, input} <- Filters.share(input) do
       attrs = Map.take(input, [:scope, :projects, :group_ids])

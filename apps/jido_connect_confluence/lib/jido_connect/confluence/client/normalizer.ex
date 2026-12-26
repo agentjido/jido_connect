@@ -2,23 +2,24 @@ defmodule Jido.Connect.Confluence.Client.Normalizer do
   @moduledoc "Strict normalization for Confluence Cloud space, page, and effect responses."
 
   alias Jido.Connect.Atlassian.ADF
-  alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Confluence.Contract
+  alias Jido.Connect.{Data, Error}
 
   @identifier_max Contract.maximum_identifier_length()
   @title_max Contract.maximum_title_length()
   @cursor_max Contract.maximum_cursor_length()
 
+  @doc "Normalizes the matching space and its account context."
   @spec space(map(), String.t(), map()) :: {:ok, map()} | {:error, :not_found} | :error
   def space(body, expected_key, context) when is_map(body) and is_map(context) do
-    with {:ok, raw} <- matching_space(body, expected_key),
-         {:ok, space} <- normalize_space(raw, expected_key, context) do
-      {:ok, space}
+    with {:ok, raw} <- matching_space(body, expected_key) do
+      normalize_space(raw, expected_key, context)
     end
   end
 
   def space(_body, _expected_key, _context), do: :error
 
+  @doc "Selects the space reference for a key."
   @spec space_ref(map(), String.t()) :: {:ok, map()} | {:error, :not_found} | :error
   def space_ref(body, expected_key) when is_map(body) do
     with {:ok, raw} <- matching_space(body, expected_key),
@@ -33,6 +34,7 @@ defmodule Jido.Connect.Confluence.Client.Normalizer do
 
   def space_ref(_body, _expected_key), do: :error
 
+  @doc "Normalizes a page of results and its continuation cursor."
   @spec page_list(map(), map(), map()) :: {:ok, map()} | :error
   def page_list(body, space, context)
       when is_map(body) and is_map(space) and is_map(context) do
@@ -115,6 +117,7 @@ defmodule Jido.Connect.Confluence.Client.Normalizer do
 
   def page(_body, _expected_id, _max_characters, _context), do: :error
 
+  @doc "Validates page metadata against an optional page ID."
   @spec page_metadata(map(), String.t() | nil) :: {:ok, map()} | :error
   def page_metadata(body, expected_id \\ nil)
 
@@ -132,6 +135,7 @@ defmodule Jido.Connect.Confluence.Client.Normalizer do
 
   def page_metadata(_body, _expected_id), do: :error
 
+  @doc "Checks the page mutation response against the requested effect."
   @spec page_effect(map(), String.t(), String.t() | nil, pos_integer() | nil, String.t()) ::
           {:ok, map()} | :error
   def page_effect(body, effect, expected_id, expected_version, expected_space_id)
@@ -159,6 +163,7 @@ defmodule Jido.Connect.Confluence.Client.Normalizer do
   def page_effect(_body, _effect, _expected_id, _expected_version, _expected_space_id),
     do: :error
 
+  @doc "Builds a deletion result for a page ID."
   @spec delete_effect(String.t()) :: {:ok, map()} | :error
   def delete_effect(id) when is_binary(id) and id != "" do
     {:ok,

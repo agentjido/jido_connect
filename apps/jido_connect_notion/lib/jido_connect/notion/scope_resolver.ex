@@ -43,6 +43,7 @@ defmodule Jido.Connect.Notion.ScopeResolver do
                                 "notion.comment.create"
                               ])
 
+  @doc "Returns the capabilities needed for this Notion operation."
   @spec required_scopes(term(), term(), term()) :: [String.t()]
   def required_scopes(operation, _input, _connection) do
     operation

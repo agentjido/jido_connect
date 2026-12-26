@@ -7,6 +7,7 @@ defmodule Jido.Connect.Jira.PlanSchemas do
 
   @id %{"type" => "integer", "minimum" => 1, "maximum" => @max_id}
 
+  @spec issue_sources() :: map()
   def issue_sources do
     array(
       object(
@@ -21,6 +22,7 @@ defmodule Jido.Connect.Jira.PlanSchemas do
     )
   end
 
+  @spec scheduling(boolean()) :: map()
   def scheduling(require_estimation?) do
     required = if require_estimation?, do: ["estimation"], else: []
 
@@ -40,6 +42,7 @@ defmodule Jido.Connect.Jira.PlanSchemas do
     )
   end
 
+  @spec exclusion_rules(boolean()) :: map()
   def exclusion_rules(require_non_empty?) do
     schema =
       object(%{
@@ -58,6 +61,7 @@ defmodule Jido.Connect.Jira.PlanSchemas do
     if require_non_empty?, do: Map.put(schema, "minProperties", 1), else: schema
   end
 
+  @spec cross_project_releases() :: map()
   def cross_project_releases do
     array(
       object(
@@ -70,6 +74,7 @@ defmodule Jido.Connect.Jira.PlanSchemas do
     )
   end
 
+  @spec custom_fields() :: map()
   def custom_fields do
     array(
       object(
@@ -82,6 +87,7 @@ defmodule Jido.Connect.Jira.PlanSchemas do
     )
   end
 
+  @spec permissions() :: map()
   def permissions do
     holder =
       object(

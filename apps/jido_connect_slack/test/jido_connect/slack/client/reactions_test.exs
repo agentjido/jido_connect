@@ -1,5 +1,7 @@
 defmodule Jido.Connect.Slack.Client.ReactionsTest do
   use ExUnit.Case, async: false
+  alias Plug.Conn.Query
+
   alias Jido.Connect.Slack.Client
 
   setup {Req.Test, :verify_on_exit!}
@@ -72,7 +74,7 @@ defmodule Jido.Connect.Slack.Client.ReactionsTest do
                "channel" => "C123",
                "timestamp" => "1700000000.000100",
                "full" => "true"
-             } = Plug.Conn.Query.decode(conn.query_string)
+             } = Query.decode(conn.query_string)
 
       Req.Test.json(conn, %{
         ok: true,

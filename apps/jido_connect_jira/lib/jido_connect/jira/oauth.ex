@@ -13,6 +13,7 @@ defmodule Jido.Connect.Jira.OAuth do
   alias Jido.Connect.OAuth, as: CoreOAuth
 
   @doc "Builds the Atlassian authorization URL for the OAuth2 code flow."
+  @spec authorize_url(keyword()) :: String.t()
   def authorize_url(opts) when is_list(opts) do
     client_id = CoreOAuth.fetch_required!(opts, :client_id, "JIRA_CLIENT_ID")
     redirect_uri = Keyword.fetch!(opts, :redirect_uri)
@@ -35,6 +36,7 @@ defmodule Jido.Connect.Jira.OAuth do
   end
 
   @doc "Exchanges an authorization code for access and refresh tokens."
+  @spec exchange_code(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def exchange_code(code, opts \\ []) when is_binary(code) and is_list(opts) do
     client_id = CoreOAuth.fetch_required!(opts, :client_id, "JIRA_CLIENT_ID")
     client_secret = CoreOAuth.fetch_required!(opts, :client_secret, "JIRA_CLIENT_SECRET")
@@ -60,6 +62,7 @@ defmodule Jido.Connect.Jira.OAuth do
   end
 
   @doc "Refreshes an expired access token using a refresh token."
+  @spec refresh_token(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def refresh_token(refresh_token, opts \\ [])
       when is_binary(refresh_token) and is_list(opts) do
     client_id = CoreOAuth.fetch_required!(opts, :client_id, "JIRA_CLIENT_ID")

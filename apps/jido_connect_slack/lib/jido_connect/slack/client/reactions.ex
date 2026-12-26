@@ -3,6 +3,8 @@ defmodule Jido.Connect.Slack.Client.Reactions do
 
   alias Jido.Connect.Slack.Client.{Params, Response, Transport}
 
+  @doc "Calls Slack’s `reactions.add` method."
+  @spec add_reaction(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def add_reaction(attrs, access_token) when is_map(attrs) and is_binary(access_token) do
     access_token
     |> Transport.request()
@@ -10,6 +12,8 @@ defmodule Jido.Connect.Slack.Client.Reactions do
     |> Response.handle_add_reaction_response(attrs)
   end
 
+  @doc "Runs the Slack `remove_reaction` operation with the supplied token."
+  @spec remove_reaction(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def remove_reaction(attrs, access_token) when is_map(attrs) and is_binary(access_token) do
     access_token
     |> Transport.request()
@@ -17,6 +21,8 @@ defmodule Jido.Connect.Slack.Client.Reactions do
     |> Response.handle_remove_reaction_response(attrs)
   end
 
+  @doc "Calls Slack’s `reactions.get` method."
+  @spec get_reactions(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_reactions(params, access_token) when is_map(params) and is_binary(access_token) do
     access_token
     |> Transport.request()

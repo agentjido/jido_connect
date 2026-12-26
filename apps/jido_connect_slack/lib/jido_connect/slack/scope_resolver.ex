@@ -53,6 +53,8 @@ defmodule Jido.Connect.Slack.ScopeResolver do
     "mpim" => "mpim:write"
   }
 
+  @doc "Returns the scopes required for this operation and conversation type."
+  @spec required_scopes(map(), map(), term()) :: [String.t()]
   def required_scopes(%{id: "slack.channel.list"}, input, _connection) do
     input
     |> requested_types()

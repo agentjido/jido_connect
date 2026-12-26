@@ -1,10 +1,12 @@
 defmodule Jido.Connect.Confluence.Client.Pages do
   @moduledoc "Confluence Cloud page read and lifecycle API boundary."
 
-  alias Jido.Connect.Error
-  alias Jido.Connect.Confluence.{ADF, Input.Pages, Client.Spaces}
+  alias Jido.Connect.Confluence.{ADF, Client.Spaces, Input.Pages}
   alias Jido.Connect.Confluence.Client.{Normalizer, Request, Transport}
+  alias Jido.Connect.Error
 
+  @doc "Lists pages in a space."
+  @spec list(map(), Request.t()) :: {:ok, map()} | {:error, term()}
   def list(input, %Request{} = request) do
     with {:ok, input} <- Pages.validate_list(input),
          {:ok, space} <- Spaces.resolve(input.space_key, request) do
@@ -20,6 +22,8 @@ defmodule Jido.Connect.Confluence.Client.Pages do
     end
   end
 
+  @doc "Fetches a page by its identifier."
+  @spec get(map(), Request.t()) :: {:ok, map()} | {:error, term()}
   def get(input, %Request{} = request) do
     with {:ok, input} <- Pages.validate_get(input) do
       request
@@ -28,6 +32,8 @@ defmodule Jido.Connect.Confluence.Client.Pages do
     end
   end
 
+  @doc "Creates a page in a space."
+  @spec create(map(), Request.t()) :: {:ok, map()} | {:error, term()}
   def create(input, %Request{} = request) do
     with {:ok, input} <- Pages.validate_create(input),
          {:ok, adf} <- markdown_to_adf(input.markdown),
@@ -48,6 +54,8 @@ defmodule Jido.Connect.Confluence.Client.Pages do
     end
   end
 
+  @doc "Updates a page at the supplied version."
+  @spec update(map(), Request.t()) :: {:ok, map()} | {:error, term()}
   def update(input, %Request{} = request) do
     with {:ok, input} <- Pages.validate_update(input),
          {:ok, adf} <- markdown_to_adf(input.markdown),
@@ -79,6 +87,8 @@ defmodule Jido.Connect.Confluence.Client.Pages do
     end
   end
 
+  @doc "Deletes a page by ID."
+  @spec delete(map(), Request.t()) :: {:ok, map()} | {:error, term()}
   def delete(input, %Request{} = request) do
     with {:ok, %{id: id}} <- Pages.validate_delete(input) do
       response =

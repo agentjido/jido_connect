@@ -1,6 +1,8 @@
 defmodule Jido.Connect.X.InputIdentityRouterTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.MCP.Endpoint
+
   alias Jido.Connect.{Connection, Context, CredentialLease, Error}
   alias Jido.Connect.X.{Contract, Identity, Input, Router}
 
@@ -76,7 +78,7 @@ defmodule Jido.Connect.X.InputIdentityRouterTest do
     assert :ok = Identity.validate_endpoint(explicit_endpoint.credential_lease)
 
     assert {:ok, endpoint_struct} =
-             Jido.Connect.MCP.Endpoint.new(
+             Endpoint.new(
                "x-test",
                explicit_endpoint.credential_lease.fields.mcp_endpoint
              )
@@ -150,6 +152,38 @@ defmodule Jido.Connect.X.InputIdentityRouterTest do
       descriptor = Contract.fetch_action!(action_id)
       assert Router.tool(descriptor) == descriptor.tool
       assert Router.arguments(descriptor, input, account) == expected_arguments
+    end
+  end
+
+  test "rejects ambiguous fields and unsupported inputs" do
+    assert {:error, _} = Input.validate("unknown", %{})
+    assert {:error, _} = Input.validate("x.post.list", [])
+    assert {:error, _} = Input.validate("x.post.list", %{"max_results" => 7, max_results: 8})
+    assert {:error, _} = Input.validate("x.post.list", %{pagination_token: 123})
+    assert {:error, _} = Identity.from_runtime(nil)
+    assert {:error, _} = Identity.validate_endpoint(nil)
+    refute Identity.matches_authenticated_username?(%Identity{expected_username: "ada"}, nil)
+  end
+
+  test "requires a single endpoint and accepts unambiguous string metadata" do
+    runtime = runtime()
+
+    metadata =
+      Map.new(runtime.context.connection.metadata, fn {key, value} -> {to_string(key), value} end)
+
+    assert {:ok, _} = Identity.from_runtime(put_in(runtime.context.connection.metadata, metadata))
+    assert {:error, _} = Identity.from_runtime(put_in(runtime.context.connection.metadata, %{}))
+    lease = runtime.credential_lease
+    assert {:error, _} = Identity.validate_endpoint(%{lease | fields: %{}})
+
+    for source <- [
+          false,
+          [:invalid],
+          [transport: :invalid],
+          %{transport: {:streamable_http, [:invalid]}},
+          %{transport: {:streamable_http, [url: Contract.endpoint(), url: Contract.endpoint()]}}
+        ] do
+      assert {:error, _} = Identity.validate_endpoint(put_in(lease.fields[:mcp_endpoint], source))
     end
   end
 

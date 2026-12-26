@@ -3,6 +3,8 @@ defmodule Jido.Connect.Gmail do
   Gmail integration authored with the `Jido.Connect` Spark DSL.
   """
 
+  alias Jido.Connect.Google.Scopes
+
   use Jido.Connect,
     fragments: [
       Jido.Connect.Gmail.Actions.Read,
@@ -45,12 +47,12 @@ defmodule Jido.Connect.Gmail do
       lease_fields([:access_token])
 
       scopes(
-        Jido.Connect.Google.Scopes.user_default() ++
-          Jido.Connect.Google.Scopes.product(:gmail)
+        Scopes.user_default() ++
+          Scopes.product(:gmail)
       )
 
-      default_scopes(Jido.Connect.Google.Scopes.user_default())
-      optional_scopes(Jido.Connect.Google.Scopes.product(:gmail))
+      default_scopes(Scopes.user_default())
+      optional_scopes(Scopes.product(:gmail))
       pkce?(true)
       refresh?(true)
       revoke?(true)

@@ -7,12 +7,10 @@ defmodule Jido.Connect.Jira.Handlers.Actions.ListFieldSchemas do
   def run(input, runtime) do
     client = Client.resolve(runtime)
 
-    with {:ok, request} <- Client.request_context(runtime),
-         {:ok, result} <-
-           client.list_field_schemas(request,
-             expand: Map.get(input, :expand)
-           ) do
-      {:ok, result}
+    with {:ok, request} <- Client.request_context(runtime) do
+      client.list_field_schemas(request,
+        expand: Map.get(input, :expand)
+      )
     end
   end
 end

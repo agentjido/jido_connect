@@ -3,6 +3,8 @@ defmodule Jido.Connect.Jira.Actions.Plans do
 
   use Spark.Dsl.Fragment, of: Jido.Connect
 
+  alias Jido.Connect.Schema
+
   alias Jido.Connect.Jira.PlanSchemas
 
   @scope_resolver Jido.Connect.Jira.ScopeResolver
@@ -150,7 +152,7 @@ defmodule Jido.Connect.Jira.Actions.Plans do
       effect(:write, confirmation: :required_for_ai)
 
       input_json_schema_overlay(
-        Jido.Connect.Schema.at_least_one_of([
+        Schema.at_least_one_of([
           :name,
           :lead_account_id,
           :issue_sources,

@@ -2,6 +2,7 @@ defmodule Jido.Connect.Trello.InputAndIdentityTest do
   use ExUnit.Case, async: true
 
   alias Jido.Connect.{Connection, Context, CredentialLease, Error}
+  alias Jido.Connect.MCP.Endpoint
   alias Jido.Connect.Trello.{BoardIdentity, Input}
 
   @workspace_id "60eeea2273ccd82f506b3977"
@@ -225,4 +226,64 @@ defmodule Jido.Connect.Trello.InputAndIdentityTest do
 
   defp label_ari,
     do: "ari:cloud:trello::label/workspace/#{@workspace_id}/6a6105ed8ec975fc53dd6722"
+
+  test "requires complete board metadata and a single endpoint URL" do
+    assert {:error, _} = BoardIdentity.from_runtime(nil)
+    assert {:error, _} = BoardIdentity.validate_endpoint(nil)
+    runtime = runtime()
+    lease = runtime.credential_lease
+
+    for field <- [
+          :board_url,
+          :board_name,
+          :workspace_object_id,
+          :board_short_id,
+          :board_object_id
+        ] do
+      assert {:error, _} =
+               BoardIdentity.from_runtime(put_in(runtime.context.connection.metadata[field], nil))
+    end
+
+    assert {:error, _} = BoardIdentity.validate_endpoint(%{lease | fields: %{}})
+    endpoint = lease.fields.mcp_endpoint
+    assert {:ok, configured} = Endpoint.new("trello", endpoint)
+    assert :ok = BoardIdentity.validate_endpoint(put_in(lease.fields[:mcp_endpoint], configured))
+    other = %{configured | transport: {:streamable_http, [base_url: "https://other.example"]}}
+
+    assert {:error, _} =
+             BoardIdentity.validate_endpoint(put_in(lease.fields[:mcp_endpoint], other))
+
+    assert :ok =
+             BoardIdentity.validate_endpoint(
+               put_in(lease.fields[:mcp_endpoint], Map.to_list(endpoint))
+             )
+
+    url = "https://mcp.trello.com/v1"
+
+    for invalid <- [
+          123,
+          [:bad],
+          %{},
+          %{transport: {:streamable_http, [:bad]}},
+          %{transport: {:streamable_http, [url: url, url: url]}},
+          %{transport: {:streamable_http, [base_url: "https://example.com", mcp_path: "/v1"]}}
+        ] do
+      assert {:error, _} =
+               BoardIdentity.validate_endpoint(put_in(lease.fields[:mcp_endpoint], invalid))
+    end
+  end
+
+  test "rejects invalid optional fields and unsupported inputs" do
+    for {action, input} <- [
+          {"unsupported", %{}},
+          {"trello.card.get", nil},
+          {"trello.card.get", %{id: false}},
+          {"trello.card.create", %{list_id: @list_ari, name: false}},
+          {"trello.card.update", %{card_id: @card_ari, due: "wrong"}},
+          {"trello.card.move", %{card_id: @card_ari, list_id: nil}},
+          {"trello.card.create", %{list_id: @list_ari, name: "ok", description: false}}
+        ] do
+      assert {:error, _} = Input.validate(action, input)
+    end
+  end
 end

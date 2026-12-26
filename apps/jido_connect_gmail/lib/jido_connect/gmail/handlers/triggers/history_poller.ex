@@ -6,8 +6,8 @@ defmodule Jido.Connect.Gmail.Handlers.Triggers.HistoryPoller do
   # and a function that maps one normalized history record to signals.
 
   alias Jido.Connect.Error
-  alias Jido.Connect.Google.Checkpoint
   alias Jido.Connect.Gmail.Client
+  alias Jido.Connect.Google.Checkpoint
 
   @doc """
   Polls Gmail history for one trigger.
@@ -67,7 +67,7 @@ defmodule Jido.Connect.Gmail.Handlers.Triggers.HistoryPoller do
   end
 
   defp drain(params, client, access_token, opts) do
-    drain(params, client, access_token, opts, {[], nil, MapSet.new()})
+    drain(params, client, access_token, opts, {[], nil, %{}})
   end
 
   defp drain(params, client, access_token, opts, {signals, latest_history_id, seen}) do
@@ -75,29 +75,7 @@ defmodule Jido.Connect.Gmail.Handlers.Triggers.HistoryPoller do
       latest_history_id = Map.get(result, :history_id) || latest_history_id
       signals = signals ++ record_signals(Map.get(result, :history, []), opts)
 
-      case Map.get(result, :next_page_token) do
-        nil ->
-          {:ok,
-           %{
-             signals: dedupe(signals, Keyword.fetch!(opts, :dedupe)),
-             checkpoint: latest_history_id || Map.fetch!(params, :start_history_id)
-           }}
-
-        page_token ->
-          if MapSet.member?(seen, page_token) do
-            Checkpoint.invalid_response("Gmail history response repeated nextPageToken", %{
-              next_page_token: page_token
-            })
-          else
-            params
-            |> Map.put(:page_token, page_token)
-            |> drain(client, access_token, opts, {
-              signals,
-              latest_history_id,
-              MapSet.put(seen, page_token)
-            })
-          end
-      end
+      next_page(result, params, client, access_token, opts, signals, latest_history_id, seen)
     end
   end
 
@@ -124,4 +102,30 @@ defmodule Jido.Connect.Gmail.Handlers.Triggers.HistoryPoller do
 
   defp client(%{gmail_client: client}) when is_atom(client), do: client
   defp client(_credentials), do: Client
+
+  defp next_page(result, params, client, access_token, opts, signals, latest_history_id, seen) do
+    case Map.get(result, :next_page_token) do
+      nil ->
+        {:ok,
+         %{
+           signals: dedupe(signals, Keyword.fetch!(opts, :dedupe)),
+           checkpoint: latest_history_id || Map.fetch!(params, :start_history_id)
+         }}
+
+      page_token ->
+        if Map.has_key?(seen, page_token) do
+          Checkpoint.invalid_response("Gmail history response repeated nextPageToken", %{
+            next_page_token: page_token
+          })
+        else
+          params
+          |> Map.put(:page_token, page_token)
+          |> drain(client, access_token, opts, {
+            signals,
+            latest_history_id,
+            Map.put(seen, page_token, true)
+          })
+        end
+    end
+  end
 end

@@ -24,6 +24,7 @@ defmodule Jido.Connect.Slack.OAuth do
   "mpim:history"]`, and goes to Slack as `user_scope`. Without `:user_scope`,
   or with an empty list, the URL has no `user_scope`.
   """
+  @spec authorize_url(keyword()) :: String.t()
   def authorize_url(opts) when is_list(opts) do
     client_id = CoreOAuth.fetch_required!(opts, :client_id, "SLACK_CLIENT_ID")
     redirect_uri = Keyword.fetch!(opts, :redirect_uri)
@@ -61,6 +62,7 @@ defmodule Jido.Connect.Slack.OAuth do
   The host stores both credentials; `bot_credential_lease/3` and
   `user_credential_lease/3` turn them into leases.
   """
+  @spec exchange_code(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def exchange_code(code, opts \\ []) when is_binary(code) and is_list(opts) do
     client_id = CoreOAuth.fetch_required!(opts, :client_id, "SLACK_CLIENT_ID")
     client_secret = CoreOAuth.fetch_required!(opts, :client_secret, "SLACK_CLIENT_SECRET")
@@ -99,6 +101,7 @@ defmodule Jido.Connect.Slack.OAuth do
   Returns an `AuthError` with reason `:missing_bot_credential` for a result
   without a bot token, such as one from a flow with only `user_scope`.
   """
+  @spec bot_credential_lease(map(), map(), keyword()) :: {:ok, map()} | {:error, term()}
   def bot_credential_lease(token, context, opts \\ []) when is_map(token) do
     case Data.get(token, :access_token) do
       access_token when is_binary(access_token) ->
@@ -157,6 +160,7 @@ defmodule Jido.Connect.Slack.OAuth do
   Returns an `AuthError` with reason `:missing_user_credential` when the
   result holds no user token, as after a flow without `user_scope`.
   """
+  @spec user_credential_lease(map(), map(), keyword()) :: {:ok, map()} | {:error, term()}
   def user_credential_lease(token, context, opts \\ []) when is_map(token) do
     with {:ok, access_token, user_id, user} <- authed_user(token),
          {:ok, token_expires_at} <- token_expires_at(Data.get(user, :expires_at)) do
@@ -343,15 +347,17 @@ defmodule Jido.Connect.Slack.OAuth do
   # user token, such as Sign in with Slack or a flow with only `user_scope`,
   # has none.
   defp bot_credential(body) do
-    with access_token when is_binary(access_token) <- Data.get(body, "access_token") do
-      %{
-        access_token: access_token,
-        token_type: Data.get(body, "token_type"),
-        scope: body |> Data.get("scope") |> Scope.parse(),
-        bot_user_id: Data.get(body, "bot_user_id")
-      }
-    else
-      _none -> nil
+    case Data.get(body, "access_token") do
+      access_token when is_binary(access_token) ->
+        %{
+          access_token: access_token,
+          token_type: Data.get(body, "token_type"),
+          scope: body |> Data.get("scope") |> Scope.parse(),
+          bot_user_id: Data.get(body, "bot_user_id")
+        }
+
+      _none ->
+        nil
     end
   end
 
@@ -359,17 +365,19 @@ defmodule Jido.Connect.Slack.OAuth do
   # `authed_user`, and only when the flow asked for `user_scope`. Without
   # it, `authed_user` holds the user ID alone and yields no credential.
   defp user_credential(%{} = authed_user) do
-    with access_token when is_binary(access_token) <- Data.get(authed_user, "access_token") do
-      Data.compact(%{
-        id: Data.get(authed_user, "id"),
-        access_token: access_token,
-        token_type: Data.get(authed_user, "token_type"),
-        scope: authed_user |> Data.get("scope") |> Scope.parse(),
-        refresh_token: Data.get(authed_user, "refresh_token")
-      })
-      |> Map.merge(expiry(Data.get(authed_user, "expires_in")))
-    else
-      _none -> nil
+    case Data.get(authed_user, "access_token") do
+      access_token when is_binary(access_token) ->
+        Data.compact(%{
+          id: Data.get(authed_user, "id"),
+          access_token: access_token,
+          token_type: Data.get(authed_user, "token_type"),
+          scope: authed_user |> Data.get("scope") |> Scope.parse(),
+          refresh_token: Data.get(authed_user, "refresh_token")
+        })
+        |> Map.merge(expiry(Data.get(authed_user, "expires_in")))
+
+      _none ->
+        nil
     end
   end
 

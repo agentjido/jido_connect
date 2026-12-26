@@ -5,7 +5,27 @@ defmodule Jido.Connect.Trello.Scope do
   alias Jido.Connect.Trello.{BoardIdentity, Normalizer}
 
   @maximum_scope_pages 100
+  @workspace_fields %{
+    "trello.list.get" => [:id],
+    "trello.list.update" => [:id],
+    "trello.list.move" => [:id],
+    "trello.list.archive" => [:id],
+    "trello.card.list" => [:list_id],
+    "trello.card.create" => [:list_id],
+    "trello.card.update" => [:card_id],
+    "trello.card.move" => [:card_id, :list_id],
+    "trello.card.complete" => [:card_id],
+    "trello.card.archive" => [:card_id],
+    "trello.card.label.attach" => [:card_id, :label_id],
+    "trello.card.label.detach" => [:card_id, :label_id],
+    "trello.checklist.list" => [:card_id],
+    "trello.checklist.create" => [:card_id],
+    "trello.checklist.update" => [:card_id, :checklist_id],
+    "trello.checklist.item.create" => [:card_id, :checklist_id],
+    "trello.checklist.item.update" => [:card_id, :checklist_id, :item_id]
+  }
 
+  @spec verify_board(BoardIdentity.t(), map()) :: :ok | {:error, term()}
   def verify_board(%BoardIdentity{} = identity, %{board: board}) do
     expected = %{
       id: identity.board_ari,
@@ -36,47 +56,63 @@ defmodule Jido.Connect.Trello.Scope do
 
   def verify_board(_identity, _result), do: scope_error(:trello_board_mismatch)
 
+  @spec verify_request(String.t(), map(), BoardIdentity.t(), (String.t(), map(), boolean() ->
+                                                                term())) :: :ok | {:error, term()}
   def verify_request(action, input, identity, call) do
     with :ok <- validate_input_workspace(action, input, identity) do
-      case action do
-        action
-        when action in ~w(trello.list.get trello.list.update trello.list.move trello.list.archive) ->
-          assert_list(input.id, identity, call)
-
-        "trello.card.list" ->
-          if input.list_id, do: assert_list(input.list_id, identity, call), else: :ok
-
-        "trello.card.get" ->
-          assert_card(input.id, identity, call)
-
-        "trello.card.create" ->
-          assert_list(input.list_id, identity, call)
-
-        "trello.card.move" ->
-          with :ok <- assert_card(input.card_id, identity, call),
-               do: assert_list(input.list_id, identity, call)
-
-        action when action in ~w(trello.card.update trello.card.complete trello.card.archive) ->
-          assert_card(input.card_id, identity, call)
-
-        action when action in ~w(trello.card.label.attach trello.card.label.detach) ->
-          with :ok <- assert_card(input.card_id, identity, call),
-               do: assert_label(input.label_id, identity, call)
-
-        action when action in ~w(trello.checklist.list trello.checklist.create) ->
-          assert_card(input.card_id, identity, call)
-
-        action
-        when action in ~w(trello.checklist.update trello.checklist.item.create trello.checklist.item.update) ->
-          with :ok <- assert_card(input.card_id, identity, call),
-               do: assert_checklist(input.card_id, input.checklist_id, call)
-
-        _action ->
-          :ok
-      end
+      check_resource(action, input, identity, call)
     end
   end
 
+  defp check_resource(action, input, identity, call)
+       when action in ~w(trello.list.get trello.list.update trello.list.move trello.list.archive) do
+    assert_list(input.id, identity, call)
+  end
+
+  defp check_resource("trello.card.list", input, identity, call) do
+    if input.list_id, do: assert_list(input.list_id, identity, call), else: :ok
+  end
+
+  defp check_resource("trello.card.get", input, identity, call) do
+    assert_card(input.id, identity, call)
+  end
+
+  defp check_resource("trello.card.create", input, identity, call) do
+    assert_list(input.list_id, identity, call)
+  end
+
+  defp check_resource("trello.card.move", input, identity, call) do
+    with :ok <- assert_card(input.card_id, identity, call),
+         do: assert_list(input.list_id, identity, call)
+  end
+
+  defp check_resource(action, input, identity, call)
+       when action in ~w(trello.card.update trello.card.complete trello.card.archive) do
+    assert_card(input.card_id, identity, call)
+  end
+
+  defp check_resource(action, input, identity, call)
+       when action in ~w(trello.card.label.attach trello.card.label.detach) do
+    with :ok <- assert_card(input.card_id, identity, call),
+         do: assert_label(input.label_id, identity, call)
+  end
+
+  defp check_resource(action, input, identity, call)
+       when action in ~w(trello.checklist.list trello.checklist.create) do
+    assert_card(input.card_id, identity, call)
+  end
+
+  defp check_resource(action, input, identity, call)
+       when action in ~w(trello.checklist.update trello.checklist.item.create trello.checklist.item.update) do
+    with :ok <- assert_card(input.card_id, identity, call),
+         do: assert_checklist(input.card_id, input.checklist_id, call)
+  end
+
+  defp check_resource(_action, _input, _identity, _call) do
+    :ok
+  end
+
+  @spec verify_result(String.t(), map(), BoardIdentity.t()) :: :ok | {:error, term()}
   def verify_result(action, result, identity) do
     cards =
       case {action, result} do
@@ -164,7 +200,7 @@ defmodule Jido.Connect.Trello.Scope do
   end
 
   defp search_pages(target_id, mismatch, call, source) do
-    search_page(target_id, mismatch, call, source, nil, MapSet.new(), 0)
+    search_page(target_id, mismatch, call, source, nil, %{}, 0)
   end
 
   defp search_page(_target_id, _mismatch, _call, _source, _cursor, _seen, count)
@@ -175,78 +211,33 @@ defmodule Jido.Connect.Trello.Scope do
     with {:ok, raw} <- call.(source.tool, maybe_cursor(source.arguments, cursor), false),
          {:ok, %{items: items, pageInfo: page}} <-
            Normalizer.normalize(source.action, Map.put(source.input, :cursor, cursor), raw) do
-      cond do
-        Enum.any?(items, &matches_target?(&1, target_id)) ->
-          :ok
-
-        page.hasNextPage ->
-          with {:ok, next} <- next_cursor(page, seen) do
-            search_page(
-              target_id,
-              mismatch,
-              call,
-              source,
-              next,
-              MapSet.put(seen, next),
-              count + 1
-            )
-          end
-
-        true ->
-          scope_error(mismatch)
+      if Enum.any?(items, &matches_target?(&1, target_id)) do
+        :ok
+      else
+        advance_page(page, target_id, mismatch, call, source, seen, count)
       end
     end
   end
 
+  defp advance_page(%{hasNextPage: true} = page, target_id, mismatch, call, source, seen, count) do
+    with {:ok, next} <- next_cursor(page, seen) do
+      search_page(target_id, mismatch, call, source, next, Map.put(seen, next, true), count + 1)
+    end
+  end
+
+  defp advance_page(_page, _target_id, mismatch, _call, _source, _seen, _count),
+    do: scope_error(mismatch)
+
   defp validate_input_workspace(action, input, identity) do
-    fields =
-      case action do
-        action
-        when action in ~w(trello.list.get trello.list.update trello.list.move trello.list.archive) ->
-          [:id]
+    fields = Map.get(@workspace_fields, action, [])
 
-        "trello.card.list" ->
-          [:list_id]
+    valid? =
+      Enum.all?(fields, fn field ->
+        value = Map.get(input, field)
+        is_nil(value) or ari_workspace(value) == identity.workspace_object_id
+      end)
 
-        "trello.card.create" ->
-          [:list_id]
-
-        "trello.card.update" ->
-          [:card_id]
-
-        "trello.card.move" ->
-          [:card_id, :list_id]
-
-        action when action in ~w(trello.card.complete trello.card.archive) ->
-          [:card_id]
-
-        action when action in ~w(trello.card.label.attach trello.card.label.detach) ->
-          [:card_id, :label_id]
-
-        action when action in ~w(trello.checklist.list trello.checklist.create) ->
-          [:card_id]
-
-        action when action in ~w(trello.checklist.update trello.checklist.item.create) ->
-          [:card_id, :checklist_id]
-
-        "trello.checklist.item.update" ->
-          [:card_id, :checklist_id, :item_id]
-
-        _action ->
-          []
-      end
-
-    Enum.reduce_while(fields, :ok, fn field, :ok ->
-      case Map.get(input, field) do
-        nil ->
-          {:cont, :ok}
-
-        value ->
-          if ari_workspace(value) == identity.workspace_object_id,
-            do: {:cont, :ok},
-            else: {:halt, scope_error(:trello_workspace_mismatch)}
-      end
-    end)
+    if valid?, do: :ok, else: scope_error(:trello_workspace_mismatch)
   end
 
   defp ari_workspace(value) when is_binary(value) do
@@ -263,7 +254,7 @@ defmodule Jido.Connect.Trello.Scope do
 
   defp next_cursor(%{endCursor: cursor}, seen)
        when is_binary(cursor) and cursor != "" do
-    if MapSet.member?(seen, cursor),
+    if Map.has_key?(seen, cursor),
       do: scope_error(:trello_scope_cursor_repeated),
       else: {:ok, cursor}
   end

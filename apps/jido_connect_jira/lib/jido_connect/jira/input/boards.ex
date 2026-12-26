@@ -3,6 +3,7 @@ defmodule Jido.Connect.Jira.Input.Boards do
 
   alias Jido.Connect.Error
 
+  @spec create(map()) :: {:ok, map()} | {:error, term()}
   def create(input) do
     location = Map.get(input, :location, "user")
     project = Map.get(input, :project)

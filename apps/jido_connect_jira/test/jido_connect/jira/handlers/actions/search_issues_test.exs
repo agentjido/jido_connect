@@ -1,12 +1,14 @@
 defmodule Jido.Connect.Jira.Handlers.Actions.SearchIssuesTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Jira.TestRuntime
+
   alias Jido.Connect.Jira.Handlers.Actions.SearchIssues
 
   describe "run/2" do
     test "searches issues with JQL using mock client" do
       input = %{jql: "project = PROJ ORDER BY updated DESC"}
-      runtime = Jido.Connect.Jira.TestRuntime.build()
+      runtime = TestRuntime.build()
 
       assert {:ok, result} = SearchIssues.run(input, runtime)
       assert [%{key: "PROJ-123"}] = result.issues
@@ -21,7 +23,7 @@ defmodule Jido.Connect.Jira.Handlers.Actions.SearchIssuesTest do
         fields: ["summary", "status"]
       }
 
-      runtime = Jido.Connect.Jira.TestRuntime.build()
+      runtime = TestRuntime.build()
 
       assert {:ok, %{is_last: true, next_page_token: nil, max_results: 25}} =
                SearchIssues.run(input, runtime)

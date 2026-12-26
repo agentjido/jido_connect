@@ -7,6 +7,7 @@ defmodule Jido.Connect.Trello.RuntimeAdapter do
 
   @timeout 30_000
 
+  @spec execute(String.t(), map(), term()) :: {:ok, map()} | {:error, term()}
   def execute(action_id, raw_input, runtime) do
     with {:ok, identity} <- BoardIdentity.from_runtime(runtime),
          {:ok, input} <- Input.validate(action_id, raw_input),
@@ -119,5 +120,4 @@ defmodule Jido.Connect.Trello.RuntimeAdapter do
   end
 
   defp error_type(%{__struct__: module}), do: inspect(module)
-  defp error_type(_error), do: "unknown"
 end

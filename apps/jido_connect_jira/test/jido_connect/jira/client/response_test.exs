@@ -96,7 +96,7 @@ defmodule Jido.Connect.Jira.Client.ResponseTest do
           "key" => "customfield_10001",
           "custom" => true,
           "clauseNames" => ["cf[10001]"],
-          "schema" => %{"type" => "number", "customId" => 10001}
+          "schema" => %{"type" => "number", "customId" => 10_001}
         }
       ]
 
@@ -137,6 +137,45 @@ defmodule Jido.Connect.Jira.Client.ResponseTest do
 
       assert {:ok, %{is_last: true, next_page_token: nil, issues: [%{key: "JCL-5"}]}} =
                Response.handle_issue_search_response({:ok, %{status: 200, body: body}})
+    end
+  end
+
+  for handler <- [
+        :handle_issue_response,
+        :handle_issue_search_response,
+        :handle_issue_create_response,
+        :handle_project_list_response,
+        :handle_project_response,
+        :handle_field_schema_list_response,
+        :handle_update_response,
+        :handle_transition_response,
+        :handle_assign_response,
+        :handle_comment_response,
+        :handle_map_response
+      ] do
+    test "#{handler} propagates failed requests" do
+      assert {:error, _} = Response.unquote(handler)({:error, :timeout})
+    end
+  end
+
+  test "empty mutation responses identify the completed change" do
+    empty = {:ok, %{status: 204}}
+    assert {:ok, %{updated: true}} = Response.handle_update_response(empty)
+    assert {:ok, %{transitioned: true}} = Response.handle_transition_response(empty)
+    assert {:ok, %{assigned: true}} = Response.handle_assign_response(empty)
+  end
+
+  test "invalid success bodies fail before normalization" do
+    malformed = {:ok, %{status: 200, body: :unexpected}}
+
+    for handler <- [
+          :handle_issue_response,
+          :handle_issue_search_response,
+          :handle_issue_create_response,
+          :handle_comment_response,
+          :handle_map_response
+        ] do
+      assert {:error, _} = apply(Response, handler, [malformed])
     end
   end
 end

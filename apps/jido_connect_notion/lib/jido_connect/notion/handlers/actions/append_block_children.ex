@@ -5,14 +5,12 @@ defmodule Jido.Connect.Notion.Handlers.Actions.AppendBlockChildren do
 
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
-    with {:ok, client} <- fetch_client(credentials),
-         {:ok, result} <-
-           client.append_block_children(
-             Map.fetch!(input, :block_id),
-             input,
-             Map.get(credentials, :api_key)
-           ) do
-      {:ok, result}
+    with {:ok, client} <- fetch_client(credentials) do
+      client.append_block_children(
+        Map.fetch!(input, :block_id),
+        input,
+        Map.get(credentials, :api_key)
+      )
     end
   end
 

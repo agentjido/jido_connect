@@ -3,6 +3,8 @@ defmodule Jido.Connect.Slack.Webhook do
   Pure helpers for Slack signed request verification and event normalization.
   """
 
+  alias Jido.Connect.Error
+
   alias Jido.Connect.Slack.Webhook.{Normalizer, Verification}
 
   defdelegate parse_headers(headers), to: Verification
@@ -10,6 +12,8 @@ defmodule Jido.Connect.Slack.Webhook do
   defdelegate verify_request(body, headers, signing_secret, opts \\ []), to: Verification
   defdelegate verify_delivery(body, headers, signing_secret, opts \\ []), to: Verification
 
+  @doc "Reads the challenge from a Slack URL verification event."
+  @spec url_verification_challenge(term()) :: {:ok, String.t()} | {:error, term()}
   def url_verification_challenge(%{"type" => "url_verification", "challenge" => challenge})
       when is_binary(challenge) do
     {:ok, challenge}
@@ -17,7 +21,7 @@ defmodule Jido.Connect.Slack.Webhook do
 
   def url_verification_challenge(_payload) do
     {:error,
-     Jido.Connect.Error.provider("Slack payload is not a URL verification challenge",
+     Error.provider("Slack payload is not a URL verification challenge",
        provider: :slack,
        reason: :not_url_verification
      )}

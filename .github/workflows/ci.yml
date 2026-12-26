@@ -127,12 +127,13 @@ jobs:
             echo "::group::${app##*/}"
             case "${app#apps/jido_connect_}" in
               airtable|asana|atlassian|bitbucket|calcom|\
-              calendly|gitlab|google|google_analytics|google_calendar|\
-              google_contacts|google_docs|google_drive|google_forms|google_meet|\
-              google_search_console|google_sheets|google_slides|google_tasks|hubspot|\
-              intercom|linear|microsoft|microsoft_calendar|microsoft_onedrive|\
-              microsoft_outlook|microsoft_sharepoint|posthog|salesforce|webhook|\
-              zendesk)
+              calendly|confluence|gitlab|gmail|google|\
+              google_analytics|google_calendar|google_contacts|google_docs|google_drive|\
+              google_forms|google_meet|google_search_console|google_sheets|google_slides|\
+              google_tasks|hubspot|intercom|jira|linear|\
+              microsoft|microsoft_calendar|microsoft_onedrive|microsoft_outlook|microsoft_sharepoint|\
+              nextcloud|notion|posthog|salesforce|slack|\
+              trello|webhook|x|zendesk)
                 (cd "$app" && mix plumbline)
                 ;;
               *)

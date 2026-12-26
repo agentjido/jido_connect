@@ -5,22 +5,21 @@ defmodule Jido.Connect.Trello.Normalizer do
   alias Jido.Connect.Trello.Contract
   alias Jido.Connect.Trello.Normalizer.{Board, Card, Checklist, List, Value}
 
+  @spec normalize(String.t(), map(), term()) :: {:ok, map()} | {:error, term()}
   def normalize(action, input, result) do
-    try do
-      payload = Value.payload!(result)
-      {:ok, normalize_payload(action, input, payload)}
-    catch
-      {:trello_normalization_error, reason} ->
-        {:error,
-         Error.provider("Trello MCP returned an invalid response",
-           provider: :trello,
-           reason: :invalid_response,
-           delivery: :response_received,
-           mutation?: Contract.mutation?(action),
-           provider_idempotency?: false,
-           details: %{family: reason}
-         )}
-    end
+    payload = Value.payload!(result)
+    {:ok, normalize_payload(action, input, payload)}
+  catch
+    {:trello_normalization_error, reason} ->
+      {:error,
+       Error.provider("Trello MCP returned an invalid response",
+         provider: :trello,
+         reason: :invalid_response,
+         delivery: :response_received,
+         mutation?: Contract.mutation?(action),
+         provider_idempotency?: false,
+         details: %{family: reason}
+       )}
   end
 
   defp normalize_payload("trello.board.get", _input, payload),

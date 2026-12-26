@@ -3,6 +3,8 @@ defmodule Jido.Connect.Slack.MessageChangesTest do
   # options at a stub.
   use ExUnit.Case, async: false
 
+  alias Jido.Connect.Slack
+
   alias Jido.Connect.{Error, WebhookDelivery}
   alias Jido.Connect.Slack.Webhook
   alias Jido.Connect.TestSupport.LiveSmoke
@@ -698,7 +700,7 @@ defmodule Jido.Connect.Slack.MessageChangesTest do
     end
 
     test "yields a signal that the signal schema of its trigger accepts" do
-      triggers = Jido.Connect.Slack.integration().triggers
+      triggers = Slack.integration().triggers
 
       for fixture <- @changes,
           payload = payload!(fixture),

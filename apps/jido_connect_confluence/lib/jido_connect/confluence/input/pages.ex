@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Confluence.Input.Pages do
   @moduledoc false
 
-  alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Confluence.Contract
+  alias Jido.Connect.{Data, Error}
 
   @identifier_max Contract.maximum_identifier_length()
   @title_max Contract.maximum_title_length()
@@ -14,6 +14,7 @@ defmodule Jido.Connect.Confluence.Input.Pages do
   @default_max_characters Contract.default_max_characters()
   @maximum_max_characters Contract.maximum_max_characters()
 
+  @spec validate_list(map()) :: {:ok, map()} | {:error, term()}
   def validate_list(input) when is_map(input) do
     normalized = %{
       space_key: Data.get(input, :space_key),
@@ -30,6 +31,7 @@ defmodule Jido.Connect.Confluence.Input.Pages do
 
   def validate_list(_input), do: invalid(:input)
 
+  @spec validate_get(map()) :: {:ok, map()} | {:error, term()}
   def validate_get(input) when is_map(input) do
     normalized = %{
       id: Data.get(input, :id),
@@ -45,6 +47,7 @@ defmodule Jido.Connect.Confluence.Input.Pages do
 
   def validate_get(_input), do: invalid(:input)
 
+  @spec validate_create(map()) :: {:ok, map()} | {:error, term()}
   def validate_create(input) when is_map(input) do
     normalized = %{
       title: Data.get(input, :title),
@@ -63,6 +66,7 @@ defmodule Jido.Connect.Confluence.Input.Pages do
 
   def validate_create(_input), do: invalid(:input)
 
+  @spec validate_update(map()) :: {:ok, map()} | {:error, term()}
   def validate_update(input) when is_map(input) do
     normalized = %{
       id: Data.get(input, :id),
@@ -88,6 +92,7 @@ defmodule Jido.Connect.Confluence.Input.Pages do
 
   def validate_update(_input), do: invalid(:input)
 
+  @spec validate_delete(map()) :: {:ok, map()} | {:error, term()}
   def validate_delete(input) when is_map(input) do
     id = Data.get(input, :id)
 

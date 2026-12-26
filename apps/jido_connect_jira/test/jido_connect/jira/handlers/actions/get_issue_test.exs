@@ -1,12 +1,14 @@
 defmodule Jido.Connect.Jira.Handlers.Actions.GetIssueTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Jira.TestRuntime
+
   alias Jido.Connect.Jira.Handlers.Actions.GetIssue
 
   describe "run/2" do
     test "fetches an issue by key with mock client" do
       input = %{issue_key: "PROJ-123"}
-      runtime = Jido.Connect.Jira.TestRuntime.build()
+      runtime = TestRuntime.build()
 
       assert {:ok, issue} = GetIssue.run(input, runtime)
       assert issue.key == "PROJ-123"
@@ -18,7 +20,7 @@ defmodule Jido.Connect.Jira.Handlers.Actions.GetIssueTest do
 
     test "fetches an issue with field selection" do
       input = %{issue_key: "PROJ-123", fields: ["summary", "status"]}
-      runtime = Jido.Connect.Jira.TestRuntime.build()
+      runtime = TestRuntime.build()
 
       assert {:ok, issue} = GetIssue.run(input, runtime)
       assert issue.key == "PROJ-123"

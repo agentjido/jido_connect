@@ -5,6 +5,7 @@ defmodule Jido.Connect.Jira.Client.Normalizer.Board do
 
   @types ["scrum", "kanban", "simple"]
 
+  @spec list(map(), map() | keyword()) :: {:ok, map()} | :error
   def list(payload, defaults) when is_map(payload) do
     values = Value.get(payload, :values)
 
@@ -22,6 +23,7 @@ defmodule Jido.Connect.Jira.Client.Normalizer.Board do
 
   def list(_payload, _defaults), do: :error
 
+  @spec one(map()) :: {:ok, map()} | :error
   def one(payload) when is_map(payload) do
     with {:ok, id} <- Value.id(Value.get(payload, :id)),
          {:ok, name} <- Value.required_string(Value.get(payload, :name)),

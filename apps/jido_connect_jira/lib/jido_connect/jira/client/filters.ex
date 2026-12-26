@@ -7,6 +7,8 @@ defmodule Jido.Connect.Jira.Client.Filters do
 
   @expand "description,owner,jql,viewUrl,favourite,sharePermissions"
 
+  @doc "Lists Jira filters using the supplied filters and paging options."
+  @spec list(Request.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list(%Request{} = request, opts \\ []) do
     params =
       %{
@@ -23,12 +25,16 @@ defmodule Jido.Connect.Jira.Client.Filters do
     |> normalize(&Filter.list(&1, opts), "Jira filter list response was invalid")
   end
 
+  @doc "Fetches one Jira filter by ID."
+  @spec get(integer(), Request.t()) :: {:ok, map()} | {:error, term()}
   def get(id, %Request{} = request) when is_integer(id) do
     request
     |> get("/rest/api/3/filter/#{id}", %{expand: @expand})
     |> normalize(&Filter.one/1, "Jira filter response was invalid")
   end
 
+  @doc "Creates a Jira filter from validated attributes."
+  @spec create(map(), Request.t()) :: {:ok, map()} | {:error, term()}
   def create(attrs, %Request{} = request) when is_map(attrs) do
     body =
       %{
@@ -43,6 +49,8 @@ defmodule Jido.Connect.Jira.Client.Filters do
     |> normalize(&Filter.one/1, "Jira filter create response was invalid", mutation?: true)
   end
 
+  @doc "Updates a Jira filter by ID."
+  @spec update(integer(), map(), Request.t()) :: {:ok, map()} | {:error, term()}
   def update(id, attrs, %Request{} = request) when is_integer(id) and is_map(attrs) do
     body =
       %{
@@ -57,12 +65,16 @@ defmodule Jido.Connect.Jira.Client.Filters do
     |> normalize(&Filter.one/1, "Jira filter update response was invalid", mutation?: true)
   end
 
+  @doc "Returns the columns configured for a filter."
+  @spec get_columns(integer(), Request.t()) :: {:ok, map()} | {:error, term()}
   def get_columns(id, %Request{} = request) when is_integer(id) do
     request
     |> get("/rest/api/3/filter/#{id}/columns", %{})
     |> normalize(&Filter.columns(&1, id), "Jira filter column response was invalid")
   end
 
+  @doc "Replaces the saved column order for a filter."
+  @spec update_columns(integer(), list(), Request.t()) :: {:ok, map()} | {:error, term()}
   def update_columns(id, columns, %Request{} = request)
       when is_integer(id) and is_list(columns) do
     path = "/rest/api/3/filter/#{id}/columns"
@@ -90,6 +102,8 @@ defmodule Jido.Connect.Jira.Client.Filters do
     end
   end
 
+  @doc "Replaces filter permissions with the requested sharing scope."
+  @spec replace_shares(integer(), map(), Request.t()) :: {:ok, map()} | {:error, term()}
   def replace_shares(id, attrs, %Request{} = request)
       when is_integer(id) and is_map(attrs) do
     path = "/rest/api/3/filter/#{id}"
@@ -98,15 +112,13 @@ defmodule Jido.Connect.Jira.Client.Filters do
     with {:ok, current} <- read_filter(request, path),
          {:ok, desired} <- desired_permissions(attrs, request),
          {:ok, update_body} <- share_update_body(current, desired),
-         {:ok, updated} <- write(request, :put, path, update_body, mutation?: true),
-         {:ok, result} <-
-           normalize_permissions(
-             Data.get(updated, :sharePermissions),
-             id,
-             scope,
-             mutation?: true
-           ) do
-      {:ok, result}
+         {:ok, updated} <- write(request, :put, path, update_body, mutation?: true) do
+      normalize_permissions(
+        Data.get(updated, :sharePermissions),
+        id,
+        scope,
+        mutation?: true
+      )
     end
   end
 
@@ -125,14 +137,7 @@ defmodule Jido.Connect.Jira.Client.Filters do
     Enum.reduce_while(projects, {:ok, []}, fn project, {:ok, acc} ->
       case read_body(request, "/rest/api/3/project/#{path_segment(project)}") do
         {:ok, raw} ->
-          case Filter.project_id(raw) do
-            {:ok, id} ->
-              {:cont, {:ok, [%{type: "project", projectId: id, rights: 1} | acc]}}
-
-            :error ->
-              {:halt,
-               Transport.invalid_success_response("Jira project response was invalid", raw)}
-          end
+          collect_project(raw, acc)
 
         {:error, _error} = error ->
           {:halt, error}
@@ -202,8 +207,7 @@ defmodule Jido.Connect.Jira.Client.Filters do
   defp write(request, method, path, body, opts) do
     url = Request.url(request, path)
     request = Transport.request(request, req_options: [retry: false])
-    request_opts = [url: url]
-    request_opts = if is_nil(body), do: request_opts, else: Keyword.put(request_opts, :json, body)
+    request_opts = [url: url, json: body]
 
     response = ProviderTransport.request(request, method, request_opts)
 
@@ -232,4 +236,14 @@ defmodule Jido.Connect.Jira.Client.Filters do
   defp maybe_put(map, key, value), do: Map.put(map, key, value)
 
   defp path_segment(value), do: URI.encode(value, &URI.char_unreserved?/1)
+
+  defp collect_project(raw, acc) do
+    case Filter.project_id(raw) do
+      {:ok, id} ->
+        {:cont, {:ok, [%{type: "project", projectId: id, rights: 1} | acc]}}
+
+      :error ->
+        {:halt, Transport.invalid_success_response("Jira project response was invalid", raw)}
+    end
+  end
 end

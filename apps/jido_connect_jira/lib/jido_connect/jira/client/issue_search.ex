@@ -20,8 +20,8 @@ defmodule Jido.Connect.Jira.Client.IssueSearch do
   """
 
   alias Jido.Connect.Error
-  alias Jido.Connect.Jira.Client.{Request, Response, Transport}
   alias Jido.Connect.Jira.Client.Normalizer.IssueFields
+  alias Jido.Connect.Jira.Client.{Request, Response, Transport}
 
   @default_fields ~w(summary status assignee updated description project duedate)
 

@@ -132,4 +132,19 @@ defmodule Jido.Connect.X.NormalizerTest do
   end
 
   defp structured(payload), do: %{"structuredContent" => payload}
+
+  test "malformed envelopes, posts and timestamps return errors" do
+    assert {:error, _} = Normalizer.account(nil)
+    input = %{max_results: 5}
+    assert {:error, _} = Normalizer.list("unknown", input, @account, structured(%{}))
+    post = %{"id" => "id", "text" => "text"}
+
+    for item <- [nil, Map.put(post, "created_at", "yesterday")] do
+      assert {:error, _} =
+               Normalizer.list("x.post.list", input, @account, structured(%{"data" => [item]}))
+    end
+
+    assert {:ok, %{items: [%{created_at: nil}]}} =
+             Normalizer.list("x.post.list", input, @account, structured(%{"data" => [post]}))
+  end
 end

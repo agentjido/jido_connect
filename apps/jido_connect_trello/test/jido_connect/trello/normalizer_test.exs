@@ -200,4 +200,53 @@ defmodule Jido.Connect.Trello.NormalizerTest do
       "checklists" => [checklist()]
     }
   end
+
+  test "malformed lists and nested records produce a provider error" do
+    for {action, input} <- [
+          {"trello.list.list", %{}},
+          {"trello.label.list", %{}},
+          {"trello.card.list", %{list_id: nil}},
+          {"trello.card.list", %{list_id: "list"}},
+          {"trello.card.search", %{}},
+          {"trello.checklist.list", %{}},
+          {"trello.checklist.create", %{}},
+          {"trello.checklist.item.create", %{}}
+        ] do
+      for body <- [
+            %{"bad" => true},
+            %{
+              "lists" => [nil],
+              "cards" => [nil],
+              "checklists" => [nil],
+              "labels" => [nil],
+              "pageInfo" => %{}
+            }
+          ] do
+        assert {:error, %Error.ProviderError{}} =
+                 Normalizer.normalize(action, input, structured(body))
+      end
+    end
+  end
+
+  test "cards can reference a list by nested ID without a name" do
+    data = %{"id" => "card", "name" => "New", "list" => %{"id" => "list"}}
+
+    assert {:ok, %{card: %{listId: "list", listName: nil}}} =
+             Normalizer.normalize("trello.card.get", %{}, %{structuredContent: data})
+
+    for key <- ["objectId", "closed", "position", "due", "labels"] do
+      assert {:error, _} =
+               Normalizer.normalize(
+                 "trello.card.get",
+                 %{},
+                 structured(Map.put(data, key, :invalid))
+               )
+    end
+
+    assert {:error, _} = Normalizer.normalize("trello.card.get", %{}, nil)
+    malformed = %{"lists" => [%{"id" => "list", "name" => "New", "cards" => false}]}
+
+    assert {:error, _} =
+             Normalizer.normalize("trello.card.list", %{list_id: nil}, structured(malformed))
+  end
 end

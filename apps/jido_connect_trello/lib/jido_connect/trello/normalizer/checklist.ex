@@ -3,6 +3,7 @@ defmodule Jido.Connect.Trello.Normalizer.Checklist do
 
   alias Jido.Connect.Trello.Normalizer.Value
 
+  @spec normalize!(term()) :: map()
   def normalize!(checklist) when is_map(checklist) do
     items = checklist["items"] || checklist["checkItems"]
 
@@ -17,6 +18,7 @@ defmodule Jido.Connect.Trello.Normalizer.Checklist do
 
   def normalize!(_checklist), do: Value.invalid!(:checklist)
 
+  @spec item!(term()) :: map()
   def item!(item) when is_map(item) do
     %{
       id: Value.required_string!(item, "id", :checklist_item_id),
@@ -28,6 +30,7 @@ defmodule Jido.Connect.Trello.Normalizer.Checklist do
 
   def item!(_item), do: Value.invalid!(:checklist_item)
 
+  @spec page!(term()) :: {[map()], map()}
   def page!(%{"checklists" => checklists} = payload) when is_list(checklists) do
     {Enum.map(checklists, &normalize!/1), Value.cursor_page!(payload)}
   end

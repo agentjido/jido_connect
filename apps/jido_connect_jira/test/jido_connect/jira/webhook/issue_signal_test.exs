@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Jira.Webhook.IssueSignalTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Jira
+
   alias Jido.Connect.Jira.{CapturedDelivery, Webhook}
 
   # The payloads are administrator deliveries of one capture run on a test
@@ -354,5 +356,5 @@ defmodule Jido.Connect.Jira.Webhook.IssueSignalTest do
   defp issue_captures,
     do: Enum.reject(CapturedDelivery.names(), &String.starts_with?(&1, "comment_"))
 
-  defp trigger(id), do: Enum.find(Jido.Connect.Jira.integration().triggers, &(&1.id == id))
+  defp trigger(id), do: Enum.find(Jira.integration().triggers, &(&1.id == id))
 end

@@ -1,6 +1,10 @@
 defmodule Jido.Connect.TrelloContractTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Catalog
+  alias Jido.Connect.Trello.Previews.CardArchive
+  alias Jido.Connect.Trello.Previews.CardCreate
+
   alias Jido.Connect
   alias Jido.Connect.Trello
 
@@ -174,7 +178,7 @@ defmodule Jido.Connect.TrelloContractTest do
 
     for action_id <- position_actions do
       assert {:ok, %{input_json_schema: schema}} =
-               Jido.Connect.Catalog.describe_tool(action_id, modules: [Trello])
+               Catalog.describe_tool(action_id, modules: [Trello])
 
       assert get_in(schema, ["properties", "position", "anyOf"]) ==
                Trello.Contract.position_schema()["anyOf"]
@@ -186,7 +190,7 @@ defmodule Jido.Connect.TrelloContractTest do
           {"trello.checklist.item.update", ~w(text checked position)}
         ] do
       assert {:ok, %{input_json_schema: schema}} =
-               Jido.Connect.Catalog.describe_tool(action_id, modules: [Trello])
+               Catalog.describe_tool(action_id, modules: [Trello])
 
       assert schema["anyOf"] |> Enum.map(&List.first(&1["required"])) |> Enum.sort() ==
                Enum.sort(fields)
@@ -219,7 +223,7 @@ defmodule Jido.Connect.TrelloContractTest do
     assert length(write_actions) == 15
     assert Enum.all?(write_actions, &(is_atom(&1.preview) and not is_nil(&1.preview)))
 
-    assert Jido.Connect.Trello.Previews.CardCreate.preview(
+    assert CardCreate.preview(
              %{
                list_id: "list-1",
                name: "Card",
@@ -237,7 +241,7 @@ defmodule Jido.Connect.TrelloContractTest do
              position: "top"
            }
 
-    assert Jido.Connect.Trello.Previews.CardArchive.preview(%{card_id: "card-1"}, %{}) ==
+    assert CardArchive.preview(%{card_id: "card-1"}, %{}) ==
              %{operation: "card.archive", card_id: "card-1"}
 
     preview_inputs = %{

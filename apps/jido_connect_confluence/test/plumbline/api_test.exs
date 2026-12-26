@@ -27,11 +27,16 @@ defmodule JidoConnectConfluence.PublicAPITest do
   end
 
   public_api Jido.Connect.Confluence.Client.Pages do
-    @function create: 2
-    @function delete: 2
-    @function get: 2
-    @function list: 2
-    @function update: 2
+    @spec create(map(), Jido.Connect.Confluence.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
+    @spec delete(map(), Jido.Connect.Confluence.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
+    @spec get(map(), Jido.Connect.Confluence.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
+    @spec list(map(), Jido.Connect.Confluence.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
+    @spec update(map(), Jido.Connect.Confluence.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Confluence.Client.Request do
@@ -50,8 +55,10 @@ defmodule JidoConnectConfluence.PublicAPITest do
   end
 
   public_api Jido.Connect.Confluence.Client.Spaces do
-    @function get: 2
-    @function resolve: 2
+    @spec get(map(), Jido.Connect.Confluence.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
+    @spec resolve(String.t(), Jido.Connect.Confluence.Client.Request.t()) ::
+            {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Confluence.Client.Transport do
@@ -72,8 +79,8 @@ defmodule JidoConnectConfluence.PublicAPITest do
     @function get_space: 2
     @function list_pages: 2
     @function request_context: 1
-    @function resolve: 1
     @function update_page: 2
+    @spec resolve(map()) :: module()
   end
 
   public_api Jido.Connect.Confluence do

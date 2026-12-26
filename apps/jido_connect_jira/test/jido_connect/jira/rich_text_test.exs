@@ -1,10 +1,12 @@
 defmodule Jido.Connect.Jira.RichTextTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.WebhookDelivery
-  alias Jido.Connect.Jira.Client.{Normalizer, Response}
+  alias Jido.Connect.Jira
+
   alias Jido.Connect.Jira.{CapturedDelivery, Webhook}
+  alias Jido.Connect.Jira.Client.{Normalizer, Response}
   alias Jido.Connect.TestSupport.LiveSmoke
+  alias Jido.Connect.WebhookDelivery
 
   # An ADF document composed of examples from Atlassian's document format
   # reference, in a `doc` root as on
@@ -276,7 +278,7 @@ defmodule Jido.Connect.Jira.RichTextTest do
 
     test "jira.comment.changed declares the rich-text diagnostics" do
       trigger =
-        Enum.find(Jido.Connect.Jira.integration().triggers, &(&1.id == "jira.comment.changed"))
+        Enum.find(Jira.integration().triggers, &(&1.id == "jira.comment.changed"))
 
       assert %{type: {:array, :string}} =
                Enum.find(trigger.signal, &(&1.name == :comment_body_unsupported_nodes))

@@ -297,17 +297,7 @@ defmodule Jido.Connect.Gmail.MIME.Traversal do
   defp walk_children(part, depth, limits, acc) do
     case Data.get(part, "parts", []) do
       parts when is_list(parts) ->
-        parts
-        |> Enum.reduce_while({:ok, acc}, fn child, {:ok, acc} ->
-          case walk(child, depth + 1, limits, acc) do
-            {:ok, content, state} -> {:cont, {:ok, {content, state}}}
-            {:error, error} -> {:halt, {:error, error}}
-          end
-        end)
-        |> case do
-          {:ok, {content, state}} -> {:ok, content, state}
-          {:error, error} -> {:error, error}
-        end
+        walk_parts(parts, depth, limits, acc)
 
       _invalid ->
         malformed_error(part)
@@ -609,4 +599,18 @@ defmodule Jido.Connect.Gmail.MIME.Traversal do
   defp prepend(content, key, item), do: Map.update!(content, key, &[item | &1])
 
   defp finish(content), do: Map.new(content, fn {key, items} -> {key, Enum.reverse(items)} end)
+
+  defp walk_parts(parts, depth, limits, acc) do
+    parts
+    |> Enum.reduce_while({:ok, acc}, fn child, {:ok, acc} ->
+      case walk(child, depth + 1, limits, acc) do
+        {:ok, content, state} -> {:cont, {:ok, {content, state}}}
+        {:error, error} -> {:halt, {:error, error}}
+      end
+    end)
+    |> case do
+      {:ok, {content, state}} -> {:ok, content, state}
+      {:error, error} -> {:error, error}
+    end
+  end
 end

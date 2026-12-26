@@ -18,10 +18,10 @@ defmodule Jido.Connect.Nextcloud.Client.Credentials do
 
   @spec from_credentials(map()) :: {:ok, t()} | {:error, Error.AuthError.t()}
   def from_credentials(credentials) when is_map(credentials) do
-    base_url = credentials[:base_url] || credentials["base_url"]
-    login_name = credentials[:login_name] || credentials["login_name"]
-    app_password = credentials[:app_password] || credentials["app_password"]
-    access_token = credentials[:access_token] || credentials["access_token"]
+    base_url = credential(credentials, :base_url)
+    login_name = credential(credentials, :login_name)
+    app_password = credential(credentials, :app_password)
+    access_token = credential(credentials, :access_token)
 
     cond do
       blank?(base_url) ->
@@ -52,8 +52,11 @@ defmodule Jido.Connect.Nextcloud.Client.Credentials do
     end
   end
 
+  @spec authorization_header(t()) :: {String.t(), String.t()}
   def authorization_header(%{auth: {:basic, value}}), do: {"authorization", "Basic #{value}"}
   def authorization_header(%{auth: {:bearer, value}}), do: {"authorization", "Bearer #{value}"}
+
+  defp credential(credentials, key), do: credentials[key] || credentials[Atom.to_string(key)]
 
   defp normalize_base_url(base_url) when is_binary(base_url) do
     base_url

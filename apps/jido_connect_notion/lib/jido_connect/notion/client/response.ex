@@ -9,6 +9,8 @@ defmodule Jido.Connect.Notion.Client.Response do
   # Search
   # ---------------------------------------------------------------------------
 
+  @doc "Normalizes the Notion search response."
+  @spec handle_search_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_search_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     results = Data.get(body, "results", [])
@@ -33,6 +35,8 @@ defmodule Jido.Connect.Notion.Client.Response do
   # Page
   # ---------------------------------------------------------------------------
 
+  @doc "Normalizes the Notion page response."
+  @spec handle_page_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_page_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     Normalizer.page(body)
@@ -48,6 +52,8 @@ defmodule Jido.Connect.Notion.Client.Response do
   # Database
   # ---------------------------------------------------------------------------
 
+  @doc "Normalizes the Notion database response."
+  @spec handle_database_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_database_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     Normalizer.database(body)
@@ -59,6 +65,8 @@ defmodule Jido.Connect.Notion.Client.Response do
 
   def handle_database_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the Notion query database response."
+  @spec handle_query_database_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_query_database_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     results = Data.get(body, "results", [])
@@ -84,6 +92,8 @@ defmodule Jido.Connect.Notion.Client.Response do
   # Blocks
   # ---------------------------------------------------------------------------
 
+  @doc "Normalizes the Notion block response."
+  @spec handle_block_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_block_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     Normalizer.block(body)
@@ -95,6 +105,8 @@ defmodule Jido.Connect.Notion.Client.Response do
 
   def handle_block_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the Notion block children response."
+  @spec handle_block_children_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_block_children_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     results = Data.get(body, "results", [])
@@ -120,6 +132,8 @@ defmodule Jido.Connect.Notion.Client.Response do
   # Comments
   # ---------------------------------------------------------------------------
 
+  @doc "Normalizes the Notion comment list response."
+  @spec handle_comment_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_comment_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     results = Data.get(body, "results", [])
@@ -145,6 +159,8 @@ defmodule Jido.Connect.Notion.Client.Response do
   # Comment (single)
   # ---------------------------------------------------------------------------
 
+  @doc "Normalizes the Notion comment response."
+  @spec handle_comment_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_comment_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     Normalizer.comment(body)
@@ -165,20 +181,9 @@ defmodule Jido.Connect.Notion.Client.Response do
     results
     |> Enum.reduce_while({:ok, []}, fn result, {:ok, acc} ->
       case Data.get(result, "object") do
-        "page" ->
-          case Normalizer.page(result) do
-            {:ok, page} -> {:cont, {:ok, [{:page, page} | acc]}}
-            {:error, reason} -> {:halt, {:error, reason}}
-          end
-
-        "database" ->
-          case Normalizer.database(result) do
-            {:ok, db} -> {:cont, {:ok, [{:database, db} | acc]}}
-            {:error, reason} -> {:halt, {:error, reason}}
-          end
-
-        _other ->
-          {:cont, {:ok, acc}}
+        "page" -> collect_result(:page, Normalizer.page(result), acc)
+        "database" -> collect_result(:database, Normalizer.database(result), acc)
+        _other -> {:cont, {:ok, acc}}
       end
     end)
     |> case do
@@ -228,4 +233,7 @@ defmodule Jido.Connect.Notion.Client.Response do
       {:error, reason} -> {:error, reason}
     end
   end
+
+  defp collect_result(kind, {:ok, item}, acc), do: {:cont, {:ok, [{kind, item} | acc]}}
+  defp collect_result(_kind, {:error, reason}, _acc), do: {:halt, {:error, reason}}
 end

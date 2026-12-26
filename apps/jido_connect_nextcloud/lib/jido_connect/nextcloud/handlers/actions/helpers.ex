@@ -4,10 +4,13 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.Helpers do
   alias Jido.Connect.Nextcloud.Client.{Credentials, Transport}
   alias Jido.Connect.Nextcloud.Normalizer
 
+  @spec credentials(map()) :: {:ok, map()} | {:error, term()}
   def credentials(runtime), do: Credentials.from_runtime(runtime)
 
+  @spec public_map(term()) :: term()
   def public_map(value), do: Normalizer.public_map(value)
 
+  @spec handle_dav_nodes_response(term(), keyword()) :: {:ok, list()} | {:error, term()}
   def handle_dav_nodes_response(response, opts \\ []) do
     case response do
       {:ok, %{status: status, body: body}} when status in 200..299 and is_binary(body) ->
@@ -21,6 +24,8 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.Helpers do
     end
   end
 
+  @spec handle_ocs_response(term(), (term() -> term()), String.t()) ::
+          {:ok, term()} | {:error, term()}
   def handle_ocs_response(response, normalizer, message) do
     case response do
       {:ok, %{status: status, body: body}} when status in 200..299 ->
@@ -36,13 +41,14 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.Helpers do
     end
   end
 
+  @spec truthy_status(term(), [integer()], map(), String.t()) :: {:ok, map()} | {:error, term()}
   def truthy_status(response, ok_statuses, attrs, message) do
     case response do
       {:ok, %{status: status} = response} ->
         if status in ok_statuses do
           {:ok, Map.merge(attrs, %{etag: header(response, "etag")})}
         else
-          Transport.handle_error_response(response, message: message)
+          Transport.handle_error_response({:ok, response}, message: message)
         end
 
       other ->
@@ -50,6 +56,7 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.Helpers do
     end
   end
 
+  @spec header(map(), String.t()) :: String.t() | nil
   def header(%{headers: headers}, name) do
     headers
     |> Enum.find_value(fn {key, value} ->

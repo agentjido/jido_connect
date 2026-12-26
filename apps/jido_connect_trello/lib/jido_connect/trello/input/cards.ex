@@ -3,6 +3,7 @@ defmodule Jido.Connect.Trello.Input.Cards do
 
   alias Jido.Connect.Trello.{Contract, Input.Common}
 
+  @spec validate_list(map()) :: {:ok, map()} | {:error, term()}
   def validate_list(input) do
     with :ok <- Common.strict(input, [:list_id, :state, :cursor, :limit]),
          list_id = Common.get(input, :list_id),
@@ -18,6 +19,7 @@ defmodule Jido.Connect.Trello.Input.Cards do
     end
   end
 
+  @spec validate_get(map()) :: {:ok, map()} | {:error, term()}
   def validate_get(input) do
     with :ok <- Common.strict(input, [:id]),
          id = Common.get(input, :id),
@@ -26,6 +28,7 @@ defmodule Jido.Connect.Trello.Input.Cards do
     end
   end
 
+  @spec validate_search(map()) :: {:ok, map()} | {:error, term()}
   def validate_search(input) do
     with :ok <- Common.strict(input, [:query, :cursor, :limit, :partial]),
          query = Common.get(input, :query),
@@ -41,6 +44,7 @@ defmodule Jido.Connect.Trello.Input.Cards do
     end
   end
 
+  @spec validate_create(map()) :: {:ok, map()} | {:error, term()}
   def validate_create(input) do
     with :ok <- Common.strict(input, [:list_id, :name, :description, :due, :position]),
          list_id = Common.get(input, :list_id),
@@ -68,6 +72,7 @@ defmodule Jido.Connect.Trello.Input.Cards do
     end
   end
 
+  @spec validate_update(map()) :: {:ok, map()} | {:error, term()}
   def validate_update(input) do
     with :ok <- Common.strict(input, [:card_id, :name, :description, :due]),
          :ok <- Common.require_present(input, [:name, :description, :due]),
@@ -98,6 +103,7 @@ defmodule Jido.Connect.Trello.Input.Cards do
     end
   end
 
+  @spec validate_move(map()) :: {:ok, map()} | {:error, term()}
   def validate_move(input) do
     with :ok <- Common.strict(input, [:card_id, :list_id, :position]),
          card_id = Common.get(input, :card_id),
@@ -110,6 +116,7 @@ defmodule Jido.Connect.Trello.Input.Cards do
     end
   end
 
+  @spec validate_identity(map()) :: {:ok, map()} | {:error, term()}
   def validate_identity(input) do
     with :ok <- Common.strict(input, [:card_id]),
          card_id = Common.get(input, :card_id),
@@ -118,6 +125,7 @@ defmodule Jido.Connect.Trello.Input.Cards do
     end
   end
 
+  @spec validate_label(map()) :: {:ok, map()} | {:error, term()}
   def validate_label(input) do
     with :ok <- Common.strict(input, [:card_id, :label_id]),
          card_id = Common.get(input, :card_id),

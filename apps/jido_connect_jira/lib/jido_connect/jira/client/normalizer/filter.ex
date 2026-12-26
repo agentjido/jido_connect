@@ -3,6 +3,7 @@ defmodule Jido.Connect.Jira.Client.Normalizer.Filter do
 
   alias Jido.Connect.Jira.Client.Normalizer.{Collection, Value}
 
+  @spec list(map(), map() | keyword()) :: {:ok, map()} | :error
   def list(payload, defaults) when is_map(payload) do
     values = Value.get(payload, :values)
 
@@ -20,6 +21,7 @@ defmodule Jido.Connect.Jira.Client.Normalizer.Filter do
 
   def list(_payload, _defaults), do: :error
 
+  @spec one(map()) :: {:ok, map()} | :error
   def one(payload) when is_map(payload) do
     with {:ok, id} <- Value.id(Value.get(payload, :id)),
          {:ok, name} <- Value.required_string(Value.get(payload, :name)),
@@ -47,6 +49,7 @@ defmodule Jido.Connect.Jira.Client.Normalizer.Filter do
 
   def one(_payload), do: :error
 
+  @spec columns(list(), integer()) :: {:ok, map()} | :error
   def columns(payload, filter_id) when is_list(payload) do
     with {:ok, id} <- Value.id(filter_id),
          {:ok, columns} <- Collection.normalize_all(payload, &column/1) do
@@ -58,6 +61,7 @@ defmodule Jido.Connect.Jira.Client.Normalizer.Filter do
 
   def columns(_payload, _filter_id), do: :error
 
+  @spec permissions(list(), integer(), String.t()) :: {:ok, map()} | :error
   def permissions(payload, filter_id, scope) when is_list(payload) do
     with {:ok, id} <- Value.id(filter_id),
          {:ok, permissions} <- Collection.normalize_all(payload, &permission/1) do
@@ -69,6 +73,7 @@ defmodule Jido.Connect.Jira.Client.Normalizer.Filter do
 
   def permissions(_payload, _filter_id, _scope), do: :error
 
+  @spec permission_ids(list()) :: {:ok, list()} | :error
   def permission_ids(payload) when is_list(payload) do
     Collection.normalize_all(payload, fn value ->
       case permission(value) do
@@ -80,6 +85,7 @@ defmodule Jido.Connect.Jira.Client.Normalizer.Filter do
 
   def permission_ids(_payload), do: :error
 
+  @spec project_id(map()) :: {:ok, String.t()} | :error
   def project_id(payload) when is_map(payload), do: Value.id(Value.get(payload, :id))
   def project_id(_payload), do: :error
 

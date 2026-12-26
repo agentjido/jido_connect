@@ -4,6 +4,7 @@ defmodule Jido.Connect.Confluence.Previews.CreatePage do
 
   alias Jido.Connect.Confluence.Previews.Support
 
+  @spec preview(map(), map()) :: map()
   def preview(input, _context) do
     %{
       operation: "create_page",
@@ -21,6 +22,7 @@ defmodule Jido.Connect.Confluence.Previews.UpdatePage do
 
   alias Jido.Connect.Confluence.Previews.Support
 
+  @spec preview(map(), map()) :: map()
   def preview(input, _context) do
     %{
       operation: "update_page",
@@ -39,6 +41,7 @@ defmodule Jido.Connect.Confluence.Previews.DeletePage do
   @moduledoc false
   @behaviour Jido.Connect.ActionPreview
 
+  @spec preview(map(), map()) :: map()
   def preview(input, _context),
     do: %{operation: "delete_page", page_id: Map.get(input, :id)}
 end

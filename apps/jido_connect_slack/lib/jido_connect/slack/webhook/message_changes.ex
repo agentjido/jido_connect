@@ -202,12 +202,15 @@ defmodule Jido.Connect.Slack.Webhook.MessageChanges do
   # `edited.ts` than `previous_message`, or another text: two edits within
   # one second share their `edited.ts`. Without `previous_message`,
   # `message.edited` alone marks an edit.
+  defp compare_edit(edit, previous),
+    do: if(edit == previous, do: {:error, not_an_edit()}, else: :ok)
+
   defp require_new_edit(payload) do
     case value_at(payload, @previous, []) do
       {:ok, %{}} ->
         with {:ok, edit} <- values_at(payload, [@edited_ts, @text]),
              {:ok, previous} <- values_at(payload, [@previous_edited_ts, @previous_text]) do
-          if edit == previous, do: {:error, not_an_edit()}, else: :ok
+          compare_edit(edit, previous)
         end
 
       # No `previous_message`, or one that is no map, which

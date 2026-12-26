@@ -1,8 +1,12 @@
 defmodule Jido.Connect.Jira.Client.IssueLifecycle do
   @moduledoc "Jira issue transition discovery and destructive lifecycle operations."
 
+  alias Jido.Connect.Data
+
   alias Jido.Connect.Jira.Client.{Normalizer, Request, Transport}
 
+  @doc "Lists the transitions available for an issue."
+  @spec list_transitions(String.t(), Request.t()) :: {:ok, map()} | {:error, term()}
   def list_transitions(issue_key, %Request{} = request) when is_binary(issue_key) do
     with {:ok, segment} <- Request.issue_segment(issue_key) do
       request
@@ -15,6 +19,8 @@ defmodule Jido.Connect.Jira.Client.IssueLifecycle do
     end
   end
 
+  @doc "Deletes the issue with the given key."
+  @spec delete(String.t(), Request.t()) :: {:ok, map()} | {:error, term()}
   def delete(issue_key, %Request{} = request) when is_binary(issue_key) do
     with {:ok, segment} <- Request.issue_segment(issue_key) do
       request
@@ -57,19 +63,10 @@ defmodule Jido.Connect.Jira.Client.IssueLifecycle do
   end
 
   defp normalize_transitions(body, issue_key) do
-    case Jido.Connect.Data.get(body, :transitions) do
+    case Data.get(body, :transitions) do
       transitions when is_list(transitions) ->
         transitions
-        |> Enum.reduce_while({:ok, []}, fn transition, {:ok, acc} ->
-          case Normalizer.transition(transition) do
-            {:ok, normalized} ->
-              value = normalized |> Map.from_struct() |> Map.drop([:metadata])
-              {:cont, {:ok, [value | acc]}}
-
-            {:error, _reason} ->
-              {:halt, :error}
-          end
-        end)
+        |> Enum.reduce_while({:ok, []}, &collect_transition/2)
         |> case do
           {:ok, values} ->
             values = Enum.reverse(values)
@@ -87,6 +84,17 @@ defmodule Jido.Connect.Jira.Client.IssueLifecycle do
           "Jira issue transition list response was invalid",
           body
         )
+    end
+  end
+
+  defp collect_transition(transition, {:ok, acc}) do
+    case Normalizer.transition(transition) do
+      {:ok, normalized} ->
+        value = normalized |> Map.from_struct() |> Map.drop([:metadata])
+        {:cont, {:ok, [value | acc]}}
+
+      {:error, _reason} ->
+        {:halt, :error}
     end
   end
 end

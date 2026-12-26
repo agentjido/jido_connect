@@ -12,6 +12,7 @@ defmodule Jido.Connect.Jira.Client do
   defdelegate request_context(runtime), to: Request, as: :from_runtime
 
   @doc "Returns the injected provider client or the built-in client."
+  @spec resolve(map()) :: module()
   def resolve(%{provider_client: client}) when is_atom(client) and not is_nil(client), do: client
   def resolve(_runtime), do: __MODULE__
 
@@ -68,6 +69,7 @@ defmodule Jido.Connect.Jira.Client do
   `.` and `..` fail with a `Jido.Connect.Error.ValidationError` before a
   request is sent, because a URL path resolves them as dot segments.
   """
+  @spec get_issue(String.t(), Request.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def get_issue(issue_key, %Request{} = request, opts \\ []) when is_binary(issue_key) do
     fields = Keyword.get(opts, :fields)
     params = if fields, do: %{fields: Enum.join(fields, ",")}, else: %{}
@@ -91,6 +93,7 @@ defmodule Jido.Connect.Jira.Client do
     as: :list
 
   @doc "Creates a new Jira issue."
+  @spec create_issue(map(), Request.t()) :: {:ok, map()} | {:error, term()}
   def create_issue(attrs, %Request{} = request) when is_map(attrs) do
     request
     |> Transport.request()
@@ -99,6 +102,7 @@ defmodule Jido.Connect.Jira.Client do
   end
 
   @doc "Lists Jira projects visible to the authenticated user."
+  @spec list_projects(Request.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list_projects(%Request{} = request, opts \\ []) when is_list(opts) do
     params = %{
       startAt: Keyword.get(opts, :start_at, 0),
@@ -112,6 +116,7 @@ defmodule Jido.Connect.Jira.Client do
   end
 
   @doc "Fetches a single Jira project by key or ID."
+  @spec get_project(String.t(), Request.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def get_project(project_key, %Request{} = request, _opts \\ []) when is_binary(project_key) do
     request
     |> Transport.request()
@@ -126,6 +131,7 @@ defmodule Jido.Connect.Jira.Client do
   `get_issue/3`. An empty identifier, `.` and `..` fail with a
   `Jido.Connect.Error.ValidationError` before a request is sent.
   """
+  @spec update_issue(String.t(), map(), Request.t()) :: {:ok, map()} | {:error, term()}
   def update_issue(issue_key, fields, %Request{} = request)
       when is_binary(issue_key) and is_map(fields) do
     with {:ok, segment} <- Request.issue_segment(issue_key) do
@@ -146,6 +152,8 @@ defmodule Jido.Connect.Jira.Client do
   `get_issue/3`. An empty identifier, `.` and `..` fail with a
   `Jido.Connect.Error.ValidationError` before a request is sent.
   """
+  @spec transition_issue(String.t(), String.t(), Request.t(), keyword()) ::
+          {:ok, map()} | {:error, term()}
   def transition_issue(issue_key, transition_id, %Request{} = request, opts \\ [])
       when is_binary(issue_key) and is_binary(transition_id) do
     body = %{transition: %{id: transition_id}}
@@ -169,6 +177,7 @@ defmodule Jido.Connect.Jira.Client do
   `get_issue/3`. An empty identifier, `.` and `..` fail with a
   `Jido.Connect.Error.ValidationError` before a request is sent.
   """
+  @spec assign_issue(String.t(), String.t(), Request.t()) :: {:ok, map()} | {:error, term()}
   def assign_issue(issue_key, account_id, %Request{} = request)
       when is_binary(issue_key) and is_binary(account_id) do
     with {:ok, segment} <- Request.issue_segment(issue_key) do
@@ -189,6 +198,7 @@ defmodule Jido.Connect.Jira.Client do
   `get_issue/3`. An empty identifier, `.` and `..` fail with a
   `Jido.Connect.Error.ValidationError` before a request is sent.
   """
+  @spec add_comment(String.t(), String.t(), Request.t()) :: {:ok, map()} | {:error, term()}
   def add_comment(issue_key, body_text, %Request{} = request)
       when is_binary(issue_key) and is_binary(body_text) do
     body = %{
@@ -211,6 +221,7 @@ defmodule Jido.Connect.Jira.Client do
   end
 
   @doc "Lists all Jira field schemas."
+  @spec list_field_schemas(Request.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list_field_schemas(%Request{} = request, opts \\ []) when is_list(opts) do
     params = if expand = Keyword.get(opts, :expand), do: %{expand: expand}, else: %{}
 

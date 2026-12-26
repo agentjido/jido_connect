@@ -6,9 +6,11 @@ defmodule Jido.Connect.X.CatalogPacks do
 
   @reader_tools Enum.map(Contract.actions(), & &1.id)
 
+  @doc "Lists all X catalog packs."
   @spec all() :: [Pack.t()]
   def all, do: [reader()]
 
+  @doc "Returns the read-only account, post and bookmark pack."
   @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{

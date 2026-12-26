@@ -6,6 +6,8 @@ defmodule Jido.Connect.Jira.Client.Plans do
 
   @base "/rest/api/3/plans/plan"
 
+  @doc "Lists Jira plans using the supplied filters and paging options."
+  @spec list(Request.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list(%Request{} = request, opts \\ []) do
     params =
       %{
@@ -21,6 +23,8 @@ defmodule Jido.Connect.Jira.Client.Plans do
     |> normalize(&Plan.list(&1, opts), "Jira plan list response was invalid")
   end
 
+  @doc "Fetches one Jira plan by ID."
+  @spec get(integer(), Request.t()) :: {:ok, map()} | {:error, term()}
   def get(id, %Request{} = request) when is_integer(id) do
     request
     |> req()
@@ -28,6 +32,8 @@ defmodule Jido.Connect.Jira.Client.Plans do
     |> normalize(&Plan.one/1, "Jira plan response was invalid")
   end
 
+  @doc "Creates a Jira plan from validated attributes."
+  @spec create(map(), Request.t()) :: {:ok, map()} | {:error, term()}
   def create(attrs, %Request{} = request) when is_map(attrs) do
     body =
       %{
@@ -54,6 +60,8 @@ defmodule Jido.Connect.Jira.Client.Plans do
     end
   end
 
+  @doc "Updates a Jira plan by ID."
+  @spec update(integer(), map(), Request.t()) :: {:ok, map()} | {:error, term()}
   def update(id, attrs, %Request{} = request) when is_integer(id) and is_map(attrs) do
     patches = patches(attrs)
 
@@ -76,6 +84,8 @@ defmodule Jido.Connect.Jira.Client.Plans do
     end
   end
 
+  @doc "Copies a plan under a new name."
+  @spec duplicate(integer(), String.t(), Request.t()) :: {:ok, map()} | {:error, term()}
   def duplicate(id, name, %Request{} = request) when is_integer(id) and is_binary(name) do
     response =
       request
@@ -96,7 +106,11 @@ defmodule Jido.Connect.Jira.Client.Plans do
     end
   end
 
+  @doc "Archives a Jira plan."
+  @spec archive(integer(), Request.t()) :: {:ok, map()} | {:error, term()}
   def archive(id, %Request{} = request), do: lifecycle(id, "archive", request)
+  @doc "Moves a Jira plan to trash."
+  @spec trash(integer(), Request.t()) :: {:ok, map()} | {:error, term()}
   def trash(id, %Request{} = request), do: lifecycle(id, "trash", request)
 
   defp lifecycle(id, operation, request) when is_integer(id) do

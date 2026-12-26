@@ -1,9 +1,12 @@
 defmodule Jido.Connect.Trello.Previews.ChecklistCreate do
   @moduledoc false
+  alias Jido.Connect.Trello.Previews.Support
+
   @behaviour Jido.Connect.ActionPreview
+  @spec preview(map(), map()) :: map()
   def preview(input, _context),
     do:
-      Jido.Connect.Trello.Previews.Support.build("checklist.create", input, [
+      Support.build("checklist.create", input, [
         :card_id,
         :name,
         :position
@@ -12,10 +15,13 @@ end
 
 defmodule Jido.Connect.Trello.Previews.ChecklistUpdate do
   @moduledoc false
+  alias Jido.Connect.Trello.Previews.Support
+
   @behaviour Jido.Connect.ActionPreview
+  @spec preview(map(), map()) :: map()
   def preview(input, _context),
     do:
-      Jido.Connect.Trello.Previews.Support.build("checklist.update", input, [
+      Support.build("checklist.update", input, [
         :card_id,
         :checklist_id,
         :name,
@@ -25,10 +31,13 @@ end
 
 defmodule Jido.Connect.Trello.Previews.ChecklistItemCreate do
   @moduledoc false
+  alias Jido.Connect.Trello.Previews.Support
+
   @behaviour Jido.Connect.ActionPreview
 
+  @spec preview(map(), map()) :: map()
   def preview(input, _context) do
-    Jido.Connect.Trello.Previews.Support.build("checklist.item.create", input, [
+    Support.build("checklist.item.create", input, [
       :card_id,
       :checklist_id,
       {:characters, :text, :text_characters},
@@ -39,10 +48,13 @@ end
 
 defmodule Jido.Connect.Trello.Previews.ChecklistItemUpdate do
   @moduledoc false
+  alias Jido.Connect.Trello.Previews.Support
+
   @behaviour Jido.Connect.ActionPreview
 
+  @spec preview(map(), map()) :: map()
   def preview(input, _context) do
-    Jido.Connect.Trello.Previews.Support.build("checklist.item.update", input, [
+    Support.build("checklist.item.update", input, [
       :card_id,
       :checklist_id,
       :item_id,
