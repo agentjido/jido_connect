@@ -55,6 +55,8 @@ defmodule Jido.Connect.Google.Drive.ScopeResolver do
     "google.drive.reply.get"
   ]
 
+  @doc "Returns the Google Drive scopes required for this operation."
+  @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   def required_scopes(operation, _input, connection) do
     operation
     |> operation_id()

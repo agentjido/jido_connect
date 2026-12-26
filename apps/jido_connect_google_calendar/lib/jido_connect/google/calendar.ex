@@ -3,6 +3,8 @@ defmodule Jido.Connect.Google.Calendar do
   Google Calendar integration authored with the `Jido.Connect` Spark DSL.
   """
 
+  alias Jido.Connect.Google.Scopes
+
   use Jido.Connect,
     fragments: [
       Jido.Connect.Google.Calendar.Actions.Read,
@@ -47,12 +49,12 @@ defmodule Jido.Connect.Google.Calendar do
       lease_fields([:access_token])
 
       scopes(
-        Jido.Connect.Google.Scopes.user_default() ++
-          Jido.Connect.Google.Scopes.product(:calendar)
+        Scopes.user_default() ++
+          Scopes.product(:calendar)
       )
 
-      default_scopes(Jido.Connect.Google.Scopes.user_default())
-      optional_scopes(Jido.Connect.Google.Scopes.product(:calendar))
+      default_scopes(Scopes.user_default())
+      optional_scopes(Scopes.product(:calendar))
       pkce?(true)
       refresh?(true)
       revoke?(true)

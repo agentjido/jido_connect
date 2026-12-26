@@ -6,9 +6,8 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.GetContact do
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, contact} <- client.get_contact(input.contact_id, token, []) do
-      {:ok, contact}
+         token <- Client.credential_token(credentials) do
+      client.get_contact(input.contact_id, token, [])
     end
   end
 

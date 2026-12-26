@@ -17,46 +17,46 @@ defmodule JidoConnectHubspot.PublicAPITest do
   end
 
   public_api Jido.Connect.HubSpot.Client.Companies do
-    @function get_company: 2
-    @function list_companies: 2
-    @function search_companies: 2
+    @spec get_company(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_companies(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec search_companies(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.HubSpot.Client.Contacts do
-    @function create_contact: 2
-    @function get_contact: 2
-    @function list_contacts: 2
-    @function search_contacts: 2
-    @function update_contact: 2
+    @spec create_contact(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_contact(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_contacts(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec search_contacts(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec update_contact(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.HubSpot.Client.Deals do
-    @function create_deal: 2
-    @function get_deal: 2
-    @function list_deals: 2
-    @function search_deals: 2
-    @function update_deal: 2
+    @spec create_deal(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_deal(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_deals(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec search_deals(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec update_deal(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.HubSpot.Client.Notes do
-    @function create_note: 2
+    @spec create_note(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.HubSpot.Client.Params do
-    @function contact_write_body: 1
-    @function deal_write_body: 1
-    @function default_company_properties: 0
-    @function default_contact_properties: 0
-    @function default_deal_properties: 0
-    @function get_params: 2
-    @function list_params: 2
-    @function search_body: 2
+    @spec contact_write_body(map()) :: map()
+    @spec deal_write_body(map()) :: map()
+    @spec default_company_properties() :: [String.t()]
+    @spec default_contact_properties() :: [String.t()]
+    @spec default_deal_properties() :: [String.t()]
+    @spec get_params(map(), keyword() | map()) :: keyword()
+    @spec list_params(map(), keyword() | map()) :: keyword()
+    @spec search_body(map(), keyword() | map()) :: map()
   end
 
   public_api Jido.Connect.HubSpot.Client.Response do
-    @function handle_get_response: 2
-    @function handle_list_response: 2
-    @function handle_search_response: 2
+    @spec handle_get_response(term(), (map() -> term())) :: {:error, term()} | {:ok, map()}
+    @spec handle_list_response(term(), (map() -> term())) :: {:error, term()} | {:ok, map()}
+    @spec handle_search_response(term(), (map() -> term())) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.HubSpot.Client.Transport do
@@ -74,19 +74,19 @@ defmodule JidoConnectHubspot.PublicAPITest do
     @function create_contact: 2
     @function create_deal: 2
     @function create_note: 2
-    @function credential_token: 1
     @function get_company: 2
     @function get_contact: 2
     @function get_deal: 2
     @function list_companies: 2
     @function list_contacts: 2
     @function list_deals: 2
-    @function resolve: 1
     @function search_companies: 2
     @function search_contacts: 2
     @function search_deals: 2
     @function update_contact: 2
     @function update_deal: 2
+    @spec credential_token(map()) :: String.t() | nil
+    @spec resolve(map()) :: module()
   end
 
   public_api Jido.Connect.HubSpot.Company do
@@ -394,7 +394,7 @@ defmodule JidoConnectHubspot.PublicAPITest do
   end
 
   public_api Jido.Connect.HubSpot.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.HubSpot.Webhook do

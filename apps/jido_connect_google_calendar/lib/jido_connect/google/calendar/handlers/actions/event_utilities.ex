@@ -6,17 +6,19 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.EventUtilities do
   @send_updates ["all", "externalOnly", "none"]
   @reason :invalid_event_utility
 
+  @spec validate_instances(map()) :: :ok | {:error, term()}
   def validate_instances(input) do
     validate_required(input, [:calendar_id, :event_id])
   end
 
+  @spec validate_move(map()) :: :ok | {:error, term()}
   def validate_move(input) do
-    with :ok <- validate_required(input, [:calendar_id, :event_id, :destination_calendar_id]),
-         :ok <- ResourceHelpers.validate_enum(input, :send_updates, @send_updates, @reason) do
-      :ok
+    with :ok <- validate_required(input, [:calendar_id, :event_id, :destination_calendar_id]) do
+      ResourceHelpers.validate_enum(input, :send_updates, @send_updates, @reason)
     end
   end
 
+  @spec normalize_input(map(), map()) :: map()
   def normalize_input(input, defaults \\ %{}) do
     ResourceHelpers.normalize_input(input, defaults, [
       :calendar_id,

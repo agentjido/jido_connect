@@ -3,6 +3,8 @@ defmodule Jido.Connect.Google.Drive.Client.Files do
 
   alias Jido.Connect.Google.Drive.Client.{ContentLimit, Params, Response, Transport}
 
+  @doc "Calls the Google Drive `list_files` operation using the supplied request parameters."
+  @spec list_files(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_files(params, access_token) when is_map(params) and is_binary(access_token) do
     access_token
     |> Transport.request()
@@ -10,6 +12,8 @@ defmodule Jido.Connect.Google.Drive.Client.Files do
     |> Response.handle_file_list_response()
   end
 
+  @doc "Calls the Google Drive `get_file` operation with `file_id`."
+  @spec get_file(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_file(%{file_id: file_id} = params, access_token)
       when is_binary(file_id) and is_binary(access_token) do
     with {:ok, resource_key_headers} <- Params.resource_key_headers(params) do
@@ -24,6 +28,8 @@ defmodule Jido.Connect.Google.Drive.Client.Files do
     end
   end
 
+  @doc "Calls the Google Drive `create_file` operation with `name`."
+  @spec create_file(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_file(%{name: name} = params, access_token)
       when is_binary(name) and is_binary(access_token) do
     access_token
@@ -36,6 +42,8 @@ defmodule Jido.Connect.Google.Drive.Client.Files do
     |> Response.handle_file_response()
   end
 
+  @doc "Calls the Google Drive `upload_file` operation with `name`, `content`."
+  @spec upload_file(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def upload_file(%{name: name, content: content} = params, access_token)
       when is_binary(name) and is_binary(content) and is_binary(access_token) do
     mime_type = Map.get(params, :mime_type) || "application/octet-stream"
@@ -57,6 +65,8 @@ defmodule Jido.Connect.Google.Drive.Client.Files do
     end
   end
 
+  @doc "Calls the Google Drive `create_folder` operation with `name`."
+  @spec create_folder(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_folder(%{name: name} = params, access_token)
       when is_binary(name) and is_binary(access_token) do
     params
@@ -65,6 +75,8 @@ defmodule Jido.Connect.Google.Drive.Client.Files do
     |> Response.file_to_folder()
   end
 
+  @doc "Calls the Google Drive `copy_file` operation with `file_id`."
+  @spec copy_file(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def copy_file(%{file_id: file_id} = params, access_token)
       when is_binary(file_id) and is_binary(access_token) do
     access_token
@@ -77,6 +89,8 @@ defmodule Jido.Connect.Google.Drive.Client.Files do
     |> Response.handle_file_response()
   end
 
+  @doc "Calls the Google Drive `update_file` operation with `file_id`."
+  @spec update_file(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def update_file(%{file_id: file_id} = params, access_token)
       when is_binary(file_id) and is_binary(access_token) do
     access_token
@@ -89,6 +103,8 @@ defmodule Jido.Connect.Google.Drive.Client.Files do
     |> Response.handle_file_response()
   end
 
+  @doc "Calls the Google Drive `export_file` operation with `file_id`, `mime_type`."
+  @spec export_file(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def export_file(%{file_id: file_id, mime_type: mime_type} = params, access_token)
       when is_binary(file_id) and is_binary(mime_type) and is_binary(access_token) do
     with {:ok, max_bytes} <- ContentLimit.max_bytes(params),
@@ -106,6 +122,8 @@ defmodule Jido.Connect.Google.Drive.Client.Files do
     end
   end
 
+  @doc "Calls the Google Drive `download_file` operation with `file_id`."
+  @spec download_file(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def download_file(%{file_id: file_id} = params, access_token)
       when is_binary(file_id) and is_binary(access_token) do
     with {:ok, max_bytes} <- ContentLimit.max_bytes(params),
@@ -124,6 +142,8 @@ defmodule Jido.Connect.Google.Drive.Client.Files do
     end
   end
 
+  @doc "Calls the Google Drive `delete_file` operation with `file_id`."
+  @spec delete_file(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def delete_file(%{file_id: file_id} = params, access_token)
       when is_binary(file_id) and is_binary(access_token) do
     access_token
@@ -135,6 +155,8 @@ defmodule Jido.Connect.Google.Drive.Client.Files do
     |> Response.handle_file_delete_response(params)
   end
 
+  @doc "Calls the Google Drive `watch_file` operation with `file_id`."
+  @spec watch_file(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def watch_file(%{file_id: file_id} = params, access_token)
       when is_binary(file_id) and is_binary(access_token) do
     access_token

@@ -80,6 +80,8 @@ defmodule Jido.Connect.Google.Calendar.ScopeResolver do
     "google.calendar.event.move"
   ]
 
+  @doc "Returns the Google Calendar scopes required for this operation."
+  @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   def required_scopes(operation, _input, connection) do
     operation
     |> operation_id()
@@ -306,21 +308,22 @@ defmodule Jido.Connect.Google.Calendar.ScopeResolver do
   end
 
   defp any_calendar_scope(scopes) do
-    cond do
-      @calendar_scope in scopes -> [@calendar_scope]
-      @calendar_readonly_scope in scopes -> [@calendar_readonly_scope]
-      @events_scope in scopes -> [@events_scope]
-      @events_readonly_scope in scopes -> [@events_readonly_scope]
-      @events_freebusy_scope in scopes -> [@events_freebusy_scope]
-      @calendar_calendars_scope in scopes -> [@calendar_calendars_scope]
-      @calendar_calendars_readonly_scope in scopes -> [@calendar_calendars_readonly_scope]
-      @calendar_list_write_scope in scopes -> [@calendar_list_write_scope]
-      @calendar_list_scope in scopes -> [@calendar_list_scope]
-      @acl_scope in scopes -> [@acl_scope]
-      @acl_readonly_scope in scopes -> [@acl_readonly_scope]
-      @settings_readonly_scope in scopes -> [@settings_readonly_scope]
-      true -> [@events_readonly_scope]
-    end
+    priority = [
+      @calendar_scope,
+      @calendar_readonly_scope,
+      @events_scope,
+      @events_readonly_scope,
+      @events_freebusy_scope,
+      @calendar_calendars_scope,
+      @calendar_calendars_readonly_scope,
+      @calendar_list_write_scope,
+      @calendar_list_scope,
+      @acl_scope,
+      @acl_readonly_scope,
+      @settings_readonly_scope
+    ]
+
+    [Enum.find(priority, @events_readonly_scope, &(&1 in scopes))]
   end
 
   defp operation_id(%{id: id}), do: id

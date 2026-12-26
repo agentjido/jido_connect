@@ -8,9 +8,8 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.CreateContact do
   def run(input, %{credentials: credentials}) do
     with {:ok, _} <- validate_contact_attrs(input),
          {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, contact} <- client.create_contact(input, token, []) do
-      {:ok, contact}
+         token <- Client.credential_token(credentials) do
+      client.create_contact(input, token, [])
     end
   end
 

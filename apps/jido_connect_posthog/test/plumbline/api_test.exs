@@ -31,31 +31,39 @@ defmodule JidoConnectPosthog.PublicAPITest do
 
   public_api Jido.Connect.PostHog.Client do
     @function batch_capture_events: 2
-    @function batch_capture_events: 3
     @function capture_event: 3
-    @function capture_event: 4
-    @function credential_token: 1
     @function decide_feature_flag: 3
-    @function decide_feature_flag: 4
     @function get_event: 2
-    @function get_event: 3
     @function get_feature_flag: 2
-    @function get_feature_flag: 3
     @function get_insight: 2
-    @function get_insight: 3
     @function get_person: 2
-    @function get_person: 3
     @function list_events: 1
-    @function list_events: 2
     @function list_feature_flags: 1
-    @function list_feature_flags: 2
     @function list_insights: 1
-    @function list_insights: 2
     @function list_persons: 1
-    @function list_persons: 2
-    @function resolve: 1
     @function run_query: 2
-    @function run_query: 3
+    @spec batch_capture_events(String.t(), [map()], keyword()) ::
+            {:error, term()} | {:ok, Req.Response.t()}
+    @spec capture_event(String.t(), String.t(), String.t(), keyword()) ::
+            {:error, term()} | {:ok, Req.Response.t()}
+    @spec credential_token(map()) :: String.t() | nil
+    @spec decide_feature_flag(String.t(), String.t(), String.t(), keyword()) ::
+            {:error, term()} | {:ok, Req.Response.t()}
+    @spec get_event(String.t(), String.t(), keyword()) ::
+            {:error, term()} | {:ok, Req.Response.t()}
+    @spec get_feature_flag(String.t(), String.t(), keyword()) ::
+            {:error, term()} | {:ok, Req.Response.t()}
+    @spec get_insight(String.t(), String.t(), keyword()) ::
+            {:error, term()} | {:ok, Req.Response.t()}
+    @spec get_person(String.t(), String.t(), keyword()) ::
+            {:error, term()} | {:ok, Req.Response.t()}
+    @spec list_events(String.t(), keyword()) :: {:error, term()} | {:ok, Req.Response.t()}
+    @spec list_feature_flags(String.t(), keyword()) :: {:error, term()} | {:ok, Req.Response.t()}
+    @spec list_insights(String.t(), keyword()) :: {:error, term()} | {:ok, Req.Response.t()}
+    @spec list_persons(String.t(), keyword()) :: {:error, term()} | {:ok, Req.Response.t()}
+    @spec resolve(map()) :: module()
+    @spec run_query(String.t(), String.t(), keyword()) ::
+            {:error, term()} | {:ok, Req.Response.t()}
   end
 
   public_api Jido.Connect.PostHog.Event do
@@ -206,7 +214,7 @@ defmodule JidoConnectPosthog.PublicAPITest do
   end
 
   public_api Jido.Connect.PostHog.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.PostHog do

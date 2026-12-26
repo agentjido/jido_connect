@@ -6,13 +6,11 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.SearchConversations do
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, result} <-
-           client.search_conversations(input.query, token,
-             per_page: Map.get(input, :per_page),
-             starting_after: Map.get(input, :starting_after)
-           ) do
-      {:ok, result}
+         token <- Client.credential_token(credentials) do
+      client.search_conversations(input.query, token,
+        per_page: Map.get(input, :per_page),
+        starting_after: Map.get(input, :starting_after)
+      )
     end
   end
 

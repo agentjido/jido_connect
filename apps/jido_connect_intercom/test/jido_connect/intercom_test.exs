@@ -99,7 +99,7 @@ defmodule Jido.Connect.IntercomTest do
              name: "intercom",
              module: Jido.Connect.Intercom.Plugin,
              actions: actions
-           } = Jido.Connect.Intercom.Plugin.plugin_spec()
+           } = Intercom.Plugin.plugin_spec()
 
     assert length(actions) == 15
   end

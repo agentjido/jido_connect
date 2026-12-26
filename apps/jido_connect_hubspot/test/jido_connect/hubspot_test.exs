@@ -1,6 +1,8 @@
 defmodule Jido.Connect.HubSpotTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Connection
+
   alias Jido.Connect.HubSpot
 
   @hubspot_read_fragment Jido.Connect.HubSpot.Actions.Read
@@ -111,7 +113,7 @@ defmodule Jido.Connect.HubSpotTest do
              name: "hubspot",
              module: Jido.Connect.HubSpot.Plugin,
              actions: @hubspot_action_modules
-           } = Jido.Connect.HubSpot.Plugin.plugin_spec()
+           } = HubSpot.Plugin.plugin_spec()
   end
 
   test "loads HubSpot Spark DSL fragments" do
@@ -149,7 +151,7 @@ defmodule Jido.Connect.HubSpotTest do
       plugin_module = HubSpot.jido_plugin_module()
 
       connection =
-        Jido.Connect.Connection.new!(%{
+        Connection.new!(%{
           id: "hubspot_conn",
           provider: :hubspot,
           profile: :private_app_token,
@@ -186,7 +188,7 @@ defmodule Jido.Connect.HubSpotTest do
       ]
 
       connection =
-        Jido.Connect.Connection.new!(%{
+        Connection.new!(%{
           id: "hubspot_readonly_conn",
           provider: :hubspot,
           profile: :private_app_token,
@@ -213,7 +215,7 @@ defmodule Jido.Connect.HubSpotTest do
 
       for action <- write_actions do
         assert availability[action.id].state == :missing_scopes
-        assert length(availability[action.id].missing_scopes) > 0
+        assert availability[action.id].missing_scopes != []
       end
     end
   end

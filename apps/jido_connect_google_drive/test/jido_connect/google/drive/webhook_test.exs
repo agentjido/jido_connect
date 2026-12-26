@@ -2,6 +2,7 @@ defmodule Jido.Connect.Google.Drive.WebhookTest do
   use ExUnit.Case, async: true
 
   alias Jido.Connect.{Error, WebhookDelivery}
+  alias Jido.Connect.Google.Drive.Handlers.Triggers.CollectionChangesWebhook
   alias Jido.Connect.Google.Drive.Webhook
 
   @headers %{
@@ -84,7 +85,7 @@ defmodule Jido.Connect.Google.Drive.WebhookTest do
               message_number: "11",
               resource_state: "change"
             } = signal} =
-             Jido.Connect.Google.Drive.Handlers.Triggers.CollectionChangesWebhook.normalize_channel_notification(
+             CollectionChangesWebhook.normalize_channel_notification(
                headers,
                %{"kind" => "drive#changes"}
              )
@@ -102,9 +103,7 @@ defmodule Jido.Connect.Google.Drive.WebhookTest do
     ]
 
     assert {:ok, %{collection_changed?: false, resource_state: "sync"}} =
-             Jido.Connect.Google.Drive.Handlers.Triggers.CollectionChangesWebhook.normalize_channel_notification(
-               headers
-             )
+             CollectionChangesWebhook.normalize_channel_notification(headers)
   end
 
   test "accepts string-keyed delivery maps" do

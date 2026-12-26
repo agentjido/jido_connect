@@ -7,15 +7,13 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.ListCollectionChanges do
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, checkpoint} <- fetch_checkpoint(input),
-         {:ok, client} <- fetch_client(credentials),
-         {:ok, result} <-
-           CollectionChanges.list(
-             client,
-             input,
-             checkpoint,
-             Map.get(credentials, :access_token)
-           ) do
-      {:ok, result}
+         {:ok, client} <- fetch_client(credentials) do
+      CollectionChanges.list(
+        client,
+        input,
+        checkpoint,
+        Map.get(credentials, :access_token)
+      )
     end
   end
 

@@ -4,6 +4,7 @@ defmodule Jido.Connect.Salesforce.Client.Contacts do
   alias Jido.Connect.Salesforce.Client.{Params, Response, Transport}
 
   @doc "Gets a single Salesforce contact by ID."
+  @spec get_contact(map(), map()) :: {:ok, map()} | {:error, term()}
   def get_contact(%{contact_id: contact_id} = _params, credentials)
       when is_binary(contact_id) and is_map(credentials) do
     access_token = credentials[:access_token] || credentials[:api_key]
@@ -16,10 +17,11 @@ defmodule Jido.Connect.Salesforce.Client.Contacts do
   end
 
   @doc "Lists Salesforce contacts using SOQL query."
+  @spec list_contacts(map(), map()) :: {:ok, map()} | {:error, term()}
   def list_contacts(params, credentials) when is_map(params) and is_map(credentials) do
     access_token = credentials[:access_token] || credentials[:api_key]
     instance_url = credentials[:instance_url] || Transport.default_instance_url()
-    soql = Params.contacts_soql(Keyword.new(params))
+    soql = Params.contacts_soql(params)
 
     instance_url
     |> Transport.api_request(access_token)
@@ -28,6 +30,7 @@ defmodule Jido.Connect.Salesforce.Client.Contacts do
   end
 
   @doc "Creates a new Salesforce contact."
+  @spec create_contact(map(), map()) :: {:ok, map()} | {:error, term()}
   def create_contact(params, credentials) when is_map(params) and is_map(credentials) do
     access_token = credentials[:access_token] || credentials[:api_key]
     instance_url = credentials[:instance_url] || Transport.default_instance_url()
@@ -40,6 +43,7 @@ defmodule Jido.Connect.Salesforce.Client.Contacts do
   end
 
   @doc "Updates an existing Salesforce contact."
+  @spec update_contact(map(), map()) :: {:ok, map()} | {:error, term()}
   def update_contact(%{contact_id: contact_id} = params, credentials)
       when is_binary(contact_id) and is_map(credentials) do
     access_token = credentials[:access_token] || credentials[:api_key]

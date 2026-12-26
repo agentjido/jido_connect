@@ -1,4 +1,4 @@
-ExUnit.start()
+ExUnit.start(exclude: [:live_smoke])
 
 defmodule Jido.Connect.Zendesk.MockClient do
   @moduledoc false
@@ -12,9 +12,9 @@ defmodule Jido.Connect.Zendesk.MockClient do
         []
       else
         [
-          ticket_payload(12345, "Cannot reset password", "open", "normal", "incident"),
+          ticket_payload(12_345, "Cannot reset password", "open", "normal", "incident"),
           ticket_payload(
-            12346,
+            12_346,
             "Billing inquiry for enterprise plan",
             "pending",
             "high",
@@ -45,7 +45,7 @@ defmodule Jido.Connect.Zendesk.MockClient do
 
     {:ok,
      %{
-       items: [ticket_payload(12345, "Cannot reset password", "open", "high", "incident")],
+       items: [ticket_payload(12_345, "Cannot reset password", "open", "high", "incident")],
        next_page: nil,
        previous_page: nil,
        count: 1
@@ -62,14 +62,14 @@ defmodule Jido.Connect.Zendesk.MockClient do
      }}
   end
 
-  def get_ticket(12345, "token", _opts) do
+  def get_ticket(12_345, "token", _opts) do
     {:ok,
-     Map.drop(ticket_payload(12345, "Cannot reset password", "open", "normal", "incident"), [
+     Map.drop(ticket_payload(12_345, "Cannot reset password", "open", "normal", "incident"), [
        :metadata
      ])}
   end
 
-  def get_ticket(99999, "token", _opts) do
+  def get_ticket(99_999, "token", _opts) do
     {:error,
      %Jido.Connect.Error.ProviderError{
        message: "Zendesk API request failed",
@@ -80,7 +80,7 @@ defmodule Jido.Connect.Zendesk.MockClient do
      }}
   end
 
-  def list_ticket_comments(12345, "token", opts) do
+  def list_ticket_comments(12_345, "token", opts) do
     page = Keyword.get(opts, :page)
 
     comments =
@@ -95,7 +95,7 @@ defmodule Jido.Connect.Zendesk.MockClient do
             plain_body: "I've checked the email configuration on our end.",
             author_id: 9001,
             public: true,
-            ticket_id: 12345,
+            ticket_id: 12_345,
             created_at: "2026-03-15T11:00:00Z"
           },
           %{
@@ -105,7 +105,7 @@ defmodule Jido.Connect.Zendesk.MockClient do
             plain_body: "Thanks, looking into it.",
             author_id: 9901,
             public: true,
-            ticket_id: 12345,
+            ticket_id: 12_345,
             created_at: "2026-03-15T12:00:00Z"
           }
         ]
@@ -245,8 +245,8 @@ defmodule Jido.Connect.Zendesk.MockClient do
      }}
   end
 
-  def update_ticket(12345, attrs, "token", _opts) do
-    base = ticket_payload(12345, "Cannot reset password", "open", "normal", "incident")
+  def update_ticket(12_345, attrs, "token", _opts) do
+    base = ticket_payload(12_345, "Cannot reset password", "open", "normal", "incident")
 
     updated =
       Map.merge(base, %{
@@ -279,7 +279,7 @@ defmodule Jido.Connect.Zendesk.MockClient do
     {:ok, updated}
   end
 
-  def update_ticket(99999, _attrs, "token", _opts) do
+  def update_ticket(99_999, _attrs, "token", _opts) do
     {:error,
      %Jido.Connect.Error.ProviderError{
        message: "Zendesk API request failed",
@@ -301,7 +301,7 @@ defmodule Jido.Connect.Zendesk.MockClient do
      }}
   end
 
-  def add_ticket_comment(12345, comment_attrs, "token", _opts) do
+  def add_ticket_comment(12_345, comment_attrs, "token", _opts) do
     comment_id = 60_001
 
     comment = %{
@@ -309,14 +309,14 @@ defmodule Jido.Connect.Zendesk.MockClient do
       body: Map.get(comment_attrs, :body, ""),
       public: Map.get(comment_attrs, :public, true),
       author_id: Map.get(comment_attrs, :author_id, 9001),
-      ticket_id: 12345,
+      ticket_id: 12_345,
       created_at: "2026-05-19T12:30:00Z"
     }
 
     {:ok, comment}
   end
 
-  def add_ticket_comment(99999, _comment_attrs, "token", _opts) do
+  def add_ticket_comment(99_999, _comment_attrs, "token", _opts) do
     {:error,
      %Jido.Connect.Error.ProviderError{
        message: "Zendesk API request failed",

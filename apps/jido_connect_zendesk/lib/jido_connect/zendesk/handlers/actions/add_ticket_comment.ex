@@ -7,9 +7,8 @@ defmodule Jido.Connect.Zendesk.Handlers.Actions.AddTicketComment do
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          token <- Client.credential_token(credentials),
-         comment_attrs <- build_comment_attrs(input),
-         {:ok, comment} <- client.add_ticket_comment(input.ticket_id, comment_attrs, token, []) do
-      {:ok, comment}
+         comment_attrs <- build_comment_attrs(input) do
+      client.add_ticket_comment(input.ticket_id, comment_attrs, token, [])
     end
   end
 

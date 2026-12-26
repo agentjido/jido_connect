@@ -102,7 +102,7 @@ defmodule Jido.Connect.AsanaTest do
              name: "asana",
              module: Jido.Connect.Asana.Plugin,
              actions: actions
-           } = Jido.Connect.Asana.Plugin.plugin_spec()
+           } = Asana.Plugin.plugin_spec()
 
     assert length(actions) == 17
   end

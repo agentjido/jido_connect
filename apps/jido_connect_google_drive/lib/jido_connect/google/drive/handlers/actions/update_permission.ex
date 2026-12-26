@@ -19,9 +19,8 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.UpdatePermission do
 
   defp validate_input(input) do
     with :ok <- validate_role(input),
-         :ok <- validate_owner_transfer(input),
-         :ok <- validate_has_mutation(input) do
-      :ok
+         :ok <- validate_owner_transfer(input) do
+      validate_has_mutation(input)
     end
   end
 

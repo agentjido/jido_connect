@@ -22,7 +22,7 @@ defmodule Jido.Connect.PostHog.Handlers.Actions.RunQueryTest do
       assert result.columns == ["event", "count()"]
       assert length(result.results) == 3
       assert Enum.at(result.results, 0)["event"] == "pageview"
-      assert Enum.at(result.results, 0)["count()"] == 15420
+      assert Enum.at(result.results, 0)["count()"] == 15_420
       assert result.has_more == false
     end
 

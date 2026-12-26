@@ -6,17 +6,15 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.ListConversations do
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, result} <-
-           client.list_conversations(token,
-             per_page: Map.get(input, :per_page),
-             order: Map.get(input, :order),
-             sort: Map.get(input, :sort),
-             open: Map.get(input, :open),
-             assignee_id: Map.get(input, :assignee_id),
-             team_ids: Map.get(input, :team_ids)
-           ) do
-      {:ok, result}
+         token <- Client.credential_token(credentials) do
+      client.list_conversations(token,
+        per_page: Map.get(input, :per_page),
+        order: Map.get(input, :order),
+        sort: Map.get(input, :sort),
+        open: Map.get(input, :open),
+        assignee_id: Map.get(input, :assignee_id),
+        team_ids: Map.get(input, :team_ids)
+      )
     end
   end
 

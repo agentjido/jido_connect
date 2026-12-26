@@ -52,45 +52,45 @@ defmodule JidoConnectSalesforce.PublicAPITest do
   end
 
   public_api Jido.Connect.Salesforce.Client.Contacts do
-    @function create_contact: 2
-    @function get_contact: 2
-    @function list_contacts: 2
-    @function update_contact: 2
+    @spec create_contact(map(), map()) :: {:error, term()} | {:ok, map()}
+    @spec get_contact(map(), map()) :: {:error, term()} | {:ok, map()}
+    @spec list_contacts(map(), map()) :: {:error, term()} | {:ok, map()}
+    @spec update_contact(map(), map()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Salesforce.Client.Leads do
-    @function create_lead: 2
-    @function update_lead: 2
+    @spec create_lead(map(), map()) :: {:error, term()} | {:ok, map()}
+    @spec update_lead(map(), map()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Salesforce.Client.Objects do
-    @function create_record: 2
-    @function describe_object: 2
-    @function get_record: 2
-    @function list_recent: 2
-    @function query: 2
-    @function query_more: 2
-    @function update_record: 2
+    @spec create_record(map(), map()) :: {:error, term()} | {:ok, map()}
+    @spec describe_object(map(), map()) :: {:error, term()} | {:ok, map()}
+    @spec get_record(map(), map()) :: {:error, term()} | {:ok, map()}
+    @spec list_recent(map(), map()) :: {:error, term()} | {:ok, map()}
+    @spec query(map(), map()) :: {:error, term()} | {:ok, map()}
+    @spec query_more(map(), map()) :: {:error, term()} | {:ok, map()}
+    @spec update_record(map(), map()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Salesforce.Client.Params do
-    @function contact_write_body: 1
     @function contacts_soql: 0
-    @function contacts_soql: 1
-    @function default_contact_fields: 0
-    @function lead_write_body: 1
-    @function record_write_body: 1
-    @function task_write_body: 1
+    @spec contact_write_body(map()) :: map()
+    @spec contacts_soql(keyword() | map()) :: String.t()
+    @spec default_contact_fields() :: [String.t()]
+    @spec lead_write_body(map()) :: map()
+    @spec record_write_body(map()) :: map()
+    @spec task_write_body(map()) :: map()
   end
 
   public_api Jido.Connect.Salesforce.Client.Response do
-    @function handle_get_response: 2
-    @function handle_list_response: 2
+    @spec handle_get_response(term(), (map() -> term())) :: {:error, term()} | {:ok, map()}
+    @spec handle_list_response(term(), (map() -> term())) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Salesforce.Client.Tasks do
-    @function create_task: 2
-    @function update_task: 2
+    @spec create_task(map(), map()) :: {:error, term()} | {:ok, map()}
+    @spec update_task(map(), map()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Salesforce.Client.Transport do
@@ -111,20 +111,20 @@ defmodule JidoConnectSalesforce.PublicAPITest do
     @function create_lead: 2
     @function create_record: 2
     @function create_task: 2
-    @function credential_token: 1
     @function describe_object: 2
     @function get_contact: 2
     @function get_record: 2
-    @function instance_url: 1
     @function list_contacts: 2
     @function list_recent: 2
     @function query: 2
     @function query_more: 2
-    @function resolve: 1
     @function update_contact: 2
     @function update_lead: 2
     @function update_record: 2
     @function update_task: 2
+    @spec credential_token(map()) :: String.t() | nil
+    @spec instance_url(map()) :: String.t() | nil
+    @spec resolve(map()) :: module()
   end
 
   public_api Jido.Connect.Salesforce.Contact do
@@ -344,7 +344,7 @@ defmodule JidoConnectSalesforce.PublicAPITest do
   end
 
   public_api Jido.Connect.Salesforce.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Salesforce.Task do

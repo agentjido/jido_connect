@@ -12,10 +12,11 @@ defmodule Jido.Connect.Google.Drive.ClientTest do
     Folder,
     Permission,
     Reply,
-    SharedDrive,
-    Revision
+    Revision,
+    SharedDrive
   }
 
+  alias Jido.Connect.Google.TestSupport.ConnectorContracts
   alias Jido.Connect.TestSupport.LiveSmoke
 
   # The starred file and its unstarred twin of the test account, and the query
@@ -913,7 +914,7 @@ defmodule Jido.Connect.Google.Drive.ClientTest do
   # recorded request path, which `LiveSmoke.fixture!/2` leaves out, so this
   # loads the whole recording.
   defp recorded_download!(name) do
-    Jido.Connect.Google.TestSupport.ConnectorContracts.google_fixture!(
+    ConnectorContracts.google_fixture!(
       :google_drive,
       "recorded/#{name}.json",
       __DIR__

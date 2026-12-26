@@ -1,8 +1,10 @@
 defmodule Jido.Connect.Calendly.Handlers.Actions.ResourceHelpersTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Calendly.Handlers.Actions.ResourceHelpers
+  alias Jido.Connect.Calendly.EventType
+
   alias Jido.Connect.Calendly.Client
+  alias Jido.Connect.Calendly.Handlers.Actions.ResourceHelpers
 
   describe "fetch_client/1" do
     test "resolves injected client from credentials" do
@@ -35,7 +37,7 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.ResourceHelpersTest do
   describe "public_map/1" do
     test "converts struct to map" do
       event_type =
-        Jido.Connect.Calendly.EventType.new!(%{
+        EventType.new!(%{
           uri: "https://api.calendly.com/event_types/et1",
           name: "Test"
         })
@@ -49,8 +51,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.ResourceHelpersTest do
 
     test "converts list of structs" do
       structs = [
-        Jido.Connect.Calendly.EventType.new!(%{uri: "https://api.calendly.com/event_types/et1"}),
-        Jido.Connect.Calendly.EventType.new!(%{uri: "https://api.calendly.com/event_types/et2"})
+        EventType.new!(%{uri: "https://api.calendly.com/event_types/et1"}),
+        EventType.new!(%{uri: "https://api.calendly.com/event_types/et2"})
       ]
 
       result = ResourceHelpers.public_map(structs)

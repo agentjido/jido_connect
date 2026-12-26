@@ -7,5 +7,7 @@ defmodule Jido.Connect.Calendly.ScopeResolver do
   provider-specific least-privilege scopes.
   """
 
+  @doc "Returns the scopes required to run the requested operation."
+  @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   def required_scopes(_operation, _input, _connection), do: []
 end

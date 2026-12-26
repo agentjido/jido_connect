@@ -12,6 +12,7 @@ defmodule Jido.Connect.Calendly.Normalizer do
   }
 
   @doc "Normalizes a single Calendly event type resource map."
+  @spec event_type(term()) :: {:ok, map()} | {:error, term()}
   def event_type(%{"resource" => %{"uri" => _} = resource}) do
     EventType.new(map_event_type(resource))
   end
@@ -20,6 +21,7 @@ defmodule Jido.Connect.Calendly.Normalizer do
   def event_type(_body), do: {:error, :invalid_event_type}
 
   @doc "Normalizes a paginated event types list response."
+  @spec event_type_list(term()) :: {:ok, map()} | {:error, term()}
   def event_type_list(%{"collection" => collection, "pagination" => pagination}) do
     with items <- Enum.map(collection, &normalize_event_type_item/1),
          {:ok, page} <- map_pagination(pagination) do
@@ -40,6 +42,7 @@ defmodule Jido.Connect.Calendly.Normalizer do
   def scheduled_event(_body), do: {:error, :invalid_scheduled_event}
 
   @doc "Normalizes a paginated scheduled events list response."
+  @spec scheduled_event_list(term()) :: {:ok, map()} | {:error, term()}
   def scheduled_event_list(%{"collection" => collection, "pagination" => pagination}) do
     with items <- Enum.map(collection, &normalize_scheduled_event_item/1),
          {:ok, page} <- map_pagination(pagination) do
@@ -50,6 +53,7 @@ defmodule Jido.Connect.Calendly.Normalizer do
   def scheduled_event_list(_body), do: {:error, :invalid_scheduled_event_list}
 
   @doc "Normalizes a single Calendly invitee resource map."
+  @spec invitee(term()) :: {:ok, map()} | {:error, term()}
   def invitee(%{"resource" => %{"uri" => _} = resource}) do
     Invitee.new(map_invitee(resource))
   end
@@ -58,6 +62,7 @@ defmodule Jido.Connect.Calendly.Normalizer do
   def invitee(_body), do: {:error, :invalid_invitee}
 
   @doc "Normalizes a paginated invitees list response."
+  @spec invitee_list(term()) :: {:ok, map()} | {:error, term()}
   def invitee_list(%{"collection" => collection, "pagination" => pagination}) do
     with items <- Enum.map(collection, &normalize_invitee_item/1),
          {:ok, page} <- map_pagination(pagination) do
@@ -78,6 +83,7 @@ defmodule Jido.Connect.Calendly.Normalizer do
   def webhook_subscription(_body), do: {:error, :invalid_webhook_subscription}
 
   @doc "Normalizes a paginated webhook subscriptions list response."
+  @spec webhook_subscription_list(term()) :: {:ok, map()} | {:error, term()}
   def webhook_subscription_list(%{"collection" => collection, "pagination" => pagination}) do
     with items <- Enum.map(collection, &normalize_webhook_subscription_item/1),
          {:ok, page} <- map_pagination(pagination) do

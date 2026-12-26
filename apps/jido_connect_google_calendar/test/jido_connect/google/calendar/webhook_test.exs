@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Google.Calendar.WebhookTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Google.Calendar.Webhook
   alias Jido.Connect.Google.Calendar.Handlers.Triggers.CalendarChangedWebhook
+  alias Jido.Connect.Google.Calendar.Webhook
   alias Jido.Connect.WebhookDelivery
 
   test "normalizes event channel headers" do

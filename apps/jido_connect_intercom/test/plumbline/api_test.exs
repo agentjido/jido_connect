@@ -51,9 +51,10 @@ defmodule JidoConnectIntercom.PublicAPITest do
   end
 
   public_api Jido.Connect.Intercom.Client.Response do
-    @function handle_list_response: 2
-    @function handle_search_response: 2
-    @function handle_single_response: 3
+    @spec handle_list_response(term(), String.t() | atom()) :: {:error, term()} | {:ok, map()}
+    @spec handle_search_response(term(), String.t() | atom()) :: {:error, term()} | {:ok, map()}
+    @spec handle_single_response(term(), String.t() | atom(), (map() -> term())) ::
+            {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Intercom.Client.Transport do
@@ -69,37 +70,43 @@ defmodule JidoConnectIntercom.PublicAPITest do
 
   public_api Jido.Connect.Intercom.Client do
     @function add_note: 3
-    @function add_note: 4
     @function assign_conversation: 3
-    @function assign_conversation: 4
     @function create_contact: 2
-    @function create_contact: 3
-    @function credential_token: 1
     @function get_contact: 2
-    @function get_contact: 3
     @function get_conversation: 2
-    @function get_conversation: 3
     @function list_admins: 1
-    @function list_admins: 2
     @function list_contacts: 1
-    @function list_contacts: 2
     @function list_conversations: 1
-    @function list_conversations: 2
     @function list_teams: 1
-    @function list_teams: 2
     @function reply_conversation: 3
-    @function reply_conversation: 4
-    @function resolve: 1
     @function search_contacts: 2
-    @function search_contacts: 3
     @function search_conversations: 2
-    @function search_conversations: 3
     @function tag_contact: 3
-    @function tag_contact: 4
     @function untag_contact: 3
-    @function untag_contact: 4
     @function update_contact: 3
-    @function update_contact: 4
+    @spec add_note(String.t(), map(), String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec assign_conversation(String.t(), map(), String.t(), keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec create_contact(map(), String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec credential_token(map()) :: String.t() | nil
+    @spec get_contact(String.t(), String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec get_conversation(String.t(), String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec list_admins(String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec list_contacts(String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec list_conversations(String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec list_teams(String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec reply_conversation(String.t(), map(), String.t(), keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec resolve(map()) :: module()
+    @spec search_contacts(String.t(), String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec search_conversations(String.t(), String.t(), keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec tag_contact(String.t(), [String.t()], String.t(), keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec untag_contact(String.t(), [String.t()], String.t(), keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec update_contact(String.t(), map(), String.t(), keyword()) ::
+            {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Intercom.Company do
@@ -307,7 +314,7 @@ defmodule JidoConnectIntercom.PublicAPITest do
   end
 
   public_api Jido.Connect.Intercom.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Intercom.Tag do

@@ -25,10 +25,12 @@ defmodule Jido.Connect.HubSpot.Client do
   lease), that module is used. Otherwise falls back to
   `Jido.Connect.HubSpot.Client`.
   """
+  @spec resolve(map()) :: module()
   def resolve(%{hubspot_client: client}) when is_atom(client), do: client
   def resolve(_credentials), do: __MODULE__
 
   @doc "Extracts the bearer token from credential fields."
+  @spec credential_token(map()) :: String.t() | nil
   def credential_token(credentials) do
     Map.get(credentials, :api_key) || Map.get(credentials, :access_token)
   end

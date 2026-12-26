@@ -5,6 +5,7 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.CalendarResource do
 
   @reason :invalid_calendar_request
 
+  @spec validate_required(map(), [atom()]) :: :ok | {:error, term()}
   def validate_required(input, fields) do
     Enum.reduce_while(fields, :ok, fn field, :ok ->
       case ResourceHelpers.require_present(input, field, @reason) do
@@ -14,6 +15,7 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.CalendarResource do
     end)
   end
 
+  @spec normalize_input(map(), map()) :: map()
   def normalize_input(input, defaults \\ %{}) do
     ResourceHelpers.normalize_input(input, defaults, [
       :calendar_id,

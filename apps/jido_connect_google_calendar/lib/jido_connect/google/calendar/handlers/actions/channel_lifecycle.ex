@@ -6,28 +6,25 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.ChannelLifecycle do
 
   @channel_types ["web_hook", "webhook"]
 
+  @spec validate_watch_input(map(), [atom()]) :: :ok | {:error, term()}
   def validate_watch_input(input, required_fields) do
     with :ok <- validate_channel_id(input),
          :ok <- validate_address(input),
          :ok <- validate_channel_type(Data.get(input, :channel_type, "web_hook")),
          :ok <- validate_ttl(Data.get(input, :ttl_seconds)),
          :ok <- validate_expiration(Data.get(input, :expiration_ms)) do
-      Enum.reduce_while(required_fields, :ok, fn field, :ok ->
-        case require_present(input, field) do
-          :ok -> {:cont, :ok}
-          {:error, error} -> {:halt, {:error, error}}
-        end
-      end)
+      require_fields(input, required_fields)
     end
   end
 
+  @spec validate_stop_input(map()) :: :ok | {:error, term()}
   def validate_stop_input(input) do
-    with :ok <- validate_channel_id(input),
-         :ok <- require_present(input, :resource_id) do
-      :ok
+    with :ok <- validate_channel_id(input) do
+      require_present(input, :resource_id)
     end
   end
 
+  @spec normalize_input(map(), map()) :: map()
   def normalize_input(input, defaults) do
     defaults
     |> Map.merge(input)
@@ -39,9 +36,11 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.ChannelLifecycle do
     |> trim_string(:token)
   end
 
+  @spec fetch_client(map()) :: {:ok, module()}
   def fetch_client(%{google_calendar_client: client}) when is_atom(client), do: {:ok, client}
   def fetch_client(_credentials), do: {:ok, Client}
 
+  @spec public_map(term()) :: term()
   def public_map(struct) when is_struct(struct), do: struct |> Map.from_struct() |> public_map()
   def public_map(map) when is_map(map), do: map
   def public_map(value), do: value
@@ -148,5 +147,14 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.ChannelLifecycle do
       value when is_binary(value) -> Map.put(input, field, String.trim(value))
       _other -> input
     end
+  end
+
+  defp require_fields(input, required_fields) do
+    Enum.reduce_while(required_fields, :ok, fn field, :ok ->
+      case require_present(input, field) do
+        :ok -> {:cont, :ok}
+        {:error, error} -> {:halt, {:error, error}}
+      end
+    end)
   end
 end

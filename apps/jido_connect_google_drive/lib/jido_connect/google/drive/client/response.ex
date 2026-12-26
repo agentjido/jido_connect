@@ -4,6 +4,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
   alias Jido.Connect.Data
   alias Jido.Connect.Google.Drive.{Client.Transport, Normalizer}
 
+  @doc "Normalizes the file list response and reports Google Drive API errors."
+  @spec handle_file_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_file_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, files} <-
@@ -30,6 +32,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_file_list_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the file response and reports Google Drive API errors."
+  @spec handle_file_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_file_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.file/1, "Google Drive file response was invalid")
@@ -42,6 +46,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_file_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the about response and reports Google Drive API errors."
+  @spec handle_about_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_about_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.about/1, "Google Drive about response was invalid")
@@ -54,6 +60,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_about_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the file content response and reports Google Drive API errors."
+  @spec handle_file_content_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_file_content_response({:ok, %{status: status, body: body, headers: headers}}, params)
       when status in 200..299 and is_binary(body) do
     {:ok, normalize_file_content(body, headers, params)}
@@ -67,6 +75,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
   def handle_file_content_response(response, _params),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the file delete response and reports Google Drive API errors."
+  @spec handle_file_delete_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_file_delete_response({:ok, %{status: status}}, params) when status in 200..299 do
     {:ok,
      %{
@@ -78,6 +88,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
   def handle_file_delete_response(response, _params),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the permission list response and reports Google Drive API errors."
+  @spec handle_permission_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_permission_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, permissions} <-
@@ -103,6 +115,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_permission_list_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the permission response and reports Google Drive API errors."
+  @spec handle_permission_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_permission_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.permission/1, "Google Drive permission response was invalid")
@@ -115,6 +129,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_permission_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the permission delete response and reports Google Drive API errors."
+  @spec handle_permission_delete_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_permission_delete_response({:ok, %{status: status}}, params)
       when status in 200..299 do
     {:ok,
@@ -128,6 +144,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
   def handle_permission_delete_response(response, _params),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the revision list response and reports Google Drive API errors."
+  @spec handle_revision_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_revision_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, revisions} <-
@@ -153,6 +171,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_revision_list_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the revision response and reports Google Drive API errors."
+  @spec handle_revision_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_revision_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.revision/1, "Google Drive revision response was invalid")
@@ -165,6 +185,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_revision_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the revision delete response and reports Google Drive API errors."
+  @spec handle_revision_delete_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_revision_delete_response({:ok, %{status: status}}, params) when status in 200..299 do
     {:ok,
      %{
@@ -177,6 +199,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
   def handle_revision_delete_response(response, _params),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the comment list response and reports Google Drive API errors."
+  @spec handle_comment_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_comment_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, comments} <-
@@ -202,6 +226,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_comment_list_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the comment response and reports Google Drive API errors."
+  @spec handle_comment_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_comment_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.comment/1, "Google Drive comment response was invalid")
@@ -214,6 +240,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_comment_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the comment delete response and reports Google Drive API errors."
+  @spec handle_comment_delete_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_comment_delete_response({:ok, %{status: status}}, params) when status in 200..299 do
     {:ok,
      %{
@@ -226,6 +254,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
   def handle_comment_delete_response(response, _params),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the reply list response and reports Google Drive API errors."
+  @spec handle_reply_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_reply_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, replies} <-
@@ -251,6 +281,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_reply_list_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the reply response and reports Google Drive API errors."
+  @spec handle_reply_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_reply_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.reply/1, "Google Drive reply response was invalid")
@@ -263,6 +295,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_reply_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the reply delete response and reports Google Drive API errors."
+  @spec handle_reply_delete_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_reply_delete_response({:ok, %{status: status}}, params) when status in 200..299 do
     {:ok,
      %{
@@ -276,6 +310,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
   def handle_reply_delete_response(response, _params),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the shared drive list response and reports Google Drive API errors."
+  @spec handle_shared_drive_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_shared_drive_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, shared_drives} <-
@@ -304,6 +340,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_shared_drive_list_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the shared drive response and reports Google Drive API errors."
+  @spec handle_shared_drive_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_shared_drive_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(
@@ -320,6 +358,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_shared_drive_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the shared drive delete response and reports Google Drive API errors."
+  @spec handle_shared_drive_delete_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_shared_drive_delete_response({:ok, %{status: status}}, params)
       when status in 200..299 do
     {:ok,
@@ -332,6 +372,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
   def handle_shared_drive_delete_response(response, _params),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the start page token response and reports Google Drive API errors."
+  @spec handle_start_page_token_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_start_page_token_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Data.get(body, "startPageToken") do
@@ -353,6 +395,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_start_page_token_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the change list response and reports Google Drive API errors."
+  @spec handle_change_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_change_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, changes} <-
@@ -379,6 +423,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_change_list_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the channel response and reports Google Drive API errors."
+  @spec handle_channel_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_channel_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.channel/1, "Google Drive channel response was invalid")
@@ -391,6 +437,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
 
   def handle_channel_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the channel stop response and reports Google Drive API errors."
+  @spec handle_channel_stop_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_channel_stop_response({:ok, %{status: status}}, params) when status in 200..299 do
     {:ok,
      %{
@@ -403,6 +451,8 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
   def handle_channel_stop_response(response, _params),
     do: Transport.handle_error_response(response)
 
+  @doc "Converts a file result into a folder result and propagates errors."
+  @spec file_to_folder({:ok, map()} | {:error, term()}) :: {:ok, map()} | {:error, term()}
   def file_to_folder({:ok, file}) do
     %{
       "id" => file.file_id,
@@ -430,17 +480,7 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
   defp normalize_items(body, key, normalizer, message) do
     case Data.get(body, key, []) do
       items when is_list(items) ->
-        items
-        |> Enum.reduce_while({:ok, []}, fn payload, {:ok, acc} ->
-          case normalizer.(payload) do
-            {:ok, item} -> {:cont, {:ok, [item | acc]}}
-            {:error, _error} -> {:halt, Transport.invalid_success_response(message, body)}
-          end
-        end)
-        |> case do
-          {:ok, items} -> {:ok, Enum.reverse(items)}
-          {:error, error} -> {:error, error}
-        end
+        normalize_list_items(items, normalizer, message, body)
 
       _invalid ->
         Transport.invalid_success_response(message, body)
@@ -505,4 +545,18 @@ defmodule Jido.Connect.Google.Drive.Client.Response do
   end
 
   defp strip_content_type_params(_value), do: nil
+
+  defp normalize_list_items(items, normalizer, message, body) do
+    items
+    |> Enum.reduce_while({:ok, []}, fn payload, {:ok, acc} ->
+      case normalizer.(payload) do
+        {:ok, item} -> {:cont, {:ok, [item | acc]}}
+        {:error, _error} -> {:halt, Transport.invalid_success_response(message, body)}
+      end
+    end)
+    |> case do
+      {:ok, items} -> {:ok, Enum.reverse(items)}
+      {:error, error} -> {:error, error}
+    end
+  end
 end

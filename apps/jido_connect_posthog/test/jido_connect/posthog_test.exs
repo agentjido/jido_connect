@@ -1,6 +1,8 @@
 defmodule Jido.Connect.PostHogTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.PostHog.Actions
+
   alias Jido.Connect
   alias Jido.Connect.PostHog
 
@@ -174,7 +176,7 @@ defmodule Jido.Connect.PostHogTest do
              name: "posthog",
              module: Jido.Connect.PostHog.Plugin,
              actions: @posthog_action_modules
-           } = Jido.Connect.PostHog.Plugin.plugin_spec()
+           } = PostHog.Plugin.plugin_spec()
   end
 
   test "loads PostHog Spark DSL fragments" do
@@ -203,7 +205,7 @@ defmodule Jido.Connect.PostHogTest do
   end
 
   test "generated action metadata tracks the DSL action" do
-    projection = Jido.Connect.PostHog.Actions.ListEvents.jido_connect_projection()
+    projection = Actions.ListEvents.jido_connect_projection()
 
     assert projection.action_id == "posthog.event.list"
     assert projection.label == "List events"
@@ -220,7 +222,7 @@ defmodule Jido.Connect.PostHogTest do
     assert projection.auth_profiles == [:project_api_key, :personal_api_key]
     assert projection.scope_resolver == Jido.Connect.PostHog.ScopeResolver
 
-    assert Jido.Connect.PostHog.Actions.ListEvents.name() == "posthog_event_list"
+    assert Actions.ListEvents.name() == "posthog_event_list"
   end
 
   describe "plugin tool availability" do

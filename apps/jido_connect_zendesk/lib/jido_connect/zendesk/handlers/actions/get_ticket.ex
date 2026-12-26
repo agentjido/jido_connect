@@ -6,9 +6,8 @@ defmodule Jido.Connect.Zendesk.Handlers.Actions.GetTicket do
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, ticket} <- client.get_ticket(input.ticket_id, token, []) do
-      {:ok, ticket}
+         token <- Client.credential_token(credentials) do
+      client.get_ticket(input.ticket_id, token, [])
     end
   end
 

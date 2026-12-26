@@ -12,7 +12,7 @@ defmodule Jido.Connect.Intercom.Client.Transport do
   @spec request(String.t(), keyword()) :: Req.Request.t()
   def request(access_token, opts \\ []) when is_binary(access_token) and is_list(opts) do
     Transport.bearer_request(
-      Keyword.get(opts, :base_url, base_url()),
+      Keyword.get(opts, :base_url) || base_url(),
       access_token,
       headers: [
         {"accept", "application/json"},

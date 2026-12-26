@@ -44,28 +44,15 @@ defmodule Jido.Connect.Google.Drive.Handlers.Triggers.FileChangedPoller do
       signals = signals ++ Enum.map(Map.get(result, :changes, []), &normalize_signal/1)
       latest_start_page_token = Map.get(result, :new_start_page_token) || latest_start_page_token
 
-      case Map.get(result, :next_page_token) do
-        nil ->
-          {:ok,
-           %{
-             signals: dedupe_signals(signals),
-             checkpoint: latest_start_page_token || Map.fetch!(params, :page_token)
-           }}
-
-        page_token ->
-          if MapSet.member?(seen, page_token) do
-            invalid_repeated_page_token(page_token)
-          else
-            fetch_change_pages(
-              client,
-              Map.put(params, :page_token, page_token),
-              access_token,
-              signals,
-              latest_start_page_token,
-              MapSet.put(seen, page_token)
-            )
-          end
-      end
+      next_page(
+        Map.get(result, :next_page_token),
+        client,
+        params,
+        access_token,
+        signals,
+        latest_start_page_token,
+        seen
+      )
     end
   end
 
@@ -139,4 +126,37 @@ defmodule Jido.Connect.Google.Drive.Handlers.Triggers.FileChangedPoller do
 
   defp fetch_client(%{google_drive_client: client}) when is_atom(client), do: {:ok, client}
   defp fetch_client(_credentials), do: {:ok, Client}
+
+  defp next_page(
+         next_page_token,
+         client,
+         params,
+         access_token,
+         signals,
+         latest_start_page_token,
+         seen
+       ) do
+    case next_page_token do
+      nil ->
+        {:ok,
+         %{
+           signals: dedupe_signals(signals),
+           checkpoint: latest_start_page_token || Map.fetch!(params, :page_token)
+         }}
+
+      page_token ->
+        if MapSet.member?(seen, page_token) do
+          invalid_repeated_page_token(page_token)
+        else
+          fetch_change_pages(
+            client,
+            Map.put(params, :page_token, page_token),
+            access_token,
+            signals,
+            latest_start_page_token,
+            MapSet.put(seen, page_token)
+          )
+        end
+    end
+  end
 end

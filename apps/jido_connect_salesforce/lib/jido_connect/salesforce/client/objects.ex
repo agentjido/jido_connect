@@ -8,6 +8,7 @@ defmodule Jido.Connect.Salesforce.Client.Objects do
   @default_list_limit 100
 
   @doc "Executes a SOQL query and returns normalized records with pagination."
+  @spec query(map(), map()) :: {:ok, map()} | {:error, term()}
   def query(%{soql: soql} = _params, credentials)
       when is_binary(soql) and is_map(credentials) do
     access_token = credentials[:access_token] || credentials[:api_key]
@@ -20,6 +21,7 @@ defmodule Jido.Connect.Salesforce.Client.Objects do
   end
 
   @doc "Gets a single Salesforce record by SObject type and ID."
+  @spec get_record(map(), map()) :: {:ok, map()} | {:error, term()}
   def get_record(%{sobject_type: type, record_id: id} = params, credentials)
       when is_binary(type) and is_binary(id) and is_map(credentials) do
     access_token = credentials[:access_token] || credentials[:api_key]
@@ -38,6 +40,7 @@ defmodule Jido.Connect.Salesforce.Client.Objects do
   end
 
   @doc "Creates a new Salesforce record for a generic SObject type."
+  @spec create_record(map(), map()) :: {:ok, map()} | {:error, term()}
   def create_record(%{sobject_type: type} = params, credentials)
       when is_binary(type) and is_map(credentials) do
     access_token = credentials[:access_token] || credentials[:api_key]
@@ -51,6 +54,7 @@ defmodule Jido.Connect.Salesforce.Client.Objects do
   end
 
   @doc "Updates an existing Salesforce record for a generic SObject type."
+  @spec update_record(map(), map()) :: {:ok, map()} | {:error, term()}
   def update_record(%{sobject_type: type, record_id: id} = params, credentials)
       when is_binary(type) and is_binary(id) and is_map(credentials) do
     access_token = credentials[:access_token] || credentials[:api_key]
@@ -64,6 +68,7 @@ defmodule Jido.Connect.Salesforce.Client.Objects do
   end
 
   @doc "Describes a Salesforce SObject's metadata."
+  @spec describe_object(map(), map()) :: {:ok, map()} | {:error, term()}
   def describe_object(%{sobject_type: type} = _params, credentials)
       when is_binary(type) and is_map(credentials) do
     access_token = credentials[:access_token] || credentials[:api_key]
@@ -76,6 +81,7 @@ defmodule Jido.Connect.Salesforce.Client.Objects do
   end
 
   @doc "Lists recently modified records for a given SObject type using SOQL."
+  @spec list_recent(map(), map()) :: {:ok, map()} | {:error, term()}
   def list_recent(%{sobject_type: type} = params, credentials)
       when is_binary(type) and is_map(credentials) do
     fields = Map.get(params, :fields, @default_list_fields)
@@ -94,6 +100,7 @@ defmodule Jido.Connect.Salesforce.Client.Objects do
   end
 
   @doc "Fetches the next page of a paginated SOQL query result using nextRecordsUrl."
+  @spec query_more(map(), map()) :: {:ok, map()} | {:error, term()}
   def query_more(%{next_records_url: url} = _params, credentials)
       when is_binary(url) and is_map(credentials) do
     access_token = credentials[:access_token] || credentials[:api_key]

@@ -13,15 +13,15 @@ defmodule JidoConnectAsana.PublicAPITest do
   end
 
   public_api Jido.Connect.Asana.Client.Response do
-    @function handle_empty_response: 1
-    @function handle_project_list_response: 1
-    @function handle_story_list_response: 1
-    @function handle_story_response: 1
-    @function handle_task_list_response: 1
-    @function handle_task_response: 1
-    @function handle_user_list_response: 1
-    @function handle_user_response: 1
-    @function handle_workspace_list_response: 1
+    @spec handle_empty_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_project_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_story_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_story_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_task_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_task_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_user_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_user_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_workspace_list_response(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Asana.Client.Stories do
@@ -88,7 +88,6 @@ defmodule JidoConnectAsana.PublicAPITest do
     @function create_story: 4
     @function create_task: 2
     @function create_task: 3
-    @function credential_token: 1
     @function get_task: 2
     @function get_task: 3
     @function get_user: 2
@@ -107,11 +106,12 @@ defmodule JidoConnectAsana.PublicAPITest do
     @function remove_task_project: 4
     @function remove_task_tag: 3
     @function remove_task_tag: 4
-    @function resolve: 1
     @function search_tasks: 2
     @function search_tasks: 3
     @function update_task: 3
     @function update_task: 4
+    @spec credential_token(map()) :: String.t() | nil
+    @spec resolve(map()) :: module()
   end
 
   public_api Jido.Connect.Asana.CustomField do

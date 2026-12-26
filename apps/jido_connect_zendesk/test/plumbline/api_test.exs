@@ -19,12 +19,12 @@ defmodule JidoConnectZendesk.PublicAPITest do
   end
 
   public_api Jido.Connect.Zendesk.Client.Response do
-    @function handle_comment_write_response: 1
-    @function handle_list_response: 2
-    @function handle_map_response: 1
-    @function handle_search_response: 2
-    @function handle_ticket_response: 1
-    @function handle_ticket_write_response: 1
+    @spec handle_comment_write_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_list_response(term(), String.t() | atom()) :: {:error, term()} | {:ok, map()}
+    @spec handle_map_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_search_response(term(), String.t() | atom()) :: {:error, term()} | {:ok, map()}
+    @spec handle_ticket_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_ticket_write_response(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Zendesk.Client.Transport do
@@ -42,25 +42,28 @@ defmodule JidoConnectZendesk.PublicAPITest do
 
   public_api Jido.Connect.Zendesk.Client do
     @function add_ticket_comment: 3
-    @function add_ticket_comment: 4
     @function create_ticket: 2
-    @function create_ticket: 3
-    @function credential_token: 1
     @function get_ticket: 2
-    @function get_ticket: 3
     @function list_organizations: 1
-    @function list_organizations: 2
     @function list_ticket_comments: 2
-    @function list_ticket_comments: 3
     @function list_tickets: 1
-    @function list_tickets: 2
     @function list_users: 1
-    @function list_users: 2
-    @function resolve: 1
     @function search_tickets: 2
-    @function search_tickets: 3
     @function update_ticket: 3
-    @function update_ticket: 4
+    @spec add_ticket_comment(integer(), map(), String.t(), keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec create_ticket(map(), String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec credential_token(map()) :: String.t() | nil
+    @spec get_ticket(integer(), String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec list_organizations(String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec list_ticket_comments(integer(), String.t(), keyword()) ::
+            {:error, term()} | {:ok, map()}
+    @spec list_tickets(String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec list_users(String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec resolve(map()) :: module()
+    @spec search_tickets(String.t(), String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec update_ticket(integer(), map(), String.t(), keyword()) ::
+            {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Zendesk.Comment do
@@ -192,7 +195,7 @@ defmodule JidoConnectZendesk.PublicAPITest do
   end
 
   public_api Jido.Connect.Zendesk.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Zendesk.Tag do

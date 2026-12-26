@@ -35,7 +35,7 @@ defmodule Jido.Connect.HubSpot.Handlers.Triggers.ContactChangedPoller do
   end
 
   defp initialize_checkpoint(client, config, access_token) do
-    fetch_contact_pages(client, config, access_token, [], nil, MapSet.new(), emit?: false)
+    fetch_contact_pages(client, config, access_token, [], nil, %{}, emit?: false)
   end
 
   defp poll_changes(client, config, checkpoint, access_token) do
@@ -43,7 +43,7 @@ defmodule Jido.Connect.HubSpot.Handlers.Triggers.ContactChangedPoller do
       build_search_params(config, checkpoint)
       |> Map.put(:updated_min, checkpoint)
 
-    fetch_contact_pages(client, params, access_token, [], nil, MapSet.new(), emit?: true)
+    fetch_contact_pages(client, params, access_token, [], nil, %{}, emit?: true)
   end
 
   defp build_search_params(config, checkpoint) do
@@ -86,37 +86,9 @@ defmodule Jido.Connect.HubSpot.Handlers.Triggers.ContactChangedPoller do
 
       latest_updated = latest_updated_from_items(items) || latest_updated
 
-      after_cursor = get_in(resp, [:pagination, :after])
+      after_cursor = Map.get(Map.get(resp, :pagination) || %{}, :after)
 
-      case after_cursor do
-        nil ->
-          checkpoint = latest_updated || Map.get(params, :updated_min)
-
-          if checkpoint in [nil, ""] do
-            Checkpoint.invalid_response(
-              "HubSpot contact list response contained no contacts with updated timestamps"
-            )
-          else
-            {:ok, %{signals: dedupe_signals(signals), checkpoint: checkpoint}}
-          end
-
-        cursor ->
-          if MapSet.member?(seen, cursor) do
-            Checkpoint.invalid_response("HubSpot contact list response repeated paging cursor", %{
-              after: cursor
-            })
-          else
-            fetch_contact_pages(
-              client,
-              Map.put(params, :after, cursor),
-              access_token,
-              signals,
-              latest_updated,
-              MapSet.put(seen, cursor),
-              opts
-            )
-          end
-      end
+      next_page(after_cursor, client, params, access_token, signals, latest_updated, seen, opts)
     end
   end
 
@@ -174,12 +146,43 @@ defmodule Jido.Connect.HubSpot.Handlers.Triggers.ContactChangedPoller do
 
   defp public_map(struct) when is_struct(struct), do: struct |> Map.from_struct() |> public_map()
   defp public_map(map) when is_map(map), do: map
-  defp public_map(value), do: value
 
   defp fetch_client(%{hubspot_client: client}) when is_atom(client), do: {:ok, client}
   defp fetch_client(_credentials), do: {:ok, Client}
 
   defp credential_token(credentials) do
     Map.get(credentials, :api_key) || Map.get(credentials, :access_token)
+  end
+
+  defp next_page(after_cursor, client, params, access_token, signals, latest_updated, seen, opts) do
+    case after_cursor do
+      nil ->
+        checkpoint = latest_updated || Map.get(params, :updated_min)
+
+        if checkpoint in [nil, ""] do
+          Checkpoint.invalid_response(
+            "HubSpot contact list response contained no contacts with updated timestamps"
+          )
+        else
+          {:ok, %{signals: dedupe_signals(signals), checkpoint: checkpoint}}
+        end
+
+      cursor ->
+        if Map.has_key?(seen, cursor) do
+          Checkpoint.invalid_response("HubSpot contact list response repeated paging cursor", %{
+            after: cursor
+          })
+        else
+          fetch_contact_pages(
+            client,
+            Map.put(params, :after, cursor),
+            access_token,
+            signals,
+            latest_updated,
+            Map.put(seen, cursor, true),
+            opts
+          )
+        end
+    end
   end
 end

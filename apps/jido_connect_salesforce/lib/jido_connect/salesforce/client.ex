@@ -29,15 +29,18 @@ defmodule Jido.Connect.Salesforce.Client do
   lease), that module is used. Otherwise falls back to
   `Jido.Connect.Salesforce.Client`.
   """
+  @spec resolve(map()) :: module()
   def resolve(%{salesforce_client: client}) when is_atom(client), do: client
   def resolve(_credentials), do: __MODULE__
 
   @doc "Extracts the bearer token from credential fields."
+  @spec credential_token(map()) :: String.t() | nil
   def credential_token(credentials) do
     Map.get(credentials, :access_token)
   end
 
   @doc "Extracts the Salesforce instance URL from credential fields."
+  @spec instance_url(map()) :: String.t() | nil
   def instance_url(credentials) do
     Map.get(credentials, :instance_url) || Transport.default_instance_url()
   end

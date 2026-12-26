@@ -11,10 +11,8 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.AddNote do
          {:ok, body} <- validate_body(Map.get(input, :body)),
          {:ok, admin_id} <- validate_admin_id(Map.get(input, :admin_id)),
          {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, part} <-
-           client.add_note(conversation_id, %{body: body, admin_id: admin_id}, token, []) do
-      {:ok, part}
+         token <- Client.credential_token(credentials) do
+      client.add_note(conversation_id, %{body: body, admin_id: admin_id}, token, [])
     end
   end
 

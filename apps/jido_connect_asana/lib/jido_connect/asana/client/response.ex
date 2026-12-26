@@ -9,6 +9,7 @@ defmodule Jido.Connect.Asana.Client.Response do
   # ---------------------------------------------------------------------------
 
   @doc "Handles an Asana workspace list response."
+  @spec handle_workspace_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_workspace_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Map.get(body, "data") do
@@ -34,6 +35,7 @@ defmodule Jido.Connect.Asana.Client.Response do
   # ---------------------------------------------------------------------------
 
   @doc "Handles an Asana project list response."
+  @spec handle_project_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_project_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Map.get(body, "data") do
@@ -59,6 +61,7 @@ defmodule Jido.Connect.Asana.Client.Response do
   # ---------------------------------------------------------------------------
 
   @doc "Handles an Asana task list response."
+  @spec handle_task_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_task_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Map.get(body, "data") do
@@ -80,6 +83,7 @@ defmodule Jido.Connect.Asana.Client.Response do
   def handle_task_list_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles an Asana single task get response."
+  @spec handle_task_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_task_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Map.get(body, "data") do
@@ -102,6 +106,7 @@ defmodule Jido.Connect.Asana.Client.Response do
   # ---------------------------------------------------------------------------
 
   @doc "Handles an Asana story list response."
+  @spec handle_story_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_story_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Map.get(body, "data") do
@@ -123,6 +128,7 @@ defmodule Jido.Connect.Asana.Client.Response do
   def handle_story_list_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles an Asana single story (comment) response."
+  @spec handle_story_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_story_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Map.get(body, "data") do
@@ -141,6 +147,7 @@ defmodule Jido.Connect.Asana.Client.Response do
   def handle_story_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles an Asana empty 200 response (add/remove project/tag)."
+  @spec handle_empty_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_empty_response({:ok, %{status: status}}) when status in 200..299 do
     {:ok, %{}}
   end
@@ -152,6 +159,7 @@ defmodule Jido.Connect.Asana.Client.Response do
   # ---------------------------------------------------------------------------
 
   @doc "Handles an Asana single user get response."
+  @spec handle_user_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_user_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Map.get(body, "data") do
@@ -170,6 +178,7 @@ defmodule Jido.Connect.Asana.Client.Response do
   def handle_user_response(response), do: Transport.handle_error_response(response)
 
   @doc "Handles an Asana user list response."
+  @spec handle_user_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_user_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Map.get(body, "data") do

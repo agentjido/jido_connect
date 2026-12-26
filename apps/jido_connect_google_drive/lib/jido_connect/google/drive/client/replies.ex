@@ -3,6 +3,8 @@ defmodule Jido.Connect.Google.Drive.Client.Replies do
 
   alias Jido.Connect.Google.Drive.Client.{Params, Response, Transport}
 
+  @doc "Calls the Google Drive `list_replies` operation with `file_id`, `comment_id`."
+  @spec list_replies(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_replies(%{file_id: file_id, comment_id: comment_id} = params, access_token)
       when is_binary(file_id) and is_binary(comment_id) and is_binary(access_token) do
     access_token
@@ -14,6 +16,8 @@ defmodule Jido.Connect.Google.Drive.Client.Replies do
     |> Response.handle_reply_list_response()
   end
 
+  @doc "Calls the Google Drive `get_reply` operation with `file_id`, `comment_id`, `reply_id`."
+  @spec get_reply(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_reply(
         %{file_id: file_id, comment_id: comment_id, reply_id: reply_id} = params,
         access_token
@@ -30,6 +34,8 @@ defmodule Jido.Connect.Google.Drive.Client.Replies do
     |> Response.handle_reply_response()
   end
 
+  @doc "Calls the Google Drive `create_reply` operation with `file_id`, `comment_id`."
+  @spec create_reply(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_reply(%{file_id: file_id, comment_id: comment_id} = params, access_token)
       when is_binary(file_id) and is_binary(comment_id) and is_binary(access_token) do
     access_token
@@ -42,6 +48,8 @@ defmodule Jido.Connect.Google.Drive.Client.Replies do
     |> Response.handle_reply_response()
   end
 
+  @doc "Calls the Google Drive `update_reply` operation with `file_id`, `comment_id`, `reply_id`."
+  @spec update_reply(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def update_reply(
         %{file_id: file_id, comment_id: comment_id, reply_id: reply_id} = params,
         access_token
@@ -59,6 +67,8 @@ defmodule Jido.Connect.Google.Drive.Client.Replies do
     |> Response.handle_reply_response()
   end
 
+  @doc "Calls the Google Drive `delete_reply` operation with `file_id`, `comment_id`, `reply_id`."
+  @spec delete_reply(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def delete_reply(
         %{file_id: file_id, comment_id: comment_id, reply_id: reply_id} = params,
         access_token

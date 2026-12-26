@@ -10,11 +10,11 @@ defmodule Jido.Connect.Zendesk.Handlers.Triggers.CommentChangedWebhookTest do
         "id" => "wh-invocation-003",
         "account_id" => "example",
         "ticket" => %{
-          "id" => 12345,
+          "id" => 12_345,
           "subject" => "Cannot reset password"
         },
         "current" => %{
-          "id" => 50001,
+          "id" => 50_001,
           "body" => "Please check your spam folder.",
           "html_body" => "<p>Please check your spam folder.</p>",
           "public" => true,
@@ -26,11 +26,11 @@ defmodule Jido.Connect.Zendesk.Handlers.Triggers.CommentChangedWebhookTest do
       assert {:ok, signal} = CommentChangedWebhook.normalize_signal(delivery)
       assert signal.event_type == "Comment Created"
       assert signal.change_type == "created"
-      assert signal.comment_id == 50001
+      assert signal.comment_id == 50_001
       assert signal.comment_body == "Please check your spam folder."
       assert signal.comment_public == true
       assert signal.comment_author_id == 9001
-      assert signal.ticket_id == 12345
+      assert signal.ticket_id == 12_345
       assert signal.ticket_subject == "Cannot reset password"
     end
 
@@ -48,7 +48,7 @@ defmodule Jido.Connect.Zendesk.Handlers.Triggers.CommentChangedWebhookTest do
     test "returns error when ticket context is missing" do
       delivery = %{
         "type" => "Comment Created",
-        "current" => %{"id" => 50001, "body" => "hello"},
+        "current" => %{"id" => 50_001, "body" => "hello"},
         "ticket" => nil
       }
 

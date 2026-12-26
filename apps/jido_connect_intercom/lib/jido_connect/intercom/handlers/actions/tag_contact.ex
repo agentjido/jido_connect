@@ -9,9 +9,8 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.TagContact do
     with {:ok, name} <- validate_name(Map.get(input, :name)),
          {:ok, contact_ids} <- validate_contact_ids(Map.get(input, :contact_ids)),
          {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, tag} <- client.tag_contact(name, contact_ids, token, []) do
-      {:ok, tag}
+         token <- Client.credential_token(credentials) do
+      client.tag_contact(name, contact_ids, token, [])
     end
   end
 

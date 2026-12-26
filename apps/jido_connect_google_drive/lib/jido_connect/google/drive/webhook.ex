@@ -7,7 +7,7 @@ defmodule Jido.Connect.Google.Drive.Webhook do
   turn the accepted delivery into the trigger signal shape.
   """
 
-  alias Jido.Connect.{Data, Error, WebhookDelivery}
+  alias Jido.Connect.{Data, Error, Security, WebhookDelivery}
   alias Jido.Connect.Webhook, as: CoreWebhook
 
   @required_headers %{
@@ -52,7 +52,7 @@ defmodule Jido.Connect.Google.Drive.Webhook do
         {:error,
          Error.auth("Google Drive webhook channel token is required", reason: :missing_token)}
 
-      Jido.Connect.Security.secure_compare?(token, expected_token) ->
+      Security.secure_compare?(token, expected_token) ->
         :ok
 
       true ->

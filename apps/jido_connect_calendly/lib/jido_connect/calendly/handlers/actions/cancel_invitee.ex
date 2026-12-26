@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Calendly.Handlers.Actions.CancelInvitee do
   @moduledoc false
 
-  alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Calendly.Handlers.Actions.ResourceHelpers
+  alias Jido.Connect.{Data, Error}
 
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do

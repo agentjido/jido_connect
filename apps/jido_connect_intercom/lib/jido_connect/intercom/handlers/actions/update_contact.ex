@@ -8,9 +8,8 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.UpdateContact do
   def run(input, %{credentials: credentials}) do
     with {:ok, contact_id} <- validate_contact_id(Map.get(input, :contact_id)),
          {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, contact} <- client.update_contact(contact_id, input, token, []) do
-      {:ok, contact}
+         token <- Client.credential_token(credentials) do
+      client.update_contact(contact_id, input, token, [])
     end
   end
 

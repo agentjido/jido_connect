@@ -142,7 +142,7 @@ defmodule Jido.Connect.Calendly.Actions.ReadTest do
           assert :pagination in output_names
 
         :get ->
-          assert length(output_names) >= 1
+          assert output_names != []
       end
     end
   end

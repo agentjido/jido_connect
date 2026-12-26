@@ -6,13 +6,11 @@ defmodule Jido.Connect.Linear.Handlers.Actions.ListComments do
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, result} <-
-           client.list_comments(input.issue_id, token,
-             first: Map.get(input, :first, 50),
-             after: Map.get(input, :after)
-           ) do
-      {:ok, result}
+         token <- Client.credential_token(credentials) do
+      client.list_comments(input.issue_id, token,
+        first: Map.get(input, :first, 50),
+        after: Map.get(input, :after)
+      )
     end
   end
 

@@ -5,6 +5,7 @@ defmodule Jido.Connect.Asana.Client.Users do
 
   @opt_fields ~w(name resource_type email photo workspaces)
 
+  @doc "Returns one user by its Asana ID."
   @spec get(String.t(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def get(user_gid, access_token, opts \\ [])
       when is_binary(user_gid) and is_binary(access_token) and is_list(opts) do
@@ -20,6 +21,7 @@ defmodule Jido.Connect.Asana.Client.Users do
     |> Response.handle_user_response()
   end
 
+  @doc "Lists users with the supplied filters and pagination options."
   @spec list(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list(access_token, opts \\ []) when is_binary(access_token) and is_list(opts) do
     params =

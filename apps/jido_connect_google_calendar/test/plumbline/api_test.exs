@@ -146,106 +146,106 @@ defmodule JidoConnectGoogleCalendar.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Calendar.Client.Acl do
-    @function create_acl: 2
-    @function delete_acl: 2
-    @function get_acl: 2
-    @function list_acl: 2
-    @function patch_acl: 2
-    @function update_acl: 2
-    @function watch_acl: 2
+    @spec create_acl(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_acl(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_acl(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_acl(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec patch_acl(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec update_acl(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec watch_acl(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Calendar.Client.CalendarList do
-    @function create_calendar_list_entry: 2
-    @function delete_calendar_list_entry: 2
-    @function get_calendar_list_entry: 2
-    @function list_calendars: 2
-    @function patch_calendar_list_entry: 2
-    @function update_calendar_list_entry: 2
-    @function watch_calendar_list: 2
+    @spec create_calendar_list_entry(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_calendar_list_entry(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_calendar_list_entry(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_calendars(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec patch_calendar_list_entry(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec update_calendar_list_entry(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec watch_calendar_list(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Calendar.Client.Calendars do
-    @function clear_calendar: 2
-    @function create_calendar: 2
-    @function delete_calendar: 2
-    @function get_calendar: 2
-    @function patch_calendar: 2
-    @function update_calendar: 2
+    @spec clear_calendar(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec create_calendar(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_calendar(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_calendar(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec patch_calendar(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec update_calendar(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Calendar.Client.Channels do
-    @function stop_channel: 2
+    @spec stop_channel(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Calendar.Client.Events do
-    @function create_event: 2
-    @function delete_event: 2
-    @function get_event: 2
-    @function list_event_instances: 2
-    @function list_events: 2
-    @function move_event: 2
-    @function update_event: 2
-    @function watch_events: 2
+    @spec create_event(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_event(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_event(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_event_instances(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_events(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec move_event(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec update_event(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec watch_events(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Calendar.Client.FreeBusy do
-    @function query_free_busy: 2
+    @spec query_free_busy(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Calendar.Client.Params do
-    @function acl_mutation_params: 1
-    @function acl_rule_body: 1
-    @function calendar_body: 1
-    @function calendar_list_entry_body: 1
-    @function calendar_list_mutation_params: 1
-    @function default_calendar_fields: 0
-    @function default_event_fields: 0
-    @function delete_event_params: 1
     @function destination_calendar_id: 1
-    @function event_create_body: 1
-    @function event_instances_params: 1
-    @function event_move_params: 1
-    @function event_mutation_params: 1
-    @function event_update_body: 1
-    @function free_busy_body: 1
-    @function get_acl_params: 1
-    @function get_calendar_params: 1
-    @function get_event_params: 1
-    @function list_acl_params: 1
-    @function list_calendars_params: 1
-    @function list_events_params: 1
-    @function stop_channel_body: 1
-    @function watch_channel_body: 1
-    @function watch_events_params: 1
+    @spec acl_mutation_params(map()) :: map()
+    @spec acl_rule_body(map()) :: map()
+    @spec calendar_body(map()) :: map()
+    @spec calendar_list_entry_body(map()) :: map()
+    @spec calendar_list_mutation_params(map()) :: map()
+    @spec default_calendar_fields() :: String.t()
+    @spec default_event_fields() :: String.t()
+    @spec delete_event_params(map()) :: map()
+    @spec event_create_body(map()) :: map()
+    @spec event_instances_params(map()) :: map()
+    @spec event_move_params(map()) :: map()
+    @spec event_mutation_params(map()) :: map()
+    @spec event_update_body(map()) :: map()
+    @spec free_busy_body(map()) :: map()
+    @spec get_acl_params(map()) :: map()
+    @spec get_calendar_params(map()) :: map()
+    @spec get_event_params(map()) :: map()
+    @spec list_acl_params(map()) :: map()
+    @spec list_calendars_params(map()) :: map()
+    @spec list_events_params(map()) :: map()
+    @spec stop_channel_body(map()) :: map()
+    @spec watch_channel_body(map()) :: map()
+    @spec watch_events_params(map()) :: map()
   end
 
   public_api Jido.Connect.Google.Calendar.Client.Response do
-    @function handle_acl_delete_response: 2
-    @function handle_acl_list_response: 2
-    @function handle_acl_rule_response: 2
-    @function handle_calendar_clear_response: 2
-    @function handle_calendar_delete_response: 2
-    @function handle_calendar_list_delete_response: 2
-    @function handle_calendar_list_response: 1
-    @function handle_calendar_response: 1
-    @function handle_channel_response: 1
-    @function handle_channel_stop_response: 2
-    @function handle_event_delete_response: 2
-    @function handle_event_list_response: 2
-    @function handle_event_response: 2
-    @function handle_free_busy_response: 1
+    @spec handle_acl_delete_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_acl_list_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_acl_rule_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_calendar_clear_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_calendar_delete_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_calendar_list_delete_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_calendar_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_calendar_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_channel_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_channel_stop_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_event_delete_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_event_list_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_event_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_free_busy_response(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Calendar.Client.Settings do
-    @function watch_settings: 2
+    @spec watch_settings(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Calendar.Client.Transport do
-    @function base_url: 0
     @function handle_error_response: 1
     @function invalid_success_response: 2
-    @function request: 1
+    @spec base_url() :: String.t()
+    @spec request(String.t()) :: Req.Request.t()
   end
 
   public_api Jido.Connect.Google.Calendar.Client do
@@ -405,7 +405,7 @@ defmodule JidoConnectGoogleCalendar.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Calendar.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Google.Calendar.Webhook do

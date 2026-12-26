@@ -42,9 +42,11 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   defdelegate default_about_fields, to: Fields, as: :about_metadata
 
   @doc "Default change metadata fields used by Drive change pollers."
+  @spec default_change_fields() :: String.t()
   def default_change_fields, do: Enum.join(@default_change_fields, ",")
 
   @doc "Builds query params for `files.list`."
+  @spec list_files_params(map()) :: map()
   def list_files_params(params) do
     %{
       q: Data.get(params, :query),
@@ -63,6 +65,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `files.get`."
+  @spec get_file_params(map()) :: map()
   def get_file_params(params) do
     %{
       fields: Data.get(params, :fields, default_file_fields()),
@@ -73,6 +76,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `about.get`."
+  @spec about_params(map()) :: map()
   def about_params(params) do
     %{
       fields: Data.get(params, :fields, default_about_fields())
@@ -81,6 +85,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for file create/copy/update responses."
+  @spec file_mutation_params(map()) :: map()
   def file_mutation_params(params) do
     %{
       fields: Data.get(params, :fields, default_file_fields()),
@@ -90,6 +95,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for multipart file uploads."
+  @spec file_upload_params(map()) :: map()
   def file_upload_params(params) do
     params
     |> file_mutation_params()
@@ -253,6 +259,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for metadata updates."
+  @spec file_update_params(map()) :: map()
   def file_update_params(params) do
     params
     |> file_mutation_params()
@@ -266,6 +273,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for Google Workspace file exports."
+  @spec file_export_params(map()) :: map()
   def file_export_params(params) do
     %{
       mimeType: Data.get(params, :mime_type)
@@ -274,6 +282,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for raw file downloads."
+  @spec file_download_params(map()) :: map()
   def file_download_params(params) do
     %{
       alt: "media",
@@ -283,6 +292,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for the size read that precedes a download with `max_bytes`."
+  @spec file_size_params(map()) :: map()
   def file_size_params(params) do
     %{
       fields: "size,mimeType",
@@ -340,6 +350,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for file deletes."
+  @spec file_delete_params(map()) :: map()
   def file_delete_params(params) do
     %{
       supportsAllDrives: Data.get(params, :supports_all_drives)
@@ -348,6 +359,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds a metadata JSON body for file create/copy/update requests."
+  @spec file_metadata_body(map()) :: map()
   def file_metadata_body(params) do
     %{
       name: Data.get(params, :name),
@@ -360,6 +372,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `permissions.list`."
+  @spec list_permissions_params(map()) :: map()
   def list_permissions_params(params) do
     %{
       pageSize: Data.get(params, :page_size, 100),
@@ -372,6 +385,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `permissions.create`."
+  @spec create_permission_params(map()) :: map()
   def create_permission_params(params) do
     %{
       fields: Data.get(params, :fields, default_permission_fields()),
@@ -385,6 +399,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `permissions.get`."
+  @spec get_permission_params(map()) :: map()
   def get_permission_params(params) do
     %{
       fields: Data.get(params, :fields, default_permission_fields()),
@@ -395,6 +410,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `permissions.update`."
+  @spec update_permission_params(map()) :: map()
   def update_permission_params(params) do
     %{
       fields: Data.get(params, :fields, default_permission_fields()),
@@ -407,6 +423,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `permissions.delete`."
+  @spec delete_permission_params(map()) :: map()
   def delete_permission_params(params) do
     %{
       supportsAllDrives: Data.get(params, :supports_all_drives),
@@ -416,6 +433,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds a JSON body for permission create requests."
+  @spec permission_body(map()) :: map()
   def permission_body(params) do
     %{
       type: Data.get(params, :type),
@@ -429,6 +447,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds a JSON body for permission update requests."
+  @spec permission_update_body(map()) :: map()
   def permission_update_body(params) do
     %{
       role: Data.get(params, :role),
@@ -439,6 +458,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `revisions.list`."
+  @spec list_revisions_params(map()) :: map()
   def list_revisions_params(params) do
     %{
       pageSize: Data.get(params, :page_size, 100),
@@ -449,6 +469,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `revisions.get`."
+  @spec get_revision_params(map()) :: map()
   def get_revision_params(params) do
     %{
       fields: Data.get(params, :fields, default_revision_fields()),
@@ -458,6 +479,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `revisions.update`."
+  @spec update_revision_params(map()) :: map()
   def update_revision_params(params) do
     %{
       fields: Data.get(params, :fields, default_revision_fields())
@@ -466,6 +488,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds a JSON body for revision update requests."
+  @spec revision_body(map()) :: map()
   def revision_body(params) do
     %{
       keepForever: Data.get(params, :keep_forever),
@@ -477,6 +500,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `comments.list`."
+  @spec list_comments_params(map()) :: map()
   def list_comments_params(params) do
     %{
       fields: Data.get(params, :fields, comment_list_fields()),
@@ -489,6 +513,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `comments.get`."
+  @spec get_comment_params(map()) :: map()
   def get_comment_params(params) do
     %{
       fields: Data.get(params, :fields, default_comment_fields()),
@@ -498,6 +523,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for comment create/update responses."
+  @spec comment_mutation_params(map()) :: map()
   def comment_mutation_params(params) do
     %{
       fields: Data.get(params, :fields, default_comment_fields())
@@ -506,6 +532,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds a JSON body for comment create/update requests."
+  @spec comment_body(map()) :: map()
   def comment_body(params) do
     %{
       content: Data.get(params, :content),
@@ -516,6 +543,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `replies.list`."
+  @spec list_replies_params(map()) :: map()
   def list_replies_params(params) do
     %{
       fields: Data.get(params, :fields, reply_list_fields()),
@@ -527,6 +555,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `replies.get`."
+  @spec get_reply_params(map()) :: map()
   def get_reply_params(params) do
     %{
       fields: Data.get(params, :fields, default_reply_fields()),
@@ -536,6 +565,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for reply create/update responses."
+  @spec reply_mutation_params(map()) :: map()
   def reply_mutation_params(params) do
     %{
       fields: Data.get(params, :fields, default_reply_fields())
@@ -544,6 +574,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds a JSON body for reply create/update requests."
+  @spec reply_body(map()) :: map()
   def reply_body(params) do
     %{
       content: Data.get(params, :content),
@@ -553,6 +584,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `drives.list`."
+  @spec list_shared_drives_params(map()) :: map()
   def list_shared_drives_params(params) do
     %{
       fields: Data.get(params, :fields, shared_drive_list_fields()),
@@ -565,6 +597,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `drives.get`."
+  @spec get_shared_drive_params(map()) :: map()
   def get_shared_drive_params(params) do
     %{
       fields: Data.get(params, :fields, default_shared_drive_fields()),
@@ -574,6 +607,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `drives.create`."
+  @spec create_shared_drive_params(map()) :: map()
   def create_shared_drive_params(params) do
     %{
       fields: Data.get(params, :fields, default_shared_drive_fields()),
@@ -583,6 +617,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `drives.update`."
+  @spec update_shared_drive_params(map()) :: map()
   def update_shared_drive_params(params) do
     %{
       fields: Data.get(params, :fields, default_shared_drive_fields()),
@@ -592,6 +627,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `drives.delete`."
+  @spec delete_shared_drive_params(map()) :: map()
   def delete_shared_drive_params(params) do
     %{
       useDomainAdminAccess: Data.get(params, :use_domain_admin_access),
@@ -601,6 +637,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `drives.hide` and `drives.unhide`."
+  @spec shared_drive_visibility_params(map()) :: map()
   def shared_drive_visibility_params(params) do
     %{
       fields: Data.get(params, :fields, default_shared_drive_fields())
@@ -609,6 +646,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds a JSON body for shared-drive create/update requests."
+  @spec shared_drive_body(map()) :: map()
   def shared_drive_body(params) do
     %{
       name: Data.get(params, :name),
@@ -620,6 +658,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `changes.getStartPageToken`."
+  @spec start_page_token_params(map()) :: map()
   def start_page_token_params(params) do
     %{
       driveId: Data.get(params, :drive_id),
@@ -629,6 +668,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `changes.list`."
+  @spec list_changes_params(map()) :: map()
   def list_changes_params(params) do
     %{
       pageToken: Data.get(params, :page_token),
@@ -645,6 +685,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `changes.watch`."
+  @spec watch_changes_params(map()) :: map()
   def watch_changes_params(params) do
     %{
       driveId: Data.get(params, :drive_id),
@@ -663,6 +704,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds query params for `files.watch`."
+  @spec watch_file_params(map()) :: map()
   def watch_file_params(params) do
     %{
       supportsAllDrives: Data.get(params, :supports_all_drives),
@@ -674,6 +716,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds a channel JSON body for Drive watch requests."
+  @spec watch_channel_body(map()) :: map()
   def watch_channel_body(params) do
     %{
       id: Data.get(params, :channel_id),
@@ -688,6 +731,7 @@ defmodule Jido.Connect.Google.Drive.Client.Params do
   end
 
   @doc "Builds a channel JSON body for `channels.stop`."
+  @spec stop_channel_body(map()) :: map()
   def stop_channel_body(params) do
     %{
       id: Data.get(params, :channel_id),

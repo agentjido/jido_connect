@@ -88,7 +88,7 @@ defmodule Jido.Connect.ZendeskTest do
              name: "zendesk",
              module: Jido.Connect.Zendesk.Plugin,
              actions: actions
-           } = Jido.Connect.Zendesk.Plugin.plugin_spec()
+           } = Zendesk.Plugin.plugin_spec()
 
     assert length(actions) == 9
   end

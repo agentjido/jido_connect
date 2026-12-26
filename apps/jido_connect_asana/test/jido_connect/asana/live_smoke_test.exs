@@ -27,6 +27,9 @@ defmodule Jido.Connect.Asana.LiveSmokeTest do
 
   # ── Env guard ─────────────────────────────────────────────────────────
 
+  alias Jido.Connect.Asana.Handlers.Actions
+  alias Jido.Connect.Asana.Webhook
+
   defp access_token do
     System.get_env("ASANA_ACCESS_TOKEN")
   end
@@ -54,7 +57,7 @@ defmodule Jido.Connect.Asana.LiveSmokeTest do
   describe "list workspaces (live)" do
     test "returns a page of workspaces" do
       assert {:ok, result} =
-               Jido.Connect.Asana.Handlers.Actions.ListWorkspaces.run(
+               Actions.ListWorkspaces.run(
                  %{limit: 5},
                  credentials()
                )
@@ -75,7 +78,7 @@ defmodule Jido.Connect.Asana.LiveSmokeTest do
 
       if workspace_gid && workspace_gid != "" do
         assert {:ok, result} =
-                 Jido.Connect.Asana.Handlers.Actions.ListUsers.run(
+                 Actions.ListUsers.run(
                    %{workspace: workspace_gid, limit: 5},
                    credentials()
                  )
@@ -93,7 +96,7 @@ defmodule Jido.Connect.Asana.LiveSmokeTest do
 
       if task_gid && task_gid != "" do
         assert {:ok, result} =
-                 Jido.Connect.Asana.Handlers.Actions.GetTask.run(
+                 Actions.GetTask.run(
                    %{task_gid: task_gid},
                    credentials()
                  )
@@ -110,9 +113,9 @@ defmodule Jido.Connect.Asana.LiveSmokeTest do
       secret = System.get_env("ASANA_WEBHOOK_SECRET") || "test-secret"
 
       body = ~s({"events":[{"resource":{"gid":"1"},"action":"changed"}]})
-      computed = Jido.Connect.Asana.Webhook.compute_signature(body, secret)
+      computed = Webhook.compute_signature(body, secret)
 
-      assert :ok = Jido.Connect.Asana.Webhook.verify_signature(computed, computed)
+      assert :ok = Webhook.verify_signature(computed, computed)
     end
   end
 end

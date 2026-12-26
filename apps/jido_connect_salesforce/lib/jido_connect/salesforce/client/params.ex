@@ -15,11 +15,15 @@ defmodule Jido.Connect.Salesforce.Client.Params do
     "LastModifiedDate"
   ]
 
+  @doc "Returns the default contact fields."
+  @spec default_contact_fields() :: [String.t()]
   def default_contact_fields, do: @default_contact_fields
 
   @doc "Builds a SOQL query for contact list requests."
+  @spec contacts_soql(keyword() | map()) :: String.t()
   def contacts_soql(opts \\ []) do
-    fields = Data.get(opts, :fields, @default_contact_fields)
+    opts = Map.new(opts)
+    fields = Data.get(opts, :fields) || @default_contact_fields
     where = Data.get(opts, :where)
     limit = Data.get(opts, :limit)
     offset = Data.get(opts, :offset)
@@ -50,6 +54,7 @@ defmodule Jido.Connect.Salesforce.Client.Params do
   end
 
   @doc "Builds the JSON body for contact create/update requests."
+  @spec contact_write_body(map()) :: map()
   def contact_write_body(params) do
     build_properties(params, %{
       first_name: "FirstName",
@@ -62,6 +67,7 @@ defmodule Jido.Connect.Salesforce.Client.Params do
   end
 
   @doc "Builds the JSON body for lead create/update requests."
+  @spec lead_write_body(map()) :: map()
   def lead_write_body(params) do
     build_properties(params, %{
       first_name: "FirstName",
@@ -77,6 +83,7 @@ defmodule Jido.Connect.Salesforce.Client.Params do
   end
 
   @doc "Builds the JSON body for task create/update requests."
+  @spec task_write_body(map()) :: map()
   def task_write_body(params) do
     build_properties(params, %{
       subject: "Subject",
@@ -91,6 +98,7 @@ defmodule Jido.Connect.Salesforce.Client.Params do
   end
 
   @doc "Builds the JSON body for a generic SObject create/update request."
+  @spec record_write_body(map()) :: map()
   def record_write_body(params) do
     extra = Data.get(params, :properties, %{}) || %{}
     fields = Data.get(params, :fields, %{}) || %{}

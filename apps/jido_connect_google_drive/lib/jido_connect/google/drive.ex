@@ -3,6 +3,8 @@ defmodule Jido.Connect.Google.Drive do
   Google Drive integration authored with the `Jido.Connect` Spark DSL.
   """
 
+  alias Jido.Connect.Google.Scopes
+
   use Jido.Connect,
     fragments: [
       Jido.Connect.Google.Drive.Actions.About,
@@ -118,12 +120,12 @@ defmodule Jido.Connect.Google.Drive do
       lease_fields([:access_token])
 
       scopes(
-        Jido.Connect.Google.Scopes.user_default() ++
-          Jido.Connect.Google.Scopes.product(:drive)
+        Scopes.user_default() ++
+          Scopes.product(:drive)
       )
 
-      default_scopes(Jido.Connect.Google.Scopes.user_default())
-      optional_scopes(Jido.Connect.Google.Scopes.product(:drive))
+      default_scopes(Scopes.user_default())
+      optional_scopes(Scopes.product(:drive))
       pkce?(true)
       refresh?(true)
       revoke?(true)
@@ -136,9 +138,9 @@ defmodule Jido.Connect.Google.Drive do
       setup(:google_service_account_jwt)
       credential_fields([:client_email, :private_key, :private_key_id])
       lease_fields([:access_token])
-      scopes(Jido.Connect.Google.Scopes.product(:drive))
+      scopes(Scopes.product(:drive))
       default_scopes([])
-      optional_scopes(Jido.Connect.Google.Scopes.product(:drive))
+      optional_scopes(Scopes.product(:drive))
     end
 
     domain_delegated_service_account :domain_delegated_service_account do
@@ -148,9 +150,9 @@ defmodule Jido.Connect.Google.Drive do
       setup(:google_domain_wide_delegation)
       credential_fields([:client_email, :private_key, :private_key_id, :subject])
       lease_fields([:access_token])
-      scopes(Jido.Connect.Google.Scopes.product(:drive))
+      scopes(Scopes.product(:drive))
       default_scopes([])
-      optional_scopes(Jido.Connect.Google.Scopes.product(:drive))
+      optional_scopes(Scopes.product(:drive))
     end
   end
 

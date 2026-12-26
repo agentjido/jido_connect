@@ -49,11 +49,18 @@ defmodule Jido.Connect.HubSpot.Client.Params do
     "lastmodifieddate"
   ]
 
+  @doc "Returns the default contact properties."
+  @spec default_contact_properties() :: [String.t()]
   def default_contact_properties, do: @default_contact_properties
+  @doc "Returns the default company properties."
+  @spec default_company_properties() :: [String.t()]
   def default_company_properties, do: @default_company_properties
+  @doc "Returns the default deal properties."
+  @spec default_deal_properties() :: [String.t()]
   def default_deal_properties, do: @default_deal_properties
 
   @doc "Builds query params for CRM object get requests."
+  @spec get_params(map(), keyword() | map()) :: keyword()
   def get_params(params, defaults) do
     properties = Data.get(params, :properties, Data.get(defaults, :properties, []))
 
@@ -67,6 +74,7 @@ defmodule Jido.Connect.HubSpot.Client.Params do
   end
 
   @doc "Builds query params for CRM object list requests."
+  @spec list_params(map(), keyword() | map()) :: keyword()
   def list_params(params, defaults) do
     properties = Data.get(params, :properties, Data.get(defaults, :properties, []))
 
@@ -82,6 +90,7 @@ defmodule Jido.Connect.HubSpot.Client.Params do
   end
 
   @doc "Builds the JSON body for CRM object search requests."
+  @spec search_body(map(), keyword() | map()) :: map()
   def search_body(params, defaults) do
     properties = Data.get(params, :properties, Data.get(defaults, :properties, []))
 
@@ -104,6 +113,7 @@ defmodule Jido.Connect.HubSpot.Client.Params do
   defp maybe_put_archived(body, _), do: body
 
   @doc "Builds the JSON body for contact create/update requests."
+  @spec contact_write_body(map()) :: map()
   def contact_write_body(params) do
     properties =
       build_properties(params, %{
@@ -121,6 +131,7 @@ defmodule Jido.Connect.HubSpot.Client.Params do
   end
 
   @doc "Builds the JSON body for deal create/update requests."
+  @spec deal_write_body(map()) :: map()
   def deal_write_body(params) do
     properties =
       build_properties(params, %{

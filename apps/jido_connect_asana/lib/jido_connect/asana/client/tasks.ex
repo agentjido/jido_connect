@@ -9,6 +9,7 @@ defmodule Jido.Connect.Asana.Client.Tasks do
 
   @search_opt_fields @get_opt_fields
 
+  @doc "Lists tasks with the supplied filters and pagination options."
   @spec list(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def list(access_token, opts \\ []) when is_binary(access_token) and is_list(opts) do
     params =
@@ -30,6 +31,7 @@ defmodule Jido.Connect.Asana.Client.Tasks do
     |> Response.handle_task_list_response()
   end
 
+  @doc "Returns one task by its Asana ID."
   @spec get(String.t(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def get(task_gid, access_token, opts \\ [])
       when is_binary(task_gid) and is_binary(access_token) and is_list(opts) do
@@ -46,6 +48,7 @@ defmodule Jido.Connect.Asana.Client.Tasks do
     |> Response.handle_task_response()
   end
 
+  @doc "Searches workspace tasks using the supplied filters."
   @spec search(String.t(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def search(workspace_gid, access_token, opts \\ [])
       when is_binary(workspace_gid) and is_binary(access_token) and is_list(opts) do
@@ -75,6 +78,7 @@ defmodule Jido.Connect.Asana.Client.Tasks do
     |> Response.handle_task_list_response()
   end
 
+  @doc "Creates an Asana task."
   @spec create(String.t(), map(), keyword()) :: {:ok, map()} | {:error, term()}
   def create(access_token, task_params, opts \\ [])
       when is_binary(access_token) and is_map(task_params) and is_list(opts) do
@@ -86,6 +90,7 @@ defmodule Jido.Connect.Asana.Client.Tasks do
     |> Response.handle_task_response()
   end
 
+  @doc "Updates the specified task."
   @spec update(String.t(), String.t(), map(), keyword()) :: {:ok, map()} | {:error, term()}
   def update(task_gid, access_token, task_params, opts \\ [])
       when is_binary(task_gid) and is_binary(access_token) and is_map(task_params) and
@@ -99,6 +104,7 @@ defmodule Jido.Connect.Asana.Client.Tasks do
     |> Response.handle_task_response()
   end
 
+  @doc "Adds the task to a project."
   @spec add_project(String.t(), String.t(), String.t(), keyword()) ::
           {:ok, map()} | {:error, term()}
   def add_project(task_gid, access_token, project_gid, opts \\ [])
@@ -113,6 +119,7 @@ defmodule Jido.Connect.Asana.Client.Tasks do
     |> Response.handle_empty_response()
   end
 
+  @doc "Removes the task from a project."
   @spec remove_project(String.t(), String.t(), String.t(), keyword()) ::
           {:ok, map()} | {:error, term()}
   def remove_project(task_gid, access_token, project_gid, opts \\ [])
@@ -127,6 +134,7 @@ defmodule Jido.Connect.Asana.Client.Tasks do
     |> Response.handle_empty_response()
   end
 
+  @doc "Adds a tag to the task."
   @spec add_tag(String.t(), String.t(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def add_tag(task_gid, access_token, tag_gid, opts \\ [])
       when is_binary(task_gid) and is_binary(access_token) and is_binary(tag_gid) and
@@ -140,6 +148,7 @@ defmodule Jido.Connect.Asana.Client.Tasks do
     |> Response.handle_empty_response()
   end
 
+  @doc "Removes a tag from the task."
   @spec remove_tag(String.t(), String.t(), String.t(), keyword()) ::
           {:ok, map()} | {:error, term()}
   def remove_tag(task_gid, access_token, tag_gid, opts \\ [])

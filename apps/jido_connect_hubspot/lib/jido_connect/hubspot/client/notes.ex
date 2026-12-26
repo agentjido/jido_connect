@@ -8,6 +8,7 @@ defmodule Jido.Connect.HubSpot.Client.Notes do
   @object_path "/crm/v3/objects/notes"
 
   @doc "Creates a HubSpot CRM note with optional associations."
+  @spec create_note(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_note(params, access_token) when is_map(params) and is_binary(access_token) do
     body = note_write_body(params)
 

@@ -6,13 +6,11 @@ defmodule Jido.Connect.Zendesk.Handlers.Actions.ListTicketComments do
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, result} <-
-           client.list_ticket_comments(input.ticket_id, token,
-             page: Map.get(input, :page),
-             per_page: Map.get(input, :per_page)
-           ) do
-      {:ok, result}
+         token <- Client.credential_token(credentials) do
+      client.list_ticket_comments(input.ticket_id, token,
+        page: Map.get(input, :page),
+        per_page: Map.get(input, :per_page)
+      )
     end
   end
 

@@ -11,10 +11,8 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.AssignConversation do
          :ok <- validate_assignee(input),
          {:ok, client} <- fetch_client(credentials),
          token <- Client.credential_token(credentials),
-         attrs <- build_assignment_attrs(input),
-         {:ok, part} <-
-           client.assign_conversation(conversation_id, attrs, token, []) do
-      {:ok, part}
+         attrs <- build_assignment_attrs(input) do
+      client.assign_conversation(conversation_id, attrs, token, [])
     end
   end
 

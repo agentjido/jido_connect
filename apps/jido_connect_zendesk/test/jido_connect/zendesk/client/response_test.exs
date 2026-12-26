@@ -11,7 +11,7 @@ defmodule Jido.Connect.Zendesk.Client.ResponseTest do
            status: 200,
            body: %{
              "ticket" => %{
-               "id" => 12345,
+               "id" => 12_345,
                "subject" => "Cannot reset password",
                "status" => "open",
                "priority" => "normal",
@@ -24,7 +24,7 @@ defmodule Jido.Connect.Zendesk.Client.ResponseTest do
          }}
 
       assert {:ok, ticket} = Response.handle_ticket_response(resp)
-      assert ticket.id == 12345
+      assert ticket.id == 12_345
       assert ticket.subject == "Cannot reset password"
       assert ticket.status == "open"
       assert ticket.tags == ["password"]
@@ -177,7 +177,7 @@ defmodule Jido.Connect.Zendesk.Client.ResponseTest do
            status: 201,
            body: %{
              "ticket" => %{
-               "id" => 99001,
+               "id" => 99_001,
                "subject" => "Login issue",
                "status" => "new",
                "priority" => "normal",
@@ -190,7 +190,7 @@ defmodule Jido.Connect.Zendesk.Client.ResponseTest do
          }}
 
       assert {:ok, ticket} = Response.handle_ticket_write_response(resp)
-      assert ticket.id == 99001
+      assert ticket.id == 99_001
       assert ticket.subject == "Login issue"
       assert ticket.status == "new"
       assert ticket.tags == ["urgent"]
@@ -234,11 +234,11 @@ defmodule Jido.Connect.Zendesk.Client.ResponseTest do
            status: 200,
            body: %{
              "audit" => %{
-               "ticket_id" => 12345,
+               "ticket_id" => 12_345,
                "events" => [
                  %{
                    "type" => "Comment",
-                   "id" => 60001,
+                   "id" => 60_001,
                    "body" => "Looking into this.",
                    "public" => true,
                    "author_id" => 9001,
@@ -250,11 +250,11 @@ defmodule Jido.Connect.Zendesk.Client.ResponseTest do
          }}
 
       assert {:ok, comment} = Response.handle_comment_write_response(resp)
-      assert comment.id == 60001
+      assert comment.id == 60_001
       assert comment.body == "Looking into this."
       assert comment.public == true
       assert comment.author_id == 9001
-      assert comment.ticket_id == 12345
+      assert comment.ticket_id == 12_345
     end
 
     test "extracts private comment from audit events" do
@@ -264,11 +264,11 @@ defmodule Jido.Connect.Zendesk.Client.ResponseTest do
            status: 200,
            body: %{
              "audit" => %{
-               "ticket_id" => 12345,
+               "ticket_id" => 12_345,
                "events" => [
                  %{
                    "type" => "Comment",
-                   "id" => 60002,
+                   "id" => 60_002,
                    "body" => "Internal note.",
                    "public" => false,
                    "author_id" => 9001,
@@ -291,7 +291,7 @@ defmodule Jido.Connect.Zendesk.Client.ResponseTest do
            status: 200,
            body: %{
              "audit" => %{
-               "ticket_id" => 12345,
+               "ticket_id" => 12_345,
                "events" => [
                  %{"type" => "Change", "value" => "solved"}
                ]

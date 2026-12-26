@@ -3,13 +3,16 @@ defmodule Jido.Connect.HubSpot.Handlers.Actions.ResourceHelpers do
 
   alias Jido.Connect.HubSpot.Client
 
+  @spec fetch_client(map()) :: {:ok, module()}
   def fetch_client(%{hubspot_client: client}) when is_atom(client), do: {:ok, client}
   def fetch_client(_credentials), do: {:ok, Client}
 
+  @spec credential_token(map()) :: String.t() | nil
   def credential_token(credentials) do
     Map.get(credentials, :api_key) || Map.get(credentials, :access_token)
   end
 
+  @spec public_map(term()) :: term()
   def public_map(struct) when is_struct(struct), do: struct |> Map.from_struct() |> public_map()
   def public_map(list) when is_list(list), do: Enum.map(list, &public_map/1)
 

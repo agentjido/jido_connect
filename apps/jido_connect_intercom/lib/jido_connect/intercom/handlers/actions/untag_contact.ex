@@ -9,9 +9,8 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.UntagContact do
     with {:ok, tag_id} <- validate_tag_id(Map.get(input, :tag_id)),
          {:ok, contact_ids} <- validate_contact_ids(Map.get(input, :contact_ids)),
          {:ok, client} <- fetch_client(credentials),
-         token <- Client.credential_token(credentials),
-         {:ok, tag} <- client.untag_contact(tag_id, contact_ids, token, []) do
-      {:ok, tag}
+         token <- Client.credential_token(credentials) do
+      client.untag_contact(tag_id, contact_ids, token, [])
     end
   end
 
