@@ -27,11 +27,28 @@ defmodule Jido.Connect.ExecutionSnapshot do
     |> hash()
   end
 
-  @spec lease_hash(CredentialLease.t()) :: String.t()
+  @spec lease_hash(CredentialLease.t()) :: {:ok, String.t()} | {:error, Error.error()}
   def lease_hash(%CredentialLease{} = lease) do
-    lease
-    |> CredentialLease.to_public_map()
-    |> hash()
+    public = CredentialLease.to_public_map(lease)
+
+    case Application.fetch_env(:jido_connect, :lease_hmac_key) do
+      :error ->
+        {:ok, hash(public)}
+
+      {:ok, key} when is_binary(key) and byte_size(key) >= 32 ->
+        data =
+          :erlang.term_to_binary({:jido_connect_lease_v1, public, lease.fields}, [:deterministic])
+
+        mac = :crypto.mac(:hmac, :sha256, key, data)
+        {:ok, Base.encode16(mac, case: :lower)}
+
+      {:ok, _invalid} ->
+        {:error,
+         Error.validation("Lease HMAC key must be a binary of at least 32 bytes",
+           reason: :invalid_lease_hmac_key,
+           subject: :lease_hmac_key
+         )}
+    end
   end
 
   @spec preview(ActionSpec.t(), map(), Connection.t()) ::
