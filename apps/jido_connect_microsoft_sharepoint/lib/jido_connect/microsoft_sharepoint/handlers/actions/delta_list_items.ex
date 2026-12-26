@@ -3,6 +3,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.DeltaListItems do
 
   alias Jido.Connect.MicrosoftSharepoint.Client.ListItemDelta
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: token}}) when is_binary(token),
     do: ListItemDelta.read(token, input)
 

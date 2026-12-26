@@ -20,8 +20,10 @@ defmodule Jido.Connect.Slack.CatalogPacks do
                     "slack.profile.status.clear"
                   ]
 
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), editor()]
 
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :slack_messages_reader,
@@ -34,6 +36,7 @@ defmodule Jido.Connect.Slack.CatalogPacks do
     })
   end
 
+  @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
       id: :slack_messages_editor,

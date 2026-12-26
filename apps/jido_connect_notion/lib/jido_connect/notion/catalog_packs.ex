@@ -41,9 +41,11 @@ defmodule Jido.Connect.Notion.CatalogPacks do
   @destructive_tools @editor_tools ++ ["notion.block.archive"]
 
   @doc "Returns all built-in Notion catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), editor(), destructive()]
 
   @doc "Read-only Notion pack."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :notion_reader,
@@ -56,6 +58,7 @@ defmodule Jido.Connect.Notion.CatalogPacks do
   end
 
   @doc "Notion editor pack for read and write tools."
+  @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
       id: :notion_editor,
@@ -68,6 +71,7 @@ defmodule Jido.Connect.Notion.CatalogPacks do
   end
 
   @doc "Notion destructive pack for block archive."
+  @spec destructive() :: Pack.t()
   def destructive do
     Pack.new!(%{
       id: :notion_destructive,

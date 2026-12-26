@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Sheets.Handlers.Actions.BatchClearValues do
 
   alias Jido.Connect.{Error, Google.Sheets.Client}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_ranges(input),
          {:ok, client} <- fetch_client(credentials),

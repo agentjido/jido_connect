@@ -52,9 +52,11 @@ defmodule Jido.Connect.MicrosoftSharepoint.CatalogPacks do
                        ]
 
   @doc "Returns all built-in SharePoint catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [metadata(), read(), sync(), write(), destructive()]
 
   @doc "Read-only SharePoint site, list, column, and library metadata pack."
+  @spec metadata() :: Pack.t()
   def metadata do
     pack(
       :microsoft_sharepoint_metadata,
@@ -66,6 +68,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.CatalogPacks do
   end
 
   @doc "Read-only SharePoint content pack."
+  @spec read() :: Pack.t()
   def read do
     pack(
       :microsoft_sharepoint_read,
@@ -77,6 +80,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.CatalogPacks do
   end
 
   @doc "Read-only SharePoint incremental synchronization pack."
+  @spec sync() :: Pack.t()
   def sync do
     pack(
       :microsoft_sharepoint_sync,
@@ -88,6 +92,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.CatalogPacks do
   end
 
   @doc "SharePoint write pack without delete tools."
+  @spec write() :: Pack.t()
   def write do
     pack(
       :microsoft_sharepoint_write,
@@ -105,6 +110,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.CatalogPacks do
   end
 
   @doc "Full SharePoint pack with explicit delete tools."
+  @spec destructive() :: Pack.t()
   def destructive do
     pack(
       :microsoft_sharepoint_destructive,

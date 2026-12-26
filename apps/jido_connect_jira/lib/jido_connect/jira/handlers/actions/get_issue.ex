@@ -3,6 +3,7 @@ defmodule Jido.Connect.Jira.Handlers.Actions.GetIssue do
 
   alias Jido.Connect.Jira.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     client = Client.resolve(runtime)
 

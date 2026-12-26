@@ -2,9 +2,11 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.DeleteRecords do
   @moduledoc false
 
   alias Jido.Connect.Airtable.Handlers.Actions.ResourceHelpers
+  alias Jido.Connect.Error
 
   @max_batch_size 10
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, input} <- validate_batch_ids(input),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),
@@ -18,13 +20,13 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.DeleteRecords do
     cond do
       record_ids == [] ->
         {:error,
-         Jido.Connect.Error.validation("record_ids list must not be empty",
+         Error.validation("record_ids list must not be empty",
            reason: :invalid_batch_records
          )}
 
       length(record_ids) > @max_batch_size ->
         {:error,
-         Jido.Connect.Error.validation("batch size exceeds maximum of #{@max_batch_size}",
+         Error.validation("batch size exceeds maximum of #{@max_batch_size}",
            reason: :batch_size_exceeded
          )}
 
@@ -35,7 +37,7 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.DeleteRecords do
 
   defp validate_batch_ids(_input) do
     {:error,
-     Jido.Connect.Error.validation("record_ids must be a list",
+     Error.validation("record_ids must be a list",
        reason: :invalid_batch_records
      )}
   end

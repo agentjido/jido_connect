@@ -40,9 +40,11 @@ defmodule Jido.Connect.Intercom.CatalogPacks do
   @editor_tools @reader_tools ++ @write_tools
 
   @doc "Returns all built-in Intercom catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), editor()]
 
   @doc "Read-only Intercom pack."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :intercom_reader,
@@ -55,6 +57,7 @@ defmodule Jido.Connect.Intercom.CatalogPacks do
   end
 
   @doc "Intercom editor pack for read and write tools."
+  @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
       id: :intercom_editor,

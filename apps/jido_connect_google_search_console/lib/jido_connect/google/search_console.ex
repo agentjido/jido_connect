@@ -32,6 +32,8 @@ defmodule Jido.Connect.Google.SearchConsole do
     tags([:google, :workspace, :search, :seo, :marketing])
   end
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Google.SearchConsole.CatalogPacks, as: :all
 
   auth do

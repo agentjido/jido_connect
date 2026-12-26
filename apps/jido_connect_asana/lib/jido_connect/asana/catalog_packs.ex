@@ -43,9 +43,11 @@ defmodule Jido.Connect.Asana.CatalogPacks do
   @editor_tools @reader_tools ++ @write_tools
 
   @doc "Returns all built-in Asana catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), editor()]
 
   @doc "Read-only Asana pack."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :asana_reader,
@@ -58,6 +60,7 @@ defmodule Jido.Connect.Asana.CatalogPacks do
   end
 
   @doc "Asana editor pack for read and write tools."
+  @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
       id: :asana_editor,

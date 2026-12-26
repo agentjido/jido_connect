@@ -4,6 +4,7 @@ defmodule Jido.Connect.Slack.Handlers.Actions.ListUnreadMessages do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Slack.Handlers.ClientResolver
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials} = context) do
     with :ok <- validate_limit(Data.get(input, :limit, 20)),
          {:ok, client} <- ClientResolver.fetch(context, credentials),

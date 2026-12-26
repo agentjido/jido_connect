@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.GetEvent do
 
   alias Jido.Connect.Google.Calendar.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, event} <- client.get_event(input, Map.get(credentials, :access_token)) do

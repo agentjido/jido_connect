@@ -5,6 +5,7 @@ defmodule Jido.Connect.Google.Sheets.Handlers.Actions.BatchUpdate do
 
   @max_requests 100
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_requests(input),
          {:ok, client} <- fetch_client(credentials),

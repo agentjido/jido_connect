@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.WatchAcl do
 
   alias Jido.Connect.Google.Calendar.Handlers.Actions.ChannelLifecycle
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- ChannelLifecycle.validate_watch_input(input, [:calendar_id]),
          {:ok, client} <- ChannelLifecycle.fetch_client(credentials),

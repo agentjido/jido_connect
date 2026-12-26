@@ -3,6 +3,7 @@ defmodule Jido.Connect.HubSpot.Handlers.Actions.CreateNote do
 
   alias Jido.Connect.HubSpot.Handlers.Actions.ResourceHelpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- ResourceHelpers.fetch_client(credentials),
          token <- ResourceHelpers.credential_token(credentials),

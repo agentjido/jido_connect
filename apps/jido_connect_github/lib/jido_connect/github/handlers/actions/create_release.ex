@@ -3,6 +3,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.CreateRelease do
 
   alias Jido.Connect.{Data, Error}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, release} <-

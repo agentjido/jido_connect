@@ -3,6 +3,7 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.GetProfile do
 
   alias Jido.Connect.Microsoft.Transport
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(_input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     request = Transport.request(access_token)

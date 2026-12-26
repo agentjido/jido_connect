@@ -4,6 +4,7 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.ListCollectionChanges do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Google.Drive.{Client, CollectionChanges}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, checkpoint} <- fetch_checkpoint(input),
          {:ok, client} <- fetch_client(credentials),

@@ -27,9 +27,11 @@ defmodule Jido.Connect.Google.Tasks.CatalogPacks do
                        ]
 
   @doc "Returns all built-in Google Tasks catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [readonly(), editor(), destructive()]
 
   @doc "Read-only Tasks metadata and content pack."
+  @spec readonly() :: Pack.t()
   def readonly do
     Pack.new!(%{
       id: :google_tasks_readonly,
@@ -42,6 +44,7 @@ defmodule Jido.Connect.Google.Tasks.CatalogPacks do
   end
 
   @doc "Tasks editor pack for task list and task creation and update."
+  @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
       id: :google_tasks_editor,
@@ -55,6 +58,7 @@ defmodule Jido.Connect.Google.Tasks.CatalogPacks do
   end
 
   @doc "Tasks destructive pack for task list deletion, task deletion, and clear."
+  @spec destructive() :: Pack.t()
   def destructive do
     Pack.new!(%{
       id: :google_tasks_destructive,

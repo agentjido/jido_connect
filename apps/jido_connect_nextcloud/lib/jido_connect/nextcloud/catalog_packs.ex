@@ -46,6 +46,7 @@ defmodule Jido.Connect.Nextcloud.CatalogPacks do
   @full_tools Enum.uniq(@files_destructive_tools ++ @sharing_destructive_tools ++ @office_tools)
 
   @doc "Returns all built-in Nextcloud catalog packs."
+  @spec all() :: [Pack.t()]
   def all do
     [
       files_readonly(),
@@ -59,6 +60,7 @@ defmodule Jido.Connect.Nextcloud.CatalogPacks do
   end
 
   @doc "Read-only Nextcloud files and Office capability metadata."
+  @spec files_readonly() :: Pack.t()
   def files_readonly do
     Pack.new!(%{
       id: :nextcloud_files_readonly,
@@ -71,6 +73,7 @@ defmodule Jido.Connect.Nextcloud.CatalogPacks do
   end
 
   @doc "Nextcloud files read/write pack without delete."
+  @spec files_write() :: Pack.t()
   def files_write do
     Pack.new!(%{
       id: :nextcloud_files_write,
@@ -87,6 +90,7 @@ defmodule Jido.Connect.Nextcloud.CatalogPacks do
   end
 
   @doc "Nextcloud files pack including delete."
+  @spec files_destructive() :: Pack.t()
   def files_destructive do
     Pack.new!(%{
       id: :nextcloud_files_destructive,
@@ -99,6 +103,7 @@ defmodule Jido.Connect.Nextcloud.CatalogPacks do
   end
 
   @doc "Nextcloud OCS sharing pack."
+  @spec sharing() :: Pack.t()
   def sharing do
     Pack.new!(%{
       id: :nextcloud_sharing,
@@ -111,6 +116,7 @@ defmodule Jido.Connect.Nextcloud.CatalogPacks do
   end
 
   @doc "Nextcloud OCS sharing pack including share deletion."
+  @spec sharing_destructive() :: Pack.t()
   def sharing_destructive do
     Pack.new!(%{
       id: :nextcloud_sharing_destructive,
@@ -123,6 +129,7 @@ defmodule Jido.Connect.Nextcloud.CatalogPacks do
   end
 
   @doc "Nextcloud Office pack."
+  @spec office() :: Pack.t()
   def office do
     Pack.new!(%{
       id: :nextcloud_office,
@@ -135,6 +142,7 @@ defmodule Jido.Connect.Nextcloud.CatalogPacks do
   end
 
   @doc "Full Nextcloud pack."
+  @spec full() :: Pack.t()
   def full do
     Pack.new!(%{
       id: :nextcloud_full,

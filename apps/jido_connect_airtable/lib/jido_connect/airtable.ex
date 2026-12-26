@@ -31,6 +31,8 @@ defmodule Jido.Connect.Airtable do
       Jido.Connect.Airtable.Actions.Records
     ]
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Airtable.CatalogPacks, as: :all
 
   integration do

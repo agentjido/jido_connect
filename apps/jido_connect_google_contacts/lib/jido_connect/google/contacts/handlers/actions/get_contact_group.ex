@@ -5,6 +5,7 @@ defmodule Jido.Connect.Google.Contacts.Handlers.Actions.GetContactGroup do
 
   @reason :invalid_contacts_group_request
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     input = Helpers.normalize_strings(input, [:resource_name])
 

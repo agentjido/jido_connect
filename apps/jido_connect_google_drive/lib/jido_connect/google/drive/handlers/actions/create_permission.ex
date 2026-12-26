@@ -7,6 +7,7 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.CreatePermission do
   @permission_types ["user", "group", "domain", "anyone"]
   @permission_roles ["owner", "organizer", "fileOrganizer", "writer", "commenter", "reader"]
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_permission(input),
          {:ok, client} <- fetch_client(credentials),

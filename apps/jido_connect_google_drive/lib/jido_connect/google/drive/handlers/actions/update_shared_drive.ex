@@ -6,6 +6,7 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.UpdateSharedDrive do
 
   @mutable_fields [:name, :color_rgb, :theme_id, :restrictions]
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_has_mutation(input),
          {:ok, client} <- fetch_client(credentials),

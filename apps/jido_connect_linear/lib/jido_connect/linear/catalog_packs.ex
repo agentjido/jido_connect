@@ -39,9 +39,11 @@ defmodule Jido.Connect.Linear.CatalogPacks do
   @editor_tools @reader_tools ++ @issue_write_tools
 
   @doc "Returns all built-in Linear catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), editor()]
 
   @doc "Read-only Linear pack for issue and team queries."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :linear_reader,
@@ -54,6 +56,7 @@ defmodule Jido.Connect.Linear.CatalogPacks do
   end
 
   @doc "Linear editor pack for read, issue mutations, and comments."
+  @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
       id: :linear_editor,

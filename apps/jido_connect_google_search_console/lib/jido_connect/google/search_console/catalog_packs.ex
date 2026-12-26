@@ -17,9 +17,11 @@ defmodule Jido.Connect.Google.SearchConsole.CatalogPacks do
                ]
 
   @doc "Returns all built-in Google Search Console catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), seo()]
 
   @doc "Read-only Search Console pack for analytics, site listing, sitemap listing, and URL inspection."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :google_search_console_reader,
@@ -33,6 +35,7 @@ defmodule Jido.Connect.Google.SearchConsole.CatalogPacks do
   end
 
   @doc "SEO pack with read tools plus site and sitemap management actions."
+  @spec seo() :: Pack.t()
   def seo do
     Pack.new!(%{
       id: :google_search_console_seo,

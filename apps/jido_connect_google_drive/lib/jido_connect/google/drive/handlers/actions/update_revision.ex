@@ -6,6 +6,7 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.UpdateRevision do
 
   @mutable_fields [:keep_forever, :published, :publish_auto, :published_outside_domain]
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_input(input),
          {:ok, client} <- fetch_client(credentials),

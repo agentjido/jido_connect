@@ -11,6 +11,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.UpdateItem do
   - `item_id` (required) - the drive item id
   - `name` (optional) - new name for the item
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     case Map.get(input, :item_id) do

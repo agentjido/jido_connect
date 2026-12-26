@@ -5,6 +5,7 @@ defmodule Jido.Connect.Things.Handlers.Actions.CommitTodo do
   alias Jido.Connect.Things.{Client, Runtime, Writer}
   alias Jido.Connect.Things.Writer.Plan
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{
         action: action,
         context: context,

@@ -4,6 +4,7 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.CancelInvitee do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Calendly.Handlers.Actions.ResourceHelpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, event_uri} <- require_field(input, :event_uri, "event URI"),
          {:ok, uri} <- require_field(input, :uri, "invitee URI"),

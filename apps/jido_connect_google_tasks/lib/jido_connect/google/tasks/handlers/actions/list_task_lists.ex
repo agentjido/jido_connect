@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Tasks.Handlers.Actions.ListTaskLists do
 
   alias Jido.Connect.Google.Tasks.Handlers.Actions.Helpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- Helpers.fetch_client(credentials),
          {:ok, result} <-

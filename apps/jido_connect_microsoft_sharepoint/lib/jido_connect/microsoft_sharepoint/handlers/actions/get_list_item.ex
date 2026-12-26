@@ -3,6 +3,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.GetListItem do
 
   alias Jido.Connect.MicrosoftSharepoint.Client.ListItems
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: token}}) when is_binary(token),
     do: ListItems.get(token, input)
 

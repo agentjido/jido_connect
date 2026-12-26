@@ -5,6 +5,7 @@ defmodule Jido.Connect.Google.Contacts.Handlers.Actions.SearchOtherContacts do
 
   @reason :invalid_contacts_other_request
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     input =
       input

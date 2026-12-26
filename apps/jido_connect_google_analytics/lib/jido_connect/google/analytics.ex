@@ -55,6 +55,8 @@ defmodule Jido.Connect.Google.Analytics do
     end
   end
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Google.Analytics.CatalogPacks, as: :all
   defdelegate reader_pack, to: Jido.Connect.Google.Analytics.CatalogPacks, as: :reader
   defdelegate reporter_pack, to: Jido.Connect.Google.Analytics.CatalogPacks, as: :reporter

@@ -5,6 +5,7 @@ defmodule Jido.Connect.Google.Tasks.Handlers.Actions.CreateTaskList do
 
   @reason :invalid_task_list_request
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     input = Helpers.normalize_strings(input, [:title])
 

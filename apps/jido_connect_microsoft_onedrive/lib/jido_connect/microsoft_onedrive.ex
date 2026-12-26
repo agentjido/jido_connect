@@ -60,6 +60,8 @@ defmodule Jido.Connect.MicrosoftOnedrive do
     end
   end
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.MicrosoftOnedrive.CatalogPacks, as: :all
   defdelegate metadata_pack, to: Jido.Connect.MicrosoftOnedrive.CatalogPacks, as: :metadata
   defdelegate triage_pack, to: Jido.Connect.MicrosoftOnedrive.CatalogPacks, as: :triage

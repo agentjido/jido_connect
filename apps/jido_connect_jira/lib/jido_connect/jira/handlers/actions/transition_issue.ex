@@ -3,6 +3,7 @@ defmodule Jido.Connect.Jira.Handlers.Actions.TransitionIssue do
 
   alias Jido.Connect.Jira.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     opts = build_transition_opts(input)
     client = Client.resolve(runtime)

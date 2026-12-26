@@ -3,6 +3,7 @@ defmodule Jido.Connect.Linear.Handlers.Actions.SearchIssues do
 
   alias Jido.Connect.Linear.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     filter = Map.get(input, :filter, %{})
 

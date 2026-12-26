@@ -26,9 +26,11 @@ defmodule Jido.Connect.MicrosoftOutlook.CatalogPacks do
                 ]
 
   @doc "Returns all built-in Outlook Mail catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [metadata(), triage(), send()]
 
   @doc "Read-only Outlook Mail metadata pack."
+  @spec metadata() :: Pack.t()
   def metadata do
     Pack.new!(%{
       id: :microsoft_outlook_metadata,
@@ -42,6 +44,7 @@ defmodule Jido.Connect.MicrosoftOutlook.CatalogPacks do
   end
 
   @doc "Outlook Mail triage pack for reading messages and folders."
+  @spec triage() :: Pack.t()
   def triage do
     Pack.new!(%{
       id: :microsoft_outlook_triage,
@@ -63,6 +66,7 @@ defmodule Jido.Connect.MicrosoftOutlook.CatalogPacks do
   end
 
   @doc "Outlook Mail send pack for compose and send workflows."
+  @spec send() :: Pack.t()
   def send do
     Pack.new!(%{
       id: :microsoft_outlook_send,

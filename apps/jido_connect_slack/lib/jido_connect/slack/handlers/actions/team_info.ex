@@ -3,6 +3,7 @@ defmodule Jido.Connect.Slack.Handlers.Actions.TeamInfo do
 
   alias Jido.Connect.{Data, Error}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, result} <- client.team_info(input, Map.get(credentials, :access_token)) do

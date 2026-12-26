@@ -3,6 +3,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.AssignIssue do
 
   alias Jido.Connect.Error
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, assignees} <- validate_assignees(Map.fetch!(input, :assignees)),
          {:ok, client} <- fetch_client(credentials),

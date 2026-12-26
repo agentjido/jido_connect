@@ -3,6 +3,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.GetPullRequest do
 
   alias Jido.Connect.Error
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, pull_request} <-

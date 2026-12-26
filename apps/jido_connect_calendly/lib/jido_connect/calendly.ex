@@ -68,5 +68,7 @@ defmodule Jido.Connect.Calendly do
     end
   end
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Calendly.CatalogPacks, as: :all
 end

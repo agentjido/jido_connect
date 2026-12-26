@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Meet.Handlers.Actions.ListTranscriptEntries do
 
   alias Jido.Connect.Google.Meet.Handlers.Actions.{ArtifactResource, ResourceHelpers}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- ArtifactResource.validate_required(input, [:transcript_name]),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),

@@ -10,6 +10,7 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.CreateDraft do
   POST /me/messages with a JSON body containing subject, body, and recipients.
   The message is created as a draft (isDraft: true) by default.
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     body = build_draft_body(input)

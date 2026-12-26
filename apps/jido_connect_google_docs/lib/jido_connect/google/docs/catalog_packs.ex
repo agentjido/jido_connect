@@ -14,9 +14,11 @@ defmodule Jido.Connect.Google.Docs.CatalogPacks do
                   ]
 
   @doc "Returns all built-in Google Docs catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [readonly(), editor()]
 
   @doc "Read-only Docs metadata and content pack."
+  @spec readonly() :: Pack.t()
   def readonly do
     Pack.new!(%{
       id: :google_docs_readonly,
@@ -29,6 +31,7 @@ defmodule Jido.Connect.Google.Docs.CatalogPacks do
   end
 
   @doc "Docs editor pack for document creation and batch updates."
+  @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
       id: :google_docs_editor,

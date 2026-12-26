@@ -4,6 +4,7 @@ defmodule Jido.Connect.Slack.Handlers.Actions.ClearStatus do
   alias Jido.Connect.Data
   alias Jido.Connect.Slack.Handlers.ClientResolver
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(_input, %{credentials: credentials} = context) do
     with {:ok, client} <- ClientResolver.fetch(context, credentials),
          {:ok, result} <-

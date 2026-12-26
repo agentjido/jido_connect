@@ -4,6 +4,7 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.AddNote do
   alias Jido.Connect.Error
   alias Jido.Connect.Intercom.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, conversation_id} <-
            validate_conversation_id(Map.get(input, :conversation_id)),

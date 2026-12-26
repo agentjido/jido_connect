@@ -59,9 +59,11 @@ defmodule Jido.Connect.HubSpot.CatalogPacks do
                         @note_tools
 
   @doc "Returns all built-in HubSpot catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), sales_editor()]
 
   @doc "Read-only HubSpot CRM pack for contact, company, and deal queries."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :hubspot_reader,
@@ -74,6 +76,7 @@ defmodule Jido.Connect.HubSpot.CatalogPacks do
   end
 
   @doc "HubSpot sales-editor pack for CRM read, contact/deal mutations, and notes."
+  @spec sales_editor() :: Pack.t()
   def sales_editor do
     Pack.new!(%{
       id: :hubspot_sales_editor,

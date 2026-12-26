@@ -5,6 +5,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.UpdatePullRequest do
 
   @updatable_fields [:title, :body, :base, :state, :maintainer_can_modify, :draft]
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, pull_request} <-

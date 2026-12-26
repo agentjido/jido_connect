@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Meet.Handlers.Actions.GetParticipant do
 
   alias Jido.Connect.Google.Meet.Handlers.Actions.{ConferenceRecordResource, ResourceHelpers}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- ConferenceRecordResource.validate_required(input, [:participant_name]),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),

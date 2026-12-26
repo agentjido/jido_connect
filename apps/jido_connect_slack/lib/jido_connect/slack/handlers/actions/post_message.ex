@@ -3,6 +3,7 @@ defmodule Jido.Connect.Slack.Handlers.Actions.PostMessage do
 
   alias Jido.Connect.Slack.Handlers.ClientResolver
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials} = context) do
     with {:ok, client} <- ClientResolver.fetch(context, credentials),
          {:ok, message} <-

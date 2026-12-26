@@ -29,6 +29,8 @@ defmodule Jido.Connect.GitHub do
       Jido.Connect.GitHub.Triggers.PullRequests
     ]
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.GitHub.CatalogPacks, as: :all
   defdelegate readonly_pack, to: Jido.Connect.GitHub.CatalogPacks, as: :read_only
   defdelegate issues_read_pack, to: Jido.Connect.GitHub.CatalogPacks, as: :issues_read

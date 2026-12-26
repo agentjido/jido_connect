@@ -12,6 +12,8 @@ defmodule Jido.Connect.Confluence do
       Jido.Connect.Confluence.Actions.Pages
     ]
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Confluence.CatalogPacks, as: :all
 
   integration do

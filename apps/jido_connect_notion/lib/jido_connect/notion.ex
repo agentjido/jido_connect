@@ -37,6 +37,8 @@ defmodule Jido.Connect.Notion do
       Jido.Connect.Notion.Actions.Write
     ]
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Notion.CatalogPacks, as: :all
 
   integration do

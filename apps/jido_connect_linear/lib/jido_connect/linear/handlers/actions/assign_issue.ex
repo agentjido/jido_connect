@@ -5,6 +5,7 @@ defmodule Jido.Connect.Linear.Handlers.Actions.AssignIssue do
   alias Jido.Connect.Linear.Client
 
   @doc "Assigns a Linear issue to a user. Returns `{:ok, result}` with confirmation metadata."
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, _} <- validate_assign_input(input),
          fields <- %{assignee_id: input.assignee_id},

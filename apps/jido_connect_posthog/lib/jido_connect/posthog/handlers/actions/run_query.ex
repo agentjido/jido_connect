@@ -4,6 +4,7 @@ defmodule Jido.Connect.PostHog.Handlers.Actions.RunQuery do
   alias Jido.Connect.PostHog.Client
   alias Jido.Connect.PostHog.Client.Normalizer
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          token <- Client.credential_token(credentials),

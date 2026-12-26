@@ -28,9 +28,11 @@ defmodule Jido.Connect.Google.Forms.CatalogPacks do
                   ]
 
   @doc "Returns all built-in Google Forms catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [readonly(), responder(), editor()]
 
   @doc "Read-only Forms metadata and content pack."
+  @spec readonly() :: Pack.t()
   def readonly do
     Pack.new!(%{
       id: :google_forms_readonly,
@@ -44,6 +46,7 @@ defmodule Jido.Connect.Google.Forms.CatalogPacks do
   end
 
   @doc "Responder pack for reading form content, listing responses, and managing watches."
+  @spec responder() :: Pack.t()
   def responder do
     Pack.new!(%{
       id: :google_forms_responder,
@@ -57,6 +60,7 @@ defmodule Jido.Connect.Google.Forms.CatalogPacks do
   end
 
   @doc "Forms editor pack for form creation, mutation, and response management."
+  @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
       id: :google_forms_editor,

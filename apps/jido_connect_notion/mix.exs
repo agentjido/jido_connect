@@ -15,6 +15,8 @@ defmodule JidoConnectNotion.MixProject do
       package: package(),
       docs: docs(),
       source_url: "https://github.com/agentjido/jido_connect",
+      test_load_filters: [&load_test?/1],
+      test_ignore_filters: [~r/test\/plumbline\//],
       test_coverage: test_coverage(),
       deps: deps(),
       aliases: aliases()
@@ -39,11 +41,23 @@ defmodule JidoConnectNotion.MixProject do
     ]
   end
 
+  # Mix checks load filters before ignore filters. Only load contracts with Plumbline.
+  defp load_test?(path) do
+    String.ends_with?(path, "_test.exs") and
+      (Mix.env() in plumbline_envs() or not String.starts_with?(path, "test/plumbline/"))
+  end
+
+  defp plumbline_envs do
+    if Version.match?(System.version(), "~> 1.20"), do: [:dev, :test], else: []
+  end
+
   defp deps do
     [
+      {:ex_doc, "~> 0.40", only: :docs, runtime: false},
+      {:plumbline, "1.0.0-rc.1", only: plumbline_envs(), runtime: false},
       jido_connect_dep(),
       {:jason, "~> 1.4"},
-      {:plug, "~> 1.20", only: :test},
+      {:plug, "~> 1.20"},
       {:req, "~> 0.6"}
     ]
   end
@@ -82,15 +96,21 @@ defmodule JidoConnectNotion.MixProject do
         "GitHub" => "https://github.com/agentjido/jido_connect",
         "Docs" => "https://hexdocs.pm/jido_connect_notion"
       },
-      files: ~w(lib mix.exs README.md LICENSE CHANGELOG.md)
+      files: ~w(lib usage-rules.md mix.exs README.md LICENSE CHANGELOG.md)
     ]
   end
 
   defp docs do
     [
       main: "readme",
-      extras: ["README.md", "CHANGELOG.md"],
-      source_ref: "v0.8.0"
+      extras: ["README.md", "usage-rules.md", "CHANGELOG.md"],
+      groups_for_modules: [
+        Clients: ~r/\.Client(\.|$)/,
+        Handlers: ~r/\.Handlers?\./,
+        Tasks: ~r/^Mix\.Tasks\./,
+        Integration: ~r/^Jido\.Connect\./
+      ],
+      source_ref: "main"
     ]
   end
 

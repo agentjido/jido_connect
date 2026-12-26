@@ -4,6 +4,7 @@ defmodule Jido.Connect.Calcom.Handlers.Actions.CreateWebhook do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Calcom.Handlers.Actions.ResourceHelpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, subscriber_url} <- require_subscriber_url(input),
          {:ok, triggers} <- require_triggers(input),

@@ -1,0 +1,23 @@
+defmodule Jido.Connect.Google.SearchConsole.Client.ResponseErrorsTest do
+  use ExUnit.Case, async: true
+
+  alias Jido.Connect.Google.SearchConsole.Client.Response
+  alias Jido.Connect.Error.ProviderError
+
+  for handler <- [
+        :handle_site_list_response,
+        :handle_site_response,
+        :handle_search_analytics_response,
+        :handle_sitemap_list_response,
+        :handle_url_inspection_response
+      ] do
+    test "#{handler} rejects malformed success bodies" do
+      assert {:error, %ProviderError{reason: :invalid_response}} =
+               Response.unquote(handler)({:ok, %{status: 200, body: :malformed}})
+    end
+
+    test "#{handler} normalizes transport failures" do
+      assert {:error, %ProviderError{}} = Response.unquote(handler)({:error, :timeout})
+    end
+  end
+end

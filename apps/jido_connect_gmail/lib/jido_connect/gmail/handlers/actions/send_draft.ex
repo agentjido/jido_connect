@@ -3,6 +3,7 @@ defmodule Jido.Connect.Gmail.Handlers.Actions.SendDraft do
 
   alias Jido.Connect.Gmail.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, message} <- client.send_draft(input, Map.get(credentials, :access_token)) do

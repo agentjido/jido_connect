@@ -4,6 +4,7 @@ defmodule Jido.Connect.Gmail.Handlers.Actions.ApplyMessageLabels do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Gmail.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     input = normalize_input(input)
 

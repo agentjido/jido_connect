@@ -5,6 +5,7 @@ defmodule Jido.Connect.Jira.Handlers.Actions.UpdateIssue do
 
   @updatable_fields [:summary, :description, :priority, :labels, :assignee_account_id]
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     attrs = build_update_fields(input)
     Support.call(runtime, & &1.update_issue(input.issue_key, attrs, &2))

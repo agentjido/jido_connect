@@ -92,9 +92,11 @@ defmodule Jido.Connect.Jira.CatalogPacks do
   ]
 
   @doc "Returns all built-in Jira catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), editor(), admin(), destructive()]
 
   @doc "Read-only Jira pack for ordinary Jira queries."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :jira_reader,
@@ -109,6 +111,7 @@ defmodule Jido.Connect.Jira.CatalogPacks do
   end
 
   @doc "Jira editor pack for ordinary reads and non-destructive writes."
+  @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
       id: :jira_editor,
@@ -121,6 +124,7 @@ defmodule Jido.Connect.Jira.CatalogPacks do
   end
 
   @doc "Privileged Jira pack for non-destructive plan administration."
+  @spec admin() :: Pack.t()
   def admin do
     Pack.new!(%{
       id: :jira_admin,
@@ -133,6 +137,7 @@ defmodule Jido.Connect.Jira.CatalogPacks do
   end
 
   @doc "Destructive Jira pack that must be selected explicitly."
+  @spec destructive() :: Pack.t()
   def destructive do
     Pack.new!(%{
       id: :jira_destructive,

@@ -67,6 +67,8 @@ defmodule Jido.Connect.Jira do
       Jido.Connect.Jira.Triggers.Issues
     ]
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Jira.CatalogPacks, as: :all
 
   integration do

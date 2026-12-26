@@ -3,6 +3,7 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.UpdateContact do
 
   alias Jido.Connect.Salesforce.Handlers.Actions.ResourceHelpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- ResourceHelpers.fetch_client(credentials),
          credentials <- build_credentials(credentials),

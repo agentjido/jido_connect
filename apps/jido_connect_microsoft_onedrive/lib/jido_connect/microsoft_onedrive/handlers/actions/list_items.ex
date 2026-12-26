@@ -11,6 +11,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.ListItems do
   - `parent_id` (optional) - targets children of a specific folder item
   - `page_size` (default: 25) - maps to `$top`
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     with {:ok, url} <- DriveTarget.children(input, Map.get(input, :parent_id)) do

@@ -1,11 +1,9 @@
 defmodule Jido.Connect.Airtable.PaginationTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Airtable.Client.Response
-  alias Jido.Connect.Airtable.Handlers.Actions.ListRecords
-  alias Jido.Connect.Airtable.Handlers.Actions.ListBases
-  alias Jido.Connect.Airtable.Handlers.Actions.ListTables
   alias Jido.Connect.Airtable.{Base, Record, Table}
+  alias Jido.Connect.Airtable.Client.Response
+  alias Jido.Connect.Airtable.Handlers.Actions.{GetRecord, ListBases, ListRecords, ListTables}
 
   describe "list_bases pagination" do
     test "passes offset through from handler to client" do
@@ -223,7 +221,7 @@ defmodule Jido.Connect.Airtable.PaginationTest do
       credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, %{record: result}} =
-               Jido.Connect.Airtable.Handlers.Actions.GetRecord.run(
+               GetRecord.run(
                  %{base_id: "app1", table_id: "tbl1", record_id: "rec1"},
                  %{credentials: credentials}
                )

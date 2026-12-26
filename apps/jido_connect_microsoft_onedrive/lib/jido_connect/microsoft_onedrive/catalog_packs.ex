@@ -43,11 +43,13 @@ defmodule Jido.Connect.MicrosoftOnedrive.CatalogPacks do
                  ]
 
   @doc "Returns all built-in Microsoft OneDrive catalog packs."
+  @spec all() :: [Pack.t()]
   def all do
     [metadata(), triage(), write(), destructive(), sharing(), admin()]
   end
 
   @doc "Read-only Microsoft OneDrive metadata pack."
+  @spec metadata() :: Pack.t()
   def metadata do
     Pack.new!(%{
       id: :microsoft_onedrive_metadata,
@@ -60,6 +62,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.CatalogPacks do
   end
 
   @doc "Microsoft OneDrive triage pack for reading item details."
+  @spec triage() :: Pack.t()
   def triage do
     Pack.new!(%{
       id: :microsoft_onedrive_triage,
@@ -82,6 +85,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.CatalogPacks do
   end
 
   @doc "Microsoft OneDrive write pack for item create, update, and upload workflows."
+  @spec write() :: Pack.t()
   def write do
     Pack.new!(%{
       id: :microsoft_onedrive_write,
@@ -101,6 +105,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.CatalogPacks do
   end
 
   @doc "Microsoft OneDrive destructive pack for explicit item delete workflows."
+  @spec destructive() :: Pack.t()
   def destructive do
     Pack.new!(%{
       id: :microsoft_onedrive_destructive,
@@ -119,6 +124,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.CatalogPacks do
   permission listing, inspection, and invitation. Permission deletion is excluded
   to prevent accidental access revocation.
   """
+  @spec sharing() :: Pack.t()
   def sharing do
     Pack.new!(%{
       id: :microsoft_onedrive_sharing,
@@ -144,6 +150,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.CatalogPacks do
   Includes all sharing and permission management tools, including the ability to
   remove permissions. This pack carries elevated risk due to permission deletion.
   """
+  @spec admin() :: Pack.t()
   def admin do
     Pack.new!(%{
       id: :microsoft_onedrive_admin,

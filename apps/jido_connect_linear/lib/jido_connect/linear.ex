@@ -32,6 +32,8 @@ defmodule Jido.Connect.Linear do
       Jido.Connect.Linear.Triggers.Issues
     ]
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Linear.CatalogPacks, as: :all
 
   integration do

@@ -2,8 +2,8 @@ defmodule Jido.Connect.Airtable.CatalogPacksTest do
   use ExUnit.Case, async: true
 
   alias Jido.Connect
-  alias Jido.Connect.Catalog
   alias Jido.Connect.Airtable
+  alias Jido.Connect.Catalog
 
   describe "reader pack" do
     test "exposes only read tools" do

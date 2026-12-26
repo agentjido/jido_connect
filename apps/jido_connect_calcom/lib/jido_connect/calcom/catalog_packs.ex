@@ -46,9 +46,11 @@ defmodule Jido.Connect.Calcom.CatalogPacks do
                 ]
 
   @doc "Returns all built-in Cal.com catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), booking(), webhook(), full()]
 
   @doc "Read-only Cal.com discovery pack for event types and bookings."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :calcom_reader,
@@ -61,6 +63,7 @@ defmodule Jido.Connect.Calcom.CatalogPacks do
   end
 
   @doc "Cal.com booking pack for event type discovery and booking management."
+  @spec booking() :: Pack.t()
   def booking do
     Pack.new!(%{
       id: :calcom_booking,
@@ -74,6 +77,7 @@ defmodule Jido.Connect.Calcom.CatalogPacks do
   end
 
   @doc "Cal.com webhook pack for webhook endpoint lifecycle management."
+  @spec webhook() :: Pack.t()
   def webhook do
     Pack.new!(%{
       id: :calcom_webhook,
@@ -87,6 +91,7 @@ defmodule Jido.Connect.Calcom.CatalogPacks do
   end
 
   @doc "Cal.com full pack with all action tools."
+  @spec full() :: Pack.t()
   def full do
     Pack.new!(%{
       id: :calcom_full,

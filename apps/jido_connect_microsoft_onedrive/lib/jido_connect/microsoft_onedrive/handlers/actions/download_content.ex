@@ -11,6 +11,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DownloadContent do
   may return binary content directly, redirect to a `@microsoft.graph.downloadUrl`,
   or return a JSON body with `@microsoft.graph.downloadUrl`.
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     case Map.get(input, :item_id) do

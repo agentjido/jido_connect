@@ -3,6 +3,7 @@ defmodule Jido.Connect.Gmail.Handlers.Actions.GetMessageContent do
 
   alias Jido.Connect.Gmail.Handlers.Actions.{Content, Mutation}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     access_token = Map.get(credentials, :access_token)
 

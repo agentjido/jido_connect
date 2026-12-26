@@ -112,6 +112,8 @@ defmodule Jido.Connect.Nextcloud do
     end
   end
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Nextcloud.CatalogPacks, as: :all
   defdelegate files_readonly_pack, to: Jido.Connect.Nextcloud.CatalogPacks, as: :files_readonly
   defdelegate files_write_pack, to: Jido.Connect.Nextcloud.CatalogPacks, as: :files_write

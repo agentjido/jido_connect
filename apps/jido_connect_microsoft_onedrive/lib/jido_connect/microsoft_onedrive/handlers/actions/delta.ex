@@ -12,6 +12,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.Delta do
   - `token` (optional) - delta token from a previous delta response for incremental sync.
     Omit for initial full sync.
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     token = Map.get(input, :token)

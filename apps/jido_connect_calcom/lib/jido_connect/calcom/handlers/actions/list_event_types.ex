@@ -3,6 +3,7 @@ defmodule Jido.Connect.Calcom.Handlers.Actions.ListEventTypes do
 
   alias Jido.Connect.Calcom.Handlers.Actions.ResourceHelpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, params} <- list_input(input),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),

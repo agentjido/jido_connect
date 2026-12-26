@@ -2,8 +2,16 @@ defmodule Jido.Connect.Airtable.Client.Records do
   @moduledoc false
 
   alias Jido.Connect.Airtable.Client.{Response, Transport}
+  alias Jido.Connect.Http
 
   @doc "Lists records from an Airtable table."
+  @spec list_records(map(), String.t()) ::
+          {:ok,
+           %{
+             required(:records) => [Jido.Connect.Airtable.Record.t()],
+             optional(:offset) => String.t()
+           }}
+          | {:error, Jido.Connect.Error.ProviderError.t()}
   def list_records(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)
@@ -11,17 +19,19 @@ defmodule Jido.Connect.Airtable.Client.Records do
     query_params =
       params
       |> Map.take([:offset, :page_size, :max_records, :view, :fields, :filter_by_formula, :sort])
-      |> maybe_put_fields()
       |> maybe_put_sort()
       |> maybe_put_filter()
+      |> record_query()
 
     Transport.api_request(access_token)
-    |> Req.merge(url: "/v0/#{base_id}/#{table_id}", params: query_params)
+    |> Req.merge(url: Http.url_with_query("/v0/#{base_id}/#{table_id}", query_params))
     |> Req.get()
     |> Response.handle_list_records_response()
   end
 
   @doc "Gets a single record from an Airtable table."
+  @spec get_record(map(), String.t()) ::
+          {:ok, Jido.Connect.Airtable.Record.t()} | {:error, Jido.Connect.Error.ProviderError.t()}
   def get_record(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)
@@ -34,6 +44,8 @@ defmodule Jido.Connect.Airtable.Client.Records do
   end
 
   @doc "Creates a new record in an Airtable table."
+  @spec create_record(map(), String.t()) ::
+          {:ok, Jido.Connect.Airtable.Record.t()} | {:error, Jido.Connect.Error.ProviderError.t()}
   def create_record(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)
@@ -50,6 +62,8 @@ defmodule Jido.Connect.Airtable.Client.Records do
   end
 
   @doc "Updates an existing record in an Airtable table."
+  @spec update_record(map(), String.t()) ::
+          {:ok, Jido.Connect.Airtable.Record.t()} | {:error, Jido.Connect.Error.ProviderError.t()}
   def update_record(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)
@@ -67,6 +81,8 @@ defmodule Jido.Connect.Airtable.Client.Records do
   end
 
   @doc "Deletes a record from an Airtable table."
+  @spec delete_record(map(), String.t()) ::
+          {:ok, Jido.Connect.Airtable.Record.t()} | {:error, Jido.Connect.Error.ProviderError.t()}
   def delete_record(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)
@@ -78,17 +94,10 @@ defmodule Jido.Connect.Airtable.Client.Records do
     |> Response.handle_delete_record_response()
   end
 
-  defp maybe_put_fields(%{fields: fields} = params) when is_list(fields) do
-    params
-    |> Map.delete(:fields)
-    |> then(fn p ->
-      Enum.reduce(fields, p, fn field, acc ->
-        Map.update(acc, :field, [field], &[field | &1])
-      end)
-    end)
+  defp record_query(params) do
+    {fields, options} = Map.pop(params, :fields)
+    Map.to_list(options) ++ Enum.map(List.wrap(fields), &{"fields[]", &1})
   end
-
-  defp maybe_put_fields(params), do: params
 
   defp maybe_put_sort(%{sort: sort} = params) when is_list(sort) do
     sort_json = Jason.encode!(sort)
@@ -110,6 +119,9 @@ defmodule Jido.Connect.Airtable.Client.Records do
   @max_batch_size 10
 
   @doc "Creates up to #{@max_batch_size} records in a single request."
+  @spec create_records(map(), String.t()) ::
+          {:ok, [Jido.Connect.Airtable.Record.t()]}
+          | {:error, Jido.Connect.Error.ProviderError.t()}
   def create_records(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)
@@ -128,6 +140,9 @@ defmodule Jido.Connect.Airtable.Client.Records do
   end
 
   @doc "Updates up to #{@max_batch_size} records in a single request."
+  @spec update_records(map(), String.t()) ::
+          {:ok, [Jido.Connect.Airtable.Record.t()]}
+          | {:error, Jido.Connect.Error.ProviderError.t()}
   def update_records(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)
@@ -149,15 +164,18 @@ defmodule Jido.Connect.Airtable.Client.Records do
   end
 
   @doc "Deletes up to #{@max_batch_size} records in a single request."
+  @spec delete_records(map(), String.t()) ::
+          {:ok, [Jido.Connect.Airtable.Record.t()]}
+          | {:error, Jido.Connect.Error.ProviderError.t()}
   def delete_records(params, access_token) do
     base_id = Map.fetch!(params, :base_id)
     table_id = Map.fetch!(params, :table_id)
     record_ids = Map.fetch!(params, :record_ids)
 
-    query_params = %{"records[]" => record_ids}
+    query_params = Enum.map(record_ids, &{"records[]", &1})
 
     Transport.api_request(access_token)
-    |> Req.merge(url: "/v0/#{base_id}/#{table_id}", params: query_params)
+    |> Req.merge(url: Http.url_with_query("/v0/#{base_id}/#{table_id}", query_params))
     |> Req.delete()
     |> Response.handle_delete_records_response()
   end

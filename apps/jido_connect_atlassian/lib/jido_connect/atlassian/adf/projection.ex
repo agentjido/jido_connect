@@ -31,6 +31,15 @@ defmodule Jido.Connect.Atlassian.ADF.Projection do
 
   defstruct [:mode, :max_depth, :max_nodes, nodes: 0, unsupported: [], seen: MapSet.new()]
 
+  @type t :: %__MODULE__{
+          mode: :fail | :degrade,
+          max_depth: pos_integer(),
+          max_nodes: pos_integer(),
+          nodes: non_neg_integer(),
+          unsupported: [String.t()],
+          seen: MapSet.t(String.t())
+        }
+
   @type result :: %{text: String.t(), unsupported_nodes: [String.t()]}
 
   @spec project(term(), keyword()) :: {:ok, result()} | {:error, Error.ValidationError.t()}

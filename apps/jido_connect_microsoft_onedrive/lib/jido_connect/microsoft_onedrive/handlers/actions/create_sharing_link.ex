@@ -15,6 +15,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreateSharingLink do
   - `expiration_date_time` (optional) - ISO 8601 expiration
   - `retain_inherited_permissions` (optional, default true)
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     case Map.get(input, :item_id) do

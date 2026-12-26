@@ -4,6 +4,7 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.FindAvailability do
   alias Jido.Connect.Google.Calendar.{Availability, Client}
   alias Jido.Connect.Google.Calendar.Handlers.Actions.FreeBusyRequest
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- FreeBusyRequest.validate(input),
          {:ok, client} <- fetch_client(credentials) do

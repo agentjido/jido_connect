@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Contacts.Handlers.Actions.UpdateContact do
 
   alias Jido.Connect.Google.Contacts.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, person} <- client.update_contact(input, Map.get(credentials, :access_token)) do

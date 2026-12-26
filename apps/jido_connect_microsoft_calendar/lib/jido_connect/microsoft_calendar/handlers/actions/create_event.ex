@@ -11,6 +11,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.CreateEvent do
   with a JSON body containing subject, body, start/end times, location,
   and attendees.
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     body = build_event_body(input)

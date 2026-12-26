@@ -42,9 +42,11 @@ defmodule Jido.Connect.Google.Drive.CatalogPacks do
                        ]
 
   @doc "Returns all built-in Google Drive catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [readonly(), file_writer(), watch()]
 
   @doc "Read-only Drive metadata, content, permissions, and change polling pack."
+  @spec readonly() :: Pack.t()
   def readonly do
     Pack.new!(%{
       id: :google_drive_readonly,
@@ -58,6 +60,7 @@ defmodule Jido.Connect.Google.Drive.CatalogPacks do
   end
 
   @doc "Common Drive file writer pack, excluding deletes and permission sharing."
+  @spec file_writer() :: Pack.t()
   def file_writer do
     Pack.new!(%{
       id: :google_drive_file_writer,
@@ -93,6 +96,7 @@ defmodule Jido.Connect.Google.Drive.CatalogPacks do
   end
 
   @doc "Drive watch channel lifecycle pack for push notification setup."
+  @spec watch() :: Pack.t()
   def watch do
     Pack.new!(%{
       id: :google_drive_watch,

@@ -32,6 +32,8 @@ defmodule Jido.Connect.Zendesk do
       Jido.Connect.Zendesk.Triggers.Tickets
     ]
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Zendesk.CatalogPacks, as: :all
 
   integration do

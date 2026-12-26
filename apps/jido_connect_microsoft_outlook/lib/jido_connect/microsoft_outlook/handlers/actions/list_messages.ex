@@ -13,6 +13,7 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.ListMessages do
   - `page_size` (default: 25) - maps to `$top`
   - `skip` - maps to `$skip` for manual paging
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     folder_id = Map.get(input, :folder_id, "inbox")

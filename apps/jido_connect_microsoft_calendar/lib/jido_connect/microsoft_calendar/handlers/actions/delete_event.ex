@@ -9,6 +9,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.DeleteEvent do
   DELETE /me/events/{event_id} or DELETE /me/calendars/{calendar_id}/events/{event_id}.
   Returns 204 No Content on success.
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     case Map.get(input, :event_id) do

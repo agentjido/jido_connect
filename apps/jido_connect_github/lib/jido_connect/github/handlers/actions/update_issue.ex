@@ -5,6 +5,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.UpdateIssue do
 
   @updatable_fields [:title, :body, :state, :labels, :milestone, :assignees, :type]
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, issue} <-

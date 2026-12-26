@@ -4,6 +4,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.GetItem do
   alias Jido.Connect.Microsoft.Transport
   alias Jido.Connect.MicrosoftOnedrive.{DriveTarget, Normalizer}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     case Map.get(input, :item_id) do

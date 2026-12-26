@@ -6,6 +6,7 @@ defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.SubmitSitemap do
 
   @reason :invalid_sitemap_submit_request
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, site_url} <- validate_site_url(input),
          {:ok, sitemap_path} <- validate_sitemap_path(input),

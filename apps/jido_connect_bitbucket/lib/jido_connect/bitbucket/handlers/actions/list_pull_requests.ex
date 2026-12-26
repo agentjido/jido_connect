@@ -3,6 +3,7 @@ defmodule Jido.Connect.Bitbucket.Handlers.Actions.ListPullRequests do
 
   alias Jido.Connect.Bitbucket.{Client, Input.PullRequests}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     client = Client.resolve(runtime)
 

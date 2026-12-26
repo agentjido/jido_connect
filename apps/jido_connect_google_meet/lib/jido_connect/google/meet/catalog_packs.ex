@@ -43,9 +43,11 @@ defmodule Jido.Connect.Google.Meet.CatalogPacks do
                      ]
 
   @doc "Returns all built-in Google Meet catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), transcript_reader(), scheduler()]
 
   @doc "Read-only Meet metadata pack for spaces, conferences, recordings, and transcripts."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :google_meet_reader,
@@ -62,6 +64,7 @@ defmodule Jido.Connect.Google.Meet.CatalogPacks do
   Opt-in Meet pack with the metadata reads plus transcript entry text and the
   participants that the entries name as speakers.
   """
+  @spec transcript_reader() :: Pack.t()
   def transcript_reader do
     Pack.new!(%{
       id: :google_meet_transcript_reader,
@@ -75,6 +78,7 @@ defmodule Jido.Connect.Google.Meet.CatalogPacks do
   end
 
   @doc "Meet scheduling pack with metadata reads and meeting-space creation."
+  @spec scheduler() :: Pack.t()
   def scheduler do
     Pack.new!(%{
       id: :google_meet_scheduler,

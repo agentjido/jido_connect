@@ -33,8 +33,10 @@ defmodule Jido.Connect.Trello.CatalogPacks do
                     "trello.checklist.item.update"
                   ]
 
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), editor(), destructive()]
 
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :trello_reader,
@@ -46,6 +48,7 @@ defmodule Jido.Connect.Trello.CatalogPacks do
     })
   end
 
+  @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
       id: :trello_editor,
@@ -57,6 +60,7 @@ defmodule Jido.Connect.Trello.CatalogPacks do
     })
   end
 
+  @spec destructive() :: Pack.t()
   def destructive do
     Pack.new!(%{
       id: :trello_destructive,

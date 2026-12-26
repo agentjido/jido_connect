@@ -2,9 +2,11 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.CreateRecords do
   @moduledoc false
 
   alias Jido.Connect.Airtable.Handlers.Actions.ResourceHelpers
+  alias Jido.Connect.Error
 
   @max_batch_size 10
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, input} <- validate_batch_records(input),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),
@@ -18,13 +20,13 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.CreateRecords do
     cond do
       records == [] ->
         {:error,
-         Jido.Connect.Error.validation("records list must not be empty",
+         Error.validation("records list must not be empty",
            reason: :invalid_batch_records
          )}
 
       length(records) > @max_batch_size ->
         {:error,
-         Jido.Connect.Error.validation("batch size exceeds maximum of #{@max_batch_size}",
+         Error.validation("batch size exceeds maximum of #{@max_batch_size}",
            reason: :batch_size_exceeded
          )}
 
@@ -35,7 +37,7 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.CreateRecords do
 
   defp validate_batch_records(_input) do
     {:error,
-     Jido.Connect.Error.validation("records must be a list",
+     Error.validation("records must be a list",
        reason: :invalid_batch_records
      )}
   end

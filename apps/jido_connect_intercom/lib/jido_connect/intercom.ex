@@ -36,6 +36,8 @@ defmodule Jido.Connect.Intercom do
       Jido.Connect.Intercom.Triggers.Contacts
     ]
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Intercom.CatalogPacks, as: :all
 
   integration do

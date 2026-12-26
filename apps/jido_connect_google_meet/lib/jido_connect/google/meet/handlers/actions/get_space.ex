@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Meet.Handlers.Actions.GetSpace do
 
   alias Jido.Connect.Google.Meet.Handlers.Actions.{ResourceHelpers, SpaceResource}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- SpaceResource.validate_required(input, [:space_name]),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),

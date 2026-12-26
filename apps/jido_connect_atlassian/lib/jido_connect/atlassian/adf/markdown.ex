@@ -102,7 +102,7 @@ defmodule Jido.Connect.Atlassian.ADF.Markdown do
   defp quote?(lines), do: lines != [] and Enum.all?(lines, &Regex.match?(~r/^[ \t]*>[ \t]?/, &1))
 
   defp quote_block(lines) do
-    text = lines |> Enum.map(&Regex.replace(~r/^[ \t]*>[ \t]?/, &1, "")) |> Enum.join("\n")
+    text = Enum.map_join(lines, "\n", &Regex.replace(~r/^[ \t]*>[ \t]?/, &1, ""))
     %{"type" => "blockquote", "content" => [paragraph(String.split(text, "\n"))]}
   end
 

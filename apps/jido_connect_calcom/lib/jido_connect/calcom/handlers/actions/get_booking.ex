@@ -4,6 +4,7 @@ defmodule Jido.Connect.Calcom.Handlers.Actions.GetBooking do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Calcom.Handlers.Actions.ResourceHelpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, booking_uid} <- require_booking_uid(input),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),

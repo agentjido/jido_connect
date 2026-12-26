@@ -4,6 +4,7 @@ defmodule Jido.Connect.Jira.Handlers.Actions.AddComment do
   alias Jido.Connect.Error
   alias Jido.Connect.Jira.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     client = Client.resolve(runtime)
 

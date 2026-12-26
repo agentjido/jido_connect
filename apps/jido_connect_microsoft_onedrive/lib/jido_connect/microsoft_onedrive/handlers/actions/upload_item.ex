@@ -12,6 +12,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.UploadItem do
   - `content` (optional) - file content as binary string
   - `parent_id` (optional) - parent folder; defaults to drive root
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     name = Map.get(input, :name)

@@ -4,6 +4,7 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.ListFolders do
   alias Jido.Connect.Microsoft.{Pagination, Transport}
   alias Jido.Connect.MicrosoftOutlook.Normalizer
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     request = Transport.request(access_token)
