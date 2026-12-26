@@ -263,4 +263,47 @@ defmodule Jido.Connect.Things.ChangePlannerTest do
     |> Map.merge(changes)
     |> Todo.new!()
   end
+
+  test "closed tasks cannot be closed again" do
+    closed = state_fixture(task: %{status: :completed})
+
+    for action <- ["things.todo.complete", "things.todo.cancel"] do
+      assert_error(:invalid_status_transition, action, target_input(), closed)
+    end
+
+    assert_error(:not_in_trash, "things.todo.restore", target_input())
+
+    assert_error(
+      :stale_expected_modified_at,
+      "things.todo.complete",
+      target_input(%{expected_modified_at: "bad"})
+    )
+
+    assert {:error, _} = plan("unknown", %{})
+  end
+
+  test "invalid references cannot create ambiguous destinations" do
+    for options <- [
+          %{tag_ids: [@tag_id, @tag_id]},
+          %{tag_ids: ["invalid"]},
+          %{area_id: @area_id, project_id: @project_id},
+          %{heading_id: @heading_id},
+          %{area_id: @project_id},
+          %{project_id: @area_id},
+          %{project_id: @project_id, heading_id: @tag_id}
+        ] do
+      assert {:error, _} = plan("things.todo.create", Map.put(options, :title, "Example"))
+    end
+  end
+
+  test "schedule and deadline previews retain provider dates" do
+    state = state_fixture(task: %{scheduled_at: @modified_at, deadline_at: @modified_at})
+
+    assert {:ok, planned} =
+             plan("things.todo.schedule", target_input(%{schedule: "today"}), state)
+
+    assert planned.preview.before.schedule == "2026-08-17"
+    assert {:ok, cleared} = plan("things.todo.deadline.clear", target_input(), state)
+    assert cleared.preview.before.deadline == "2026-08-17"
+  end
 end

@@ -10,6 +10,9 @@ defmodule Jido.Connect.Things.LiveSmokeTest do
 
   use ExUnit.Case, async: false
 
+  alias Jido.Connect.Things
+  alias Jido.Connect.Things.Identifier
+
   alias Jido.Connect.{Connection, Context, CredentialLease}
   alias Jido.Connect.Things.Client
 
@@ -66,7 +69,7 @@ defmodule Jido.Connect.Things.LiveSmokeTest do
     run_id = "#{System.system_time(:second)}-#{String.slice(random_id(), 0, 6)}"
 
     assert {:ok, %{freshness: %{provider_head: head}}} =
-             Jido.Connect.Things.invoke(
+             Things.invoke(
                "things.todo.list",
                %{view: "all", limit: 1},
                options
@@ -81,7 +84,7 @@ defmodule Jido.Connect.Things.LiveSmokeTest do
           "things.tag.list"
         ] do
       assert {:ok, %{freshness: %{provider_head: reference_head}}} =
-               Jido.Connect.Things.invoke(action_id, %{}, options)
+               Things.invoke(action_id, %{}, options)
 
       assert is_integer(reference_head) and reference_head >= head
     end
@@ -156,7 +159,7 @@ defmodule Jido.Connect.Things.LiveSmokeTest do
     assert todo.in_trash
 
     assert {:ok, %{todo: exact}} =
-             Jido.Connect.Things.invoke("things.todo.get", %{id: id}, options)
+             Things.invoke("things.todo.get", %{id: id}, options)
 
     assert exact.id == id
     assert exact.in_trash
@@ -177,7 +180,7 @@ defmodule Jido.Connect.Things.LiveSmokeTest do
 
   defp reconcile_prior_canaries!(options, delay_ms) do
     assert {:ok, %{todos: todos}} =
-             Jido.Connect.Things.invoke(
+             Things.invoke(
                "things.todo.search",
                %{query: "Jido Connect", view: "all", limit: 100},
                options
@@ -193,7 +196,7 @@ defmodule Jido.Connect.Things.LiveSmokeTest do
 
   defp assert_no_active_canaries!(options) do
     assert {:ok, %{todos: todos}} =
-             Jido.Connect.Things.invoke(
+             Things.invoke(
                "things.todo.search",
                %{query: "Jido Connect", view: "all", limit: 100},
                options
@@ -207,7 +210,7 @@ defmodule Jido.Connect.Things.LiveSmokeTest do
   end
 
   defp prepare(action_id, input, options) do
-    Jido.Connect.Things.prepare(action_id, input, options)
+    Things.prepare(action_id, input, options)
   end
 
   defp commit_change(prepared, input, options) do
@@ -222,7 +225,7 @@ defmodule Jido.Connect.Things.LiveSmokeTest do
         ]
 
     with {:ok, %{receipt: receipt}} <-
-           Jido.Connect.Things.commit(prepared, input, commit_options) do
+           Things.commit(prepared, input, commit_options) do
       assert receipt.delivery == "confirmed"
       assert receipt.verified
       {:ok, receipt}
@@ -231,7 +234,7 @@ defmodule Jido.Connect.Things.LiveSmokeTest do
 
   defp get!(id, options) do
     assert {:ok, %{todo: todo}} =
-             Jido.Connect.Things.invoke("things.todo.get", %{id: id}, options)
+             Things.invoke("things.todo.get", %{id: id}, options)
 
     todo
   end
@@ -297,5 +300,5 @@ defmodule Jido.Connect.Things.LiveSmokeTest do
   end
 
   defp pause(delay_ms), do: Process.sleep(delay_ms)
-  defp random_id, do: Jido.Connect.Things.Identifier.new()
+  defp random_id, do: Identifier.new()
 end

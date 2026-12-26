@@ -1,11 +1,16 @@
 defmodule Jido.Connect.Things.RuntimeTest do
   use ExUnit.Case, async: false
 
+  alias Jido.Connect.Things
+
   alias Jido.Connect.{Connection, Context, CredentialLease, Error}
 
   alias Jido.Connect.Things.{
     Client,
     PreparedWrite,
+    Reader,
+    Runtime,
+    State,
     Todo,
     Writer
   }
@@ -35,7 +40,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     {context, lease} = runtime_contract("connection-A", "user@example.com")
 
     assert {:ok, result} =
-             Jido.Connect.Things.invoke("things.todo.list", %{},
+             Things.invoke("things.todo.list", %{},
                context: context,
                credential_lease: lease,
                transport: transport
@@ -86,7 +91,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     {context, lease} = runtime_contract("connection-A", "user@example.com")
 
     assert {:ok, %{count: 1, todos: [%{id: @id}]}} =
-             Jido.Connect.Things.invoke("things.todo.list", %{},
+             Things.invoke("things.todo.list", %{},
                context: context,
                credential_lease: lease,
                transport: transport
@@ -105,10 +110,10 @@ defmodule Jido.Connect.Things.RuntimeTest do
     ]
 
     assert {:ok, %{todo: %{id: @id}}} =
-             Jido.Connect.Things.invoke("things.todo.get", %{id: @id}, options)
+             Things.invoke("things.todo.get", %{id: @id}, options)
 
     assert {:ok, %{count: 1, todos: [%{id: @id}]}} =
-             Jido.Connect.Things.invoke(
+             Things.invoke(
                "things.todo.search",
                %{query: "existing", limit: 10},
                options
@@ -121,7 +126,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
           {"things.tag.list", :tags}
         ] do
       assert {:ok, %{count: 0} = result} =
-               Jido.Connect.Things.invoke(action_id, %{}, options)
+               Things.invoke(action_id, %{}, options)
 
       assert Map.fetch!(result, key) == []
     end
@@ -139,7 +144,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     {context, lease} = runtime_contract("connection-A", "user@example.com")
 
     assert {:error, %Error.ProviderError{reason: :incomplete_history}} =
-             Jido.Connect.Things.invoke("things.todo.list", %{},
+             Things.invoke("things.todo.list", %{},
                context: context,
                credential_lease: lease,
                transport: transport
@@ -219,7 +224,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     input = %{title: "Create me"}
 
     assert {:error, %Error.AuthError{reason: :execution_authorization_required}} =
-             Jido.Connect.Things.invoke("things.todo.create", input,
+             Things.invoke("things.todo.create", input,
                context: context,
                credential_lease: lease,
                transport: transport,
@@ -230,7 +235,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     flush_requests()
 
     assert {:error, %Error.AuthError{reason: :commit_option_required}} =
-             Jido.Connect.Things.commit(prepared, input,
+             Things.commit(prepared, input,
                context: context,
                credential_lease: lease,
                transport: transport,
@@ -322,10 +327,9 @@ defmodule Jido.Connect.Things.RuntimeTest do
              prepare_create(context, lease, account_mismatch, %{title: "Create me"})
 
     unsupported_schema = fn _method, url, _opts ->
-      cond do
-        String.contains?(url, "/account/") -> account_response("user@example.com", "history-A")
-        true -> history_response(1, 302)
-      end
+      if String.contains?(url, "/account/"),
+        do: account_response("user@example.com", "history-A"),
+        else: history_response(1, 302)
     end
 
     assert {:error, %Error.ProviderError{reason: :unsupported_schema}} =
@@ -382,7 +386,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
       transport = history_event_transport(%{id => event})
 
       assert {:error, %Error.ProviderError{reason: :unsupported_task_event}} =
-               Jido.Connect.Things.invoke("things.todo.list", %{},
+               Things.invoke("things.todo.list", %{},
                  context: context,
                  credential_lease: lease,
                  transport: transport
@@ -390,7 +394,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     end
 
     assert {:error, %Error.ProviderError{reason: :unsupported_task_entity}} =
-             Jido.Connect.Things.invoke("things.todo.list", %{},
+             Things.invoke("things.todo.list", %{},
                context: context,
                credential_lease: lease,
                transport: history_event_transport(%{@id => %{"e" => "Task7", "t" => 0}})
@@ -465,7 +469,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     }
 
     assert {:ok, prepared} =
-             Jido.Connect.Things.prepare("things.todo.update", input,
+             Things.prepare("things.todo.update", input,
                context: context,
                credential_lease: lease,
                transport: transport,
@@ -503,7 +507,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     }
 
     assert {:ok, prepared} =
-             Jido.Connect.Things.prepare("things.todo.schedule", input,
+             Things.prepare("things.todo.schedule", input,
                context: context,
                credential_lease: lease,
                transport: transport,
@@ -531,7 +535,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     input = %{id: @id, expected_modified_at: DateTime.to_iso8601(@modified_at)}
 
     assert {:ok, prepared} =
-             Jido.Connect.Things.prepare("things.todo.complete", input,
+             Things.prepare("things.todo.complete", input,
                context: context,
                credential_lease: lease,
                transport: transport,
@@ -557,7 +561,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     input = %{id: @id, expected_modified_at: DateTime.to_iso8601(@modified_at)}
 
     assert {:ok, prepared} =
-             Jido.Connect.Things.prepare("things.todo.trash", input,
+             Things.prepare("things.todo.trash", input,
                context: context,
                credential_lease: lease,
                transport: transport,
@@ -571,7 +575,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     flush_requests()
 
     assert {:error, %Error.AuthError{reason: :destructive_confirmation_required}} =
-             Jido.Connect.Things.commit(prepared, input,
+             Things.commit(prepared, input,
                context: context,
                credential_lease: lease,
                transport: transport,
@@ -604,7 +608,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     }
 
     assert {:ok, prepared} =
-             Jido.Connect.Things.prepare("things.todo.update", input,
+             Things.prepare("things.todo.update", input,
                context: context,
                credential_lease: lease,
                transport: transport,
@@ -632,7 +636,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     }
 
     assert {:ok, prepared} =
-             Jido.Connect.Things.prepare("things.todo.update", input,
+             Things.prepare("things.todo.update", input,
                context: context,
                credential_lease: lease,
                transport: transport,
@@ -644,7 +648,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     flush_requests()
 
     assert {:error, %Error.AuthError{reason: :high_risk_confirmation_required}} =
-             Jido.Connect.Things.commit(prepared, input,
+             Things.commit(prepared, input,
                context: context,
                credential_lease: lease,
                transport: transport,
@@ -663,7 +667,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
 
     for patch <- [%{"ss" => 3}, %{"ss" => 2}, %{"st" => 1}] do
       assert {:ok, _prepared} =
-               Jido.Connect.Things.prepare(
+               Things.prepare(
                  "things.todo.update",
                  %{
                    id: @id,
@@ -685,7 +689,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
       transport = update_planning_transport(patch)
 
       assert {:error, %Error.ProviderError{reason: ^reason}} =
-               Jido.Connect.Things.prepare(
+               Things.prepare(
                  "things.todo.update",
                  %{
                    id: @id,
@@ -703,7 +707,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     deleted_transport = update_planning_transport(%{}, 2)
 
     assert {:error, %Error.ProviderError{reason: :todo_not_found}} =
-             Jido.Connect.Things.prepare(
+             Things.prepare(
                "things.todo.update",
                %{
                  id: @id,
@@ -784,7 +788,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
     }
 
     assert {:ok, prepared} =
-             Jido.Connect.Things.prepare("things.todo.update", input,
+             Things.prepare("things.todo.update", input,
                context: context,
                credential_lease: lease,
                transport: transport,
@@ -797,7 +801,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
   end
 
   defp prepare_create(context, lease, transport, input) do
-    Jido.Connect.Things.prepare("things.todo.create", input,
+    Things.prepare("things.todo.create", input,
       context: context,
       credential_lease: lease,
       transport: transport,
@@ -825,7 +829,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
         extra_options
       )
 
-    Jido.Connect.Things.commit(prepared, input, options)
+    Things.commit(prepared, input, options)
   end
 
   defp authorize(%{plan_id: id}, %{id: id}, _context, _validator_context), do: :ok
@@ -952,11 +956,7 @@ defmodule Jido.Connect.Things.RuntimeTest do
         String.ends_with?(url, "/history/history-A/items") ->
           :counters.add(item_calls, 1, 1)
 
-          if :counters.get(item_calls, 1) == 1 do
-            page_response([])
-          else
-            page_response([Process.get(body_key)])
-          end
+          posted_page(item_calls, body_key)
       end
     end
   end
@@ -1082,5 +1082,112 @@ defmodule Jido.Connect.Things.RuntimeTest do
     Enum.filter(requests, fn {:request, request_method, _url, _opts} ->
       request_method == method
     end)
+  end
+
+  defp posted_page(item_calls, body_key) do
+    if :counters.get(item_calls, 1) == 1,
+      do: page_response([]),
+      else: page_response([Process.get(body_key)])
+  end
+
+  test "readers agree on task identity, history head and revision time" do
+    {context, lease} = runtime_contract("connection-A", "user@example.com")
+    transport = history_event_transport(task_event(@id, @modified_at))
+    assert {:ok, client} = Client.from_runtime(context, lease, transport: transport)
+    assert {:ok, %{count: 1, todos: [public]}} = Reader.list_open_inbox(client, 1)
+    assert {:ok, task, account, history} = Reader.fetch_todo(client, @id)
+    assert {:ok, [^task]} = Reader.load(client, account, history)
+    assert Todo.visible_open_inbox?(task)
+    assert Todo.eligible_inbox?(task)
+    assert public == Todo.to_public_map(task)
+    assert public.id == @id
+    assert public.expected_modified_at == public.modified_at
+    assert is_nil(Todo.to_public_map(%{task | modified_at: nil}).modified_at)
+    assert {:error, %{reason: :todo_not_found}} = Reader.fetch_todo(client, "missing")
+    assert {:ok, state} = Reader.load_state(client, account, history)
+    assert State.task(state, @id) == task
+    assert State.bind_history(state, state.history_fingerprint) == state
+    assert State.bind_history(state, "different").last_server_index == 0
+
+    assert {:error, %{reason: :invalid_incremental_start}} =
+             Reader.load_state(client, account, history, start_index: 1)
+
+    assert {:error, _} =
+             Reader.load_state(client, account, %{history | head: 2},
+               state: state,
+               start_index: 0
+             )
+
+    assert {:ok, %{count: 1}} =
+             Runtime.invoke("things.todo.list", %{}, %{
+               context: context,
+               credential_lease: lease,
+               transport: transport
+             })
+
+    assert Runtime.runtime_context(context) == %{}
+  end
+
+  test "empty and unsafe history pages prevent a write-safe load" do
+    {context, lease} = runtime_contract("connection-A", "user@example.com")
+    transport = history_event_transport(task_event(@id, @modified_at, %{"tp" => -1}))
+    assert {:ok, client} = Client.from_runtime(context, lease, transport: transport)
+    assert {:ok, account, history} = Reader.snapshot(client)
+    assert {:error, _} = Reader.load(client, account, history)
+    empty = %{client | transport: fn _, _, _ -> page_response([]) end}
+    assert {:error, _} = Reader.load_state(empty, account, history)
+    overrun = %{client | transport: fn _, _, _ -> page_response([%{}, %{}]) end}
+    assert {:error, _} = Reader.load_state(overrun, account, history)
+  end
+
+  test "missing write context and unknown actions return typed errors" do
+    {context, _lease} = runtime_contract("connection-A", "user@example.com")
+    assert {:error, _} = Runtime.prepare("unknown", %{}, [])
+    assert {:error, _} = Runtime.commit(nil, %{}, [])
+    assert {:error, _} = Writer.prepare("unknown", %{}, nil, nil)
+    assert {:error, _} = Runtime.prepare("things.todo.create", %{title: "test"}, %{})
+
+    assert {:error, _} =
+             Runtime.prepare("things.todo.create", %{title: "test"}, %{context: context})
+
+    assert {:error, _} =
+             Runtime.prepare("things.todo.create", %{title: "test"}, %{
+               context: context,
+               credential_lease: %{}
+             })
+
+    assert {:error, _} = Runtime.prepare("things.todo.create", %{title: "test"}, %{context: %{}})
+  end
+
+  test "writer rejects changed plan fields before attempting the write" do
+    {context, lease} = runtime_contract("connection-A", "user@example.com")
+    transport = planning_transport(self())
+    input = %{title: "Ready"}
+    assert {:ok, prepared} = prepare_create(context, lease, transport, input)
+    flush_requests()
+    assert {:ok, client} = Client.from_runtime(context, lease, transport: transport)
+    plan = prepared.provider_plan
+
+    for {field, value, reason} <- [
+          {:connection_id, "other", :prepared_connection_changed},
+          {:schema, 0, :unsupported_schema},
+          {:operation_id, "different", :unsafe_identifier},
+          {:operation_hash, "different", :operation_changed},
+          {:body_hash, "different", :prepared_body_changed},
+          {:confirmation, "different", :confirmation_changed}
+        ] do
+      changed = Map.replace!(plan, field, value)
+
+      assert {:error, %{reason: ^reason}} =
+               Writer.commit(changed, input, client, context.connection, %{commit?: true})
+    end
+
+    assert {:error, %{reason: :write_lock_unavailable}} =
+             Writer.commit(plan, input, client, context.connection,
+               commit?: true,
+               lock: fn _, _ -> :aborted end
+             )
+
+    assert drain_requests() == []
   end
 end

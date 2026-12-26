@@ -1,9 +1,12 @@
 defmodule Jido.Connect.Things.Client.Response do
   @moduledoc false
 
+  alias Jido.Connect.Sanitizer
+
   alias Jido.Connect.Error
   alias Jido.Connect.Things.Client.{Account, History}
 
+  @spec account(term()) :: {:ok, map()} | {:error, term()}
   def account({:ok, %{status: status, body: body}}) when status in 200..299 do
     with {:ok, body} <- object(body),
          email when is_binary(email) and email != "" <- body["email"],
@@ -30,6 +33,7 @@ defmodule Jido.Connect.Things.Client.Response do
 
   def account(response), do: provider_response(response, :account_request_failed)
 
+  @spec history(term(), String.t()) :: {:ok, map()} | {:error, term()}
   def history({:ok, %{status: status, body: body}}, history_key) when status in 200..299 do
     with {:ok, body} <- object(body),
          head when is_integer(head) and head >= 0 <- integer(body["latest-server-index"]),
@@ -42,6 +46,7 @@ defmodule Jido.Connect.Things.Client.Response do
 
   def history(response, _history_key), do: provider_response(response, :history_request_failed)
 
+  @spec page(term()) :: {:ok, map()} | {:error, term()}
   def page({:ok, %{status: status, body: body}}) when status in 200..299 do
     with {:ok, body} <- object(body),
          items when is_list(items) <- Map.get(body, "items", []) do
@@ -68,7 +73,7 @@ defmodule Jido.Connect.Things.Client.Response do
        provider: :things,
        reason: stable_reason,
        details: %{
-         transport: Jido.Connect.Sanitizer.provider_body_summary(reason, :transport)
+         transport: Sanitizer.provider_body_summary(reason, :transport)
        }
      )}
   end

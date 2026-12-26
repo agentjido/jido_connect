@@ -7,6 +7,8 @@ defmodule Jido.Connect.Things.Writer do
   request. The writer does not retry a commit.
   """
 
+  alias Jido.Connect.Sanitizer
+
   alias Jido.Connect.{Connection, Error, ExecutionSnapshot}
 
   alias Jido.Connect.Things.{
@@ -43,6 +45,8 @@ defmodule Jido.Connect.Things.Writer do
     ]
     defstruct @enforce_keys
 
+    @type t :: %__MODULE__{}
+
     def to_public_map(%__MODULE__{} = plan), do: Map.from_struct(plan)
   end
 
@@ -61,6 +65,9 @@ defmodule Jido.Connect.Things.Writer do
     "things.todo.restore"
   ]
 
+  @doc "Builds a write plan against the current account history."
+  @spec prepare(String.t(), map(), Client.t(), Connection.t(), map() | keyword()) ::
+          {:ok, Plan.t()} | {:error, term()}
   def prepare(action_id, input, client, connection, opts \\ [])
 
   def prepare(action_id, input, %Client{} = client, %Connection{} = connection, opts)
@@ -98,6 +105,9 @@ defmodule Jido.Connect.Things.Writer do
     {:error, Error.unknown_action(action_id)}
   end
 
+  @doc "Rechecks the plan and account state before committing the write."
+  @spec commit(Plan.t(), map(), Client.t(), Connection.t(), map() | keyword()) ::
+          {:ok, map()} | {:error, term()}
   def commit(%Plan{} = plan, input, %Client{} = client, %Connection{} = connection, opts \\ []) do
     with {:ok, input} <- Input.parse(plan.action_id, input),
          :ok <- require_commit_option(opts),
@@ -106,9 +116,9 @@ defmodule Jido.Connect.Things.Writer do
          :ok <- validate_plan(plan, operation, connection) do
       lock = option(opts, :lock) || (&local_account_lock/2)
 
-      case lock.(plan.account_binding, fn ->
-             preflight_and_commit(plan, input, operation, client, connection, opts)
-           end) do
+      commit = fn -> preflight_and_commit(plan, input, operation, client, connection, opts) end
+
+      case lock.(plan.account_binding, commit) do
         :aborted ->
           protocol_error(:write_lock_unavailable)
 
@@ -280,19 +290,7 @@ defmodule Jido.Connect.Things.Writer do
     verified =
       case Client.history_page(client, history_key, plan.ancestor_index) do
         {:ok, %{"items" => items}} ->
-          Enum.any?(items, fn
-            item when is_map(item) ->
-              case Map.get(item, operation.id) do
-                %{"e" => "Task6", "t" => action, "p" => payload} ->
-                  action == operation.action and payload == expected_payload
-
-                _other ->
-                  false
-              end
-
-            _item ->
-              false
-          end)
+          Enum.any?(items, &matches_operation?(&1, operation, expected_payload))
 
         _error ->
           false
@@ -466,7 +464,7 @@ defmodule Jido.Connect.Things.Writer do
        reason: :sent_outcome_unknown,
        details: %{
          delivery: :sent_outcome_unknown,
-         transport: Jido.Connect.Sanitizer.provider_body_summary(reason, :transport)
+         transport: Sanitizer.provider_body_summary(reason, :transport)
        }
      )}
   end
@@ -523,4 +521,13 @@ defmodule Jido.Connect.Things.Writer do
 
   defp option(opts, key) when is_list(opts), do: Keyword.get(opts, key)
   defp option(opts, key) when is_map(opts), do: Map.get(opts, key)
+
+  defp matches_operation?(item, operation, expected_payload) when is_map(item) do
+    case Map.get(item, operation.id) do
+      %{"e" => "Task6", "t" => action, "p" => ^expected_payload} -> action == operation.action
+      _other -> false
+    end
+  end
+
+  defp matches_operation?(_item, _operation, _expected_payload), do: false
 end

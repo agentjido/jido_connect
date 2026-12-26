@@ -1,7 +1,7 @@
 defmodule Jido.Connect.Things.State.ReferenceFold do
   @moduledoc false
 
-  alias Jido.Connect.Things.{Area, Tag, State.Value}
+  alias Jido.Connect.Things.{Area, State.Value, Tag}
 
   @area_fields ~w(tt tg ix xx md)
   @tag_fields ~w(tt ix sh pn xx md)

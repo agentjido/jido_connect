@@ -10,11 +10,12 @@ defmodule Mix.Tasks.Jido.Connect.Github.Ngrok do
   """
 
   use Mix.Task
+  alias Mix.Tasks.Jido.Connect.Ngrok
 
   @shortdoc "Starts an ngrok tunnel for GitHub integration demos"
 
   @impl Mix.Task
   def run(args) do
-    Mix.Tasks.Jido.Connect.Ngrok.run(args)
+    Ngrok.run(args)
   end
 end

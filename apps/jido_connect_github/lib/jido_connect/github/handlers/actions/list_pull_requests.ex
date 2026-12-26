@@ -1,6 +1,8 @@
 defmodule Jido.Connect.GitHub.Handlers.Actions.ListPullRequests do
   @moduledoc false
 
+  alias Jido.Connect.GitHub.Handlers.Actions
+
   alias Jido.Connect.Error
 
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
@@ -14,7 +16,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.ListPullRequests do
       {:ok,
        %{
          pull_requests: pull_requests,
-         page: Jido.Connect.GitHub.Handlers.Actions.Support.page(input, length(pull_requests))
+         page: Actions.Support.page(input, length(pull_requests))
        }}
     end
   end

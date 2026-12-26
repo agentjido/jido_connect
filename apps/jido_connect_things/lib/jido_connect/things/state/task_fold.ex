@@ -1,7 +1,7 @@
 defmodule Jido.Connect.Things.State.TaskFold do
   @moduledoc false
 
-  alias Jido.Connect.Things.{Todo, State.Note, State.Value}
+  alias Jido.Connect.Things.{State.Note, State.Value, Todo}
 
   @known_fields ~w(
     tp sr dds rt rmd ss tr dl icp st ar tt do lai tir tg agr ix cd lt icc md ti dd ato nt
@@ -117,14 +117,10 @@ defmodule Jido.Connect.Things.State.TaskFold do
 
   defp update_markers(current, payload, keys) do
     Enum.reduce(keys, current, fn key, markers ->
-      if Map.has_key?(payload, key) do
-        if Map.get(payload, key) in [nil, false, [], %{}] do
-          Map.delete(markers, key)
-        else
-          Map.put(markers, key, true)
-        end
-      else
-        markers
+      case Map.fetch(payload, key) do
+        :error -> markers
+        {:ok, value} when value in [nil, false, [], %{}] -> Map.delete(markers, key)
+        {:ok, _value} -> Map.put(markers, key, true)
       end
     end)
   end

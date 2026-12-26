@@ -89,12 +89,12 @@ defmodule Jido.Connect.Things.Input do
     :heading_id
   ]
 
+  @spec parse(String.t(), map()) :: {:ok, map()} | {:error, term()}
   def parse(action_id, input) when is_map_key(@schemas, action_id) and is_map(input) do
     with {:ok, normalized} <- normalize_keys(input),
          {:ok, parsed} <- parse_schema(Map.fetch!(@schemas, action_id), normalized),
-         :ok <- validate_action(action_id, parsed),
-         {:ok, parsed} <- normalize_expected_modified_at(action_id, parsed) do
-      {:ok, parsed}
+         :ok <- validate_action(action_id, parsed) do
+      normalize_expected_modified_at(action_id, parsed)
     end
   end
 

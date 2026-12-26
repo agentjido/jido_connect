@@ -3,6 +3,8 @@ defmodule Jido.Connect.Things.Client.Transport do
 
   @receive_timeout 15_000
 
+  @doc "Sends a Things request with the supplied HTTP method and options."
+  @spec request(atom(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def request(method, url, opts) do
     request_opts = [
       method: method,

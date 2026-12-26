@@ -1,5 +1,12 @@
 defmodule Jido.Connect.GitHubTest do
   use ExUnit.Case
+  alias Jido.Connect.GitHub
+  alias Jido.Connect.GitHub.Actions
+  alias Jido.Connect.GitHub.Sensors.NewIssues
+  alias Jido.Connect.GitHub.Sensors.PullRequestWebhook
+  alias Jido.Connect.GitHub.Sensors.UpdatedPullRequests
+  alias Jido.Connect.GitHub.Sensors.WorkflowRunUpdates
+
   alias Jido.Connect
 
   defmodule FakeGitHubClient do
@@ -1255,58 +1262,58 @@ defmodule Jido.Connect.GitHubTest do
            ]
 
     assert Jido.Connect.GitHub.jido_action_modules() == [
-             Jido.Connect.GitHub.Actions.GetUser,
-             Jido.Connect.GitHub.Actions.ListUserInstallations,
-             Jido.Connect.GitHub.Actions.ListUserInstallationRepositories,
-             Jido.Connect.GitHub.Actions.GetRateLimit,
-             Jido.Connect.GitHub.Actions.ListRepositories,
-             Jido.Connect.GitHub.Actions.SearchRepositories,
-             Jido.Connect.GitHub.Actions.ListInstallationRepositories,
-             Jido.Connect.GitHub.Actions.GetRepository,
-             Jido.Connect.GitHub.Actions.ListBranches,
-             Jido.Connect.GitHub.Actions.CreateBranch,
-             Jido.Connect.GitHub.Actions.ListCommits,
-             Jido.Connect.GitHub.Actions.CompareRefs,
-             Jido.Connect.GitHub.Actions.ReadFile,
-             Jido.Connect.GitHub.Actions.UpdateFile,
-             Jido.Connect.GitHub.Actions.ListIssues,
-             Jido.Connect.GitHub.Actions.CreateIssue,
-             Jido.Connect.GitHub.Actions.AddIssueLabels,
-             Jido.Connect.GitHub.Actions.RemoveIssueLabel,
-             Jido.Connect.GitHub.Actions.AssignIssue,
-             Jido.Connect.GitHub.Actions.ListPullRequests,
-             Jido.Connect.GitHub.Actions.SearchIssues,
-             Jido.Connect.GitHub.Actions.ListWorkflowRuns,
-             Jido.Connect.GitHub.Actions.ListReleases,
-             Jido.Connect.GitHub.Actions.CreateRelease,
-             Jido.Connect.GitHub.Actions.UploadReleaseAsset,
-             Jido.Connect.GitHub.Actions.ListWorkflowRunJobs,
-             Jido.Connect.GitHub.Actions.RerunWorkflowRun,
-             Jido.Connect.GitHub.Actions.CancelWorkflowRun,
-             Jido.Connect.GitHub.Actions.DispatchWorkflow,
-             Jido.Connect.GitHub.Actions.GetPullRequest,
-             Jido.Connect.GitHub.Actions.ListPullRequestFiles,
-             Jido.Connect.GitHub.Actions.CreatePullRequest,
-             Jido.Connect.GitHub.Actions.UpdatePullRequest,
-             Jido.Connect.GitHub.Actions.RequestPullRequestReviewers,
-             Jido.Connect.GitHub.Actions.CreatePullRequestReviewComment,
-             Jido.Connect.GitHub.Actions.MergePullRequest,
-             Jido.Connect.GitHub.Actions.ListPullRequestReviews,
-             Jido.Connect.GitHub.Actions.ListPullRequestRequestedReviewers,
-             Jido.Connect.GitHub.Actions.ListCheckRuns,
-             Jido.Connect.GitHub.Actions.GetCommit,
-             Jido.Connect.GitHub.Actions.GetGitTree,
-             Jido.Connect.GitHub.Actions.GetGitBlob,
-             Jido.Connect.GitHub.Actions.UpdateIssue,
-             Jido.Connect.GitHub.Actions.CreateIssueComment,
-             Jido.Connect.GitHub.Actions.ListIssueComments
+             Actions.GetUser,
+             Actions.ListUserInstallations,
+             Actions.ListUserInstallationRepositories,
+             Actions.GetRateLimit,
+             Actions.ListRepositories,
+             Actions.SearchRepositories,
+             Actions.ListInstallationRepositories,
+             Actions.GetRepository,
+             Actions.ListBranches,
+             Actions.CreateBranch,
+             Actions.ListCommits,
+             Actions.CompareRefs,
+             Actions.ReadFile,
+             Actions.UpdateFile,
+             Actions.ListIssues,
+             Actions.CreateIssue,
+             Actions.AddIssueLabels,
+             Actions.RemoveIssueLabel,
+             Actions.AssignIssue,
+             Actions.ListPullRequests,
+             Actions.SearchIssues,
+             Actions.ListWorkflowRuns,
+             Actions.ListReleases,
+             Actions.CreateRelease,
+             Actions.UploadReleaseAsset,
+             Actions.ListWorkflowRunJobs,
+             Actions.RerunWorkflowRun,
+             Actions.CancelWorkflowRun,
+             Actions.DispatchWorkflow,
+             Actions.GetPullRequest,
+             Actions.ListPullRequestFiles,
+             Actions.CreatePullRequest,
+             Actions.UpdatePullRequest,
+             Actions.RequestPullRequestReviewers,
+             Actions.CreatePullRequestReviewComment,
+             Actions.MergePullRequest,
+             Actions.ListPullRequestReviews,
+             Actions.ListPullRequestRequestedReviewers,
+             Actions.ListCheckRuns,
+             Actions.GetCommit,
+             Actions.GetGitTree,
+             Actions.GetGitBlob,
+             Actions.UpdateIssue,
+             Actions.CreateIssueComment,
+             Actions.ListIssueComments
            ]
 
     assert Jido.Connect.GitHub.jido_sensor_modules() == [
-             Jido.Connect.GitHub.Sensors.NewIssues,
-             Jido.Connect.GitHub.Sensors.UpdatedPullRequests,
-             Jido.Connect.GitHub.Sensors.WorkflowRunUpdates,
-             Jido.Connect.GitHub.Sensors.PullRequestWebhook
+             NewIssues,
+             UpdatedPullRequests,
+             WorkflowRunUpdates,
+             PullRequestWebhook
            ]
 
     assert Jido.Connect.GitHub.jido_plugin_module() == Jido.Connect.GitHub.Plugin
@@ -1316,197 +1323,197 @@ defmodule Jido.Connect.GitHubTest do
              package: :jido_connect_github,
              generated_modules: %{
                actions: [
-                 Jido.Connect.GitHub.Actions.GetUser,
-                 Jido.Connect.GitHub.Actions.ListUserInstallations,
-                 Jido.Connect.GitHub.Actions.ListUserInstallationRepositories,
-                 Jido.Connect.GitHub.Actions.GetRateLimit,
-                 Jido.Connect.GitHub.Actions.ListRepositories,
-                 Jido.Connect.GitHub.Actions.SearchRepositories,
-                 Jido.Connect.GitHub.Actions.ListInstallationRepositories,
-                 Jido.Connect.GitHub.Actions.GetRepository,
-                 Jido.Connect.GitHub.Actions.ListBranches,
-                 Jido.Connect.GitHub.Actions.CreateBranch,
-                 Jido.Connect.GitHub.Actions.ListCommits,
-                 Jido.Connect.GitHub.Actions.CompareRefs,
-                 Jido.Connect.GitHub.Actions.ReadFile,
-                 Jido.Connect.GitHub.Actions.UpdateFile,
-                 Jido.Connect.GitHub.Actions.ListIssues,
-                 Jido.Connect.GitHub.Actions.CreateIssue,
-                 Jido.Connect.GitHub.Actions.AddIssueLabels,
-                 Jido.Connect.GitHub.Actions.RemoveIssueLabel,
-                 Jido.Connect.GitHub.Actions.AssignIssue,
-                 Jido.Connect.GitHub.Actions.ListPullRequests,
-                 Jido.Connect.GitHub.Actions.SearchIssues,
-                 Jido.Connect.GitHub.Actions.ListWorkflowRuns,
-                 Jido.Connect.GitHub.Actions.ListReleases,
-                 Jido.Connect.GitHub.Actions.CreateRelease,
-                 Jido.Connect.GitHub.Actions.UploadReleaseAsset,
-                 Jido.Connect.GitHub.Actions.ListWorkflowRunJobs,
-                 Jido.Connect.GitHub.Actions.RerunWorkflowRun,
-                 Jido.Connect.GitHub.Actions.CancelWorkflowRun,
-                 Jido.Connect.GitHub.Actions.DispatchWorkflow,
-                 Jido.Connect.GitHub.Actions.GetPullRequest,
-                 Jido.Connect.GitHub.Actions.ListPullRequestFiles,
-                 Jido.Connect.GitHub.Actions.CreatePullRequest,
-                 Jido.Connect.GitHub.Actions.UpdatePullRequest,
-                 Jido.Connect.GitHub.Actions.RequestPullRequestReviewers,
-                 Jido.Connect.GitHub.Actions.CreatePullRequestReviewComment,
-                 Jido.Connect.GitHub.Actions.MergePullRequest,
-                 Jido.Connect.GitHub.Actions.ListPullRequestReviews,
-                 Jido.Connect.GitHub.Actions.ListPullRequestRequestedReviewers,
-                 Jido.Connect.GitHub.Actions.ListCheckRuns,
-                 Jido.Connect.GitHub.Actions.GetCommit,
-                 Jido.Connect.GitHub.Actions.GetGitTree,
-                 Jido.Connect.GitHub.Actions.GetGitBlob,
-                 Jido.Connect.GitHub.Actions.UpdateIssue,
-                 Jido.Connect.GitHub.Actions.CreateIssueComment,
-                 Jido.Connect.GitHub.Actions.ListIssueComments
+                 Actions.GetUser,
+                 Actions.ListUserInstallations,
+                 Actions.ListUserInstallationRepositories,
+                 Actions.GetRateLimit,
+                 Actions.ListRepositories,
+                 Actions.SearchRepositories,
+                 Actions.ListInstallationRepositories,
+                 Actions.GetRepository,
+                 Actions.ListBranches,
+                 Actions.CreateBranch,
+                 Actions.ListCommits,
+                 Actions.CompareRefs,
+                 Actions.ReadFile,
+                 Actions.UpdateFile,
+                 Actions.ListIssues,
+                 Actions.CreateIssue,
+                 Actions.AddIssueLabels,
+                 Actions.RemoveIssueLabel,
+                 Actions.AssignIssue,
+                 Actions.ListPullRequests,
+                 Actions.SearchIssues,
+                 Actions.ListWorkflowRuns,
+                 Actions.ListReleases,
+                 Actions.CreateRelease,
+                 Actions.UploadReleaseAsset,
+                 Actions.ListWorkflowRunJobs,
+                 Actions.RerunWorkflowRun,
+                 Actions.CancelWorkflowRun,
+                 Actions.DispatchWorkflow,
+                 Actions.GetPullRequest,
+                 Actions.ListPullRequestFiles,
+                 Actions.CreatePullRequest,
+                 Actions.UpdatePullRequest,
+                 Actions.RequestPullRequestReviewers,
+                 Actions.CreatePullRequestReviewComment,
+                 Actions.MergePullRequest,
+                 Actions.ListPullRequestReviews,
+                 Actions.ListPullRequestRequestedReviewers,
+                 Actions.ListCheckRuns,
+                 Actions.GetCommit,
+                 Actions.GetGitTree,
+                 Actions.GetGitBlob,
+                 Actions.UpdateIssue,
+                 Actions.CreateIssueComment,
+                 Actions.ListIssueComments
                ],
                sensors: [
-                 Jido.Connect.GitHub.Sensors.NewIssues,
-                 Jido.Connect.GitHub.Sensors.UpdatedPullRequests,
-                 Jido.Connect.GitHub.Sensors.WorkflowRunUpdates,
-                 Jido.Connect.GitHub.Sensors.PullRequestWebhook
+                 NewIssues,
+                 UpdatedPullRequests,
+                 WorkflowRunUpdates,
+                 PullRequestWebhook
                ],
                plugin: Jido.Connect.GitHub.Plugin
              }
            } = Jido.Connect.GitHub.jido_connect_manifest()
 
-    assert {:module, Jido.Connect.GitHub.Actions.ListIssues} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.ListIssues)
+    assert {:module, Actions.ListIssues} =
+             Code.ensure_loaded(Actions.ListIssues)
 
-    assert {:module, Jido.Connect.GitHub.Actions.ListRepositories} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.ListRepositories)
+    assert {:module, Actions.ListRepositories} =
+             Code.ensure_loaded(Actions.ListRepositories)
 
-    assert {:module, Jido.Connect.GitHub.Actions.SearchRepositories} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.SearchRepositories)
+    assert {:module, Actions.SearchRepositories} =
+             Code.ensure_loaded(Actions.SearchRepositories)
 
-    assert {:module, Jido.Connect.GitHub.Actions.ListInstallationRepositories} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.ListInstallationRepositories)
+    assert {:module, Actions.ListInstallationRepositories} =
+             Code.ensure_loaded(Actions.ListInstallationRepositories)
 
-    assert {:module, Jido.Connect.GitHub.Actions.GetRepository} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.GetRepository)
+    assert {:module, Actions.GetRepository} =
+             Code.ensure_loaded(Actions.GetRepository)
 
-    assert {:module, Jido.Connect.GitHub.Actions.ListBranches} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.ListBranches)
+    assert {:module, Actions.ListBranches} =
+             Code.ensure_loaded(Actions.ListBranches)
 
-    assert {:module, Jido.Connect.GitHub.Actions.ListCommits} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.ListCommits)
+    assert {:module, Actions.ListCommits} =
+             Code.ensure_loaded(Actions.ListCommits)
 
-    assert {:module, Jido.Connect.GitHub.Actions.CompareRefs} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.CompareRefs)
+    assert {:module, Actions.CompareRefs} =
+             Code.ensure_loaded(Actions.CompareRefs)
 
-    assert {:module, Jido.Connect.GitHub.Actions.ReadFile} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.ReadFile)
+    assert {:module, Actions.ReadFile} =
+             Code.ensure_loaded(Actions.ReadFile)
 
-    assert {:module, Jido.Connect.GitHub.Actions.UpdateFile} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.UpdateFile)
+    assert {:module, Actions.UpdateFile} =
+             Code.ensure_loaded(Actions.UpdateFile)
 
-    assert {:module, Jido.Connect.GitHub.Actions.AddIssueLabels} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.AddIssueLabels)
+    assert {:module, Actions.AddIssueLabels} =
+             Code.ensure_loaded(Actions.AddIssueLabels)
 
-    assert {:module, Jido.Connect.GitHub.Actions.RemoveIssueLabel} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.RemoveIssueLabel)
+    assert {:module, Actions.RemoveIssueLabel} =
+             Code.ensure_loaded(Actions.RemoveIssueLabel)
 
-    assert {:module, Jido.Connect.GitHub.Actions.AssignIssue} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.AssignIssue)
+    assert {:module, Actions.AssignIssue} =
+             Code.ensure_loaded(Actions.AssignIssue)
 
-    assert {:module, Jido.Connect.GitHub.Actions.CreateIssueComment} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.CreateIssueComment)
+    assert {:module, Actions.CreateIssueComment} =
+             Code.ensure_loaded(Actions.CreateIssueComment)
 
-    assert {:module, Jido.Connect.GitHub.Actions.ListIssueComments} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.ListIssueComments)
+    assert {:module, Actions.ListIssueComments} =
+             Code.ensure_loaded(Actions.ListIssueComments)
 
-    assert {:module, Jido.Connect.GitHub.Actions.ListPullRequests} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.ListPullRequests)
+    assert {:module, Actions.ListPullRequests} =
+             Code.ensure_loaded(Actions.ListPullRequests)
 
-    assert {:module, Jido.Connect.GitHub.Actions.SearchIssues} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.SearchIssues)
+    assert {:module, Actions.SearchIssues} =
+             Code.ensure_loaded(Actions.SearchIssues)
 
-    assert {:module, Jido.Connect.GitHub.Actions.ListWorkflowRuns} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.ListWorkflowRuns)
+    assert {:module, Actions.ListWorkflowRuns} =
+             Code.ensure_loaded(Actions.ListWorkflowRuns)
 
-    assert {:module, Jido.Connect.GitHub.Actions.ListReleases} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.ListReleases)
+    assert {:module, Actions.ListReleases} =
+             Code.ensure_loaded(Actions.ListReleases)
 
-    assert {:module, Jido.Connect.GitHub.Actions.CreateRelease} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.CreateRelease)
+    assert {:module, Actions.CreateRelease} =
+             Code.ensure_loaded(Actions.CreateRelease)
 
-    assert {:module, Jido.Connect.GitHub.Actions.ListWorkflowRunJobs} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.ListWorkflowRunJobs)
+    assert {:module, Actions.ListWorkflowRunJobs} =
+             Code.ensure_loaded(Actions.ListWorkflowRunJobs)
 
-    assert {:module, Jido.Connect.GitHub.Actions.DispatchWorkflow} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.DispatchWorkflow)
+    assert {:module, Actions.DispatchWorkflow} =
+             Code.ensure_loaded(Actions.DispatchWorkflow)
 
-    assert {:module, Jido.Connect.GitHub.Actions.GetPullRequest} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.GetPullRequest)
+    assert {:module, Actions.GetPullRequest} =
+             Code.ensure_loaded(Actions.GetPullRequest)
 
-    assert {:module, Jido.Connect.GitHub.Actions.ListPullRequestFiles} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.ListPullRequestFiles)
+    assert {:module, Actions.ListPullRequestFiles} =
+             Code.ensure_loaded(Actions.ListPullRequestFiles)
 
-    assert {:module, Jido.Connect.GitHub.Actions.CreatePullRequest} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.CreatePullRequest)
+    assert {:module, Actions.CreatePullRequest} =
+             Code.ensure_loaded(Actions.CreatePullRequest)
 
-    assert {:module, Jido.Connect.GitHub.Actions.UpdatePullRequest} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.UpdatePullRequest)
+    assert {:module, Actions.UpdatePullRequest} =
+             Code.ensure_loaded(Actions.UpdatePullRequest)
 
-    assert {:module, Jido.Connect.GitHub.Actions.RequestPullRequestReviewers} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.RequestPullRequestReviewers)
+    assert {:module, Actions.RequestPullRequestReviewers} =
+             Code.ensure_loaded(Actions.RequestPullRequestReviewers)
 
-    assert {:module, Jido.Connect.GitHub.Actions.CreatePullRequestReviewComment} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.CreatePullRequestReviewComment)
+    assert {:module, Actions.CreatePullRequestReviewComment} =
+             Code.ensure_loaded(Actions.CreatePullRequestReviewComment)
 
-    assert {:module, Jido.Connect.GitHub.Actions.MergePullRequest} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.MergePullRequest)
+    assert {:module, Actions.MergePullRequest} =
+             Code.ensure_loaded(Actions.MergePullRequest)
 
-    assert {:module, Jido.Connect.GitHub.Actions.UpdateIssue} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Actions.UpdateIssue)
+    assert {:module, Actions.UpdateIssue} =
+             Code.ensure_loaded(Actions.UpdateIssue)
 
-    assert {:module, Jido.Connect.GitHub.Sensors.NewIssues} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Sensors.NewIssues)
+    assert {:module, NewIssues} =
+             Code.ensure_loaded(NewIssues)
 
-    assert {:module, Jido.Connect.GitHub.Sensors.UpdatedPullRequests} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Sensors.UpdatedPullRequests)
+    assert {:module, UpdatedPullRequests} =
+             Code.ensure_loaded(UpdatedPullRequests)
 
-    assert {:module, Jido.Connect.GitHub.Sensors.WorkflowRunUpdates} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Sensors.WorkflowRunUpdates)
+    assert {:module, WorkflowRunUpdates} =
+             Code.ensure_loaded(WorkflowRunUpdates)
 
     assert {:module, Jido.Connect.GitHub.Plugin} =
              Code.ensure_loaded(Jido.Connect.GitHub.Plugin)
 
-    assert function_exported?(Jido.Connect.GitHub.Actions.ListIssues, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.ListRepositories, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.SearchRepositories, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.ListInstallationRepositories, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.GetRepository, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.ListBranches, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.ListCommits, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.CompareRefs, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.ReadFile, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.UpdateFile, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.AddIssueLabels, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.RemoveIssueLabel, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.AssignIssue, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.ListPullRequests, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.SearchIssues, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.ListWorkflowRuns, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.ListReleases, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.CreateRelease, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.ListWorkflowRunJobs, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.DispatchWorkflow, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.GetPullRequest, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.ListPullRequestFiles, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.CreatePullRequest, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.UpdatePullRequest, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.RequestPullRequestReviewers, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.CreatePullRequestReviewComment, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.MergePullRequest, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.UpdateIssue, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.CreateIssueComment, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Actions.ListIssueComments, :run, 2)
-    assert function_exported?(Jido.Connect.GitHub.Sensors.NewIssues, :init, 2)
-    assert function_exported?(Jido.Connect.GitHub.Sensors.UpdatedPullRequests, :init, 2)
-    assert function_exported?(Jido.Connect.GitHub.Sensors.WorkflowRunUpdates, :init, 2)
+    assert function_exported?(Actions.ListIssues, :run, 2)
+    assert function_exported?(Actions.ListRepositories, :run, 2)
+    assert function_exported?(Actions.SearchRepositories, :run, 2)
+    assert function_exported?(Actions.ListInstallationRepositories, :run, 2)
+    assert function_exported?(Actions.GetRepository, :run, 2)
+    assert function_exported?(Actions.ListBranches, :run, 2)
+    assert function_exported?(Actions.ListCommits, :run, 2)
+    assert function_exported?(Actions.CompareRefs, :run, 2)
+    assert function_exported?(Actions.ReadFile, :run, 2)
+    assert function_exported?(Actions.UpdateFile, :run, 2)
+    assert function_exported?(Actions.AddIssueLabels, :run, 2)
+    assert function_exported?(Actions.RemoveIssueLabel, :run, 2)
+    assert function_exported?(Actions.AssignIssue, :run, 2)
+    assert function_exported?(Actions.ListPullRequests, :run, 2)
+    assert function_exported?(Actions.SearchIssues, :run, 2)
+    assert function_exported?(Actions.ListWorkflowRuns, :run, 2)
+    assert function_exported?(Actions.ListReleases, :run, 2)
+    assert function_exported?(Actions.CreateRelease, :run, 2)
+    assert function_exported?(Actions.ListWorkflowRunJobs, :run, 2)
+    assert function_exported?(Actions.DispatchWorkflow, :run, 2)
+    assert function_exported?(Actions.GetPullRequest, :run, 2)
+    assert function_exported?(Actions.ListPullRequestFiles, :run, 2)
+    assert function_exported?(Actions.CreatePullRequest, :run, 2)
+    assert function_exported?(Actions.UpdatePullRequest, :run, 2)
+    assert function_exported?(Actions.RequestPullRequestReviewers, :run, 2)
+    assert function_exported?(Actions.CreatePullRequestReviewComment, :run, 2)
+    assert function_exported?(Actions.MergePullRequest, :run, 2)
+    assert function_exported?(Actions.UpdateIssue, :run, 2)
+    assert function_exported?(Actions.CreateIssueComment, :run, 2)
+    assert function_exported?(Actions.ListIssueComments, :run, 2)
+    assert function_exported?(NewIssues, :init, 2)
+    assert function_exported?(UpdatedPullRequests, :init, 2)
+    assert function_exported?(WorkflowRunUpdates, :init, 2)
     assert function_exported?(Jido.Connect.GitHub.Plugin, :plugin_spec, 1)
   end
 
@@ -1539,7 +1546,7 @@ defmodule Jido.Connect.GitHubTest do
   end
 
   test "generated action metadata tracks the DSL action" do
-    projection = Jido.Connect.GitHub.Actions.CreateIssue.jido_connect_projection()
+    projection = Actions.CreateIssue.jido_connect_projection()
 
     assert projection.action_id == "github.issue.create"
     assert projection.label == "Create issue"
@@ -1552,14 +1559,14 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.CreateIssue.name() == "github_issue_create"
+    assert Actions.CreateIssue.name() == "github_issue_create"
 
-    assert Jido.Connect.GitHub.Actions.CreateIssue.description() ==
+    assert Actions.CreateIssue.description() ==
              "Create a GitHub issue."
   end
 
   test "generated add issue labels action metadata tracks required label fields" do
-    projection = Jido.Connect.GitHub.Actions.AddIssueLabels.jido_connect_projection()
+    projection = Actions.AddIssueLabels.jido_connect_projection()
 
     assert projection.action_id == "github.issue.label.add"
     assert projection.label == "Add labels to issue"
@@ -1572,11 +1579,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.AddIssueLabels.name() == "github_issue_label_add"
+    assert Actions.AddIssueLabels.name() == "github_issue_label_add"
   end
 
   test "generated remove issue label action metadata tracks required label fields" do
-    projection = Jido.Connect.GitHub.Actions.RemoveIssueLabel.jido_connect_projection()
+    projection = Actions.RemoveIssueLabel.jido_connect_projection()
 
     assert projection.action_id == "github.issue.label.remove"
     assert projection.label == "Remove label from issue"
@@ -1589,11 +1596,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.RemoveIssueLabel.name() == "github_issue_label_remove"
+    assert Actions.RemoveIssueLabel.name() == "github_issue_label_remove"
   end
 
   test "generated assign issue action metadata tracks required assignee fields" do
-    projection = Jido.Connect.GitHub.Actions.AssignIssue.jido_connect_projection()
+    projection = Actions.AssignIssue.jido_connect_projection()
 
     assert projection.action_id == "github.issue.assign"
     assert projection.label == "Assign issue"
@@ -1606,11 +1613,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.AssignIssue.name() == "github_issue_assign"
+    assert Actions.AssignIssue.name() == "github_issue_assign"
   end
 
   test "generated issue comment action metadata tracks high-risk DSL fields" do
-    projection = Jido.Connect.GitHub.Actions.CreateIssueComment.jido_connect_projection()
+    projection = Actions.CreateIssueComment.jido_connect_projection()
 
     assert projection.action_id == "github.issue_comment.create"
     assert projection.label == "Create issue comment"
@@ -1624,11 +1631,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.CreateIssueComment.name() == "github_issue_comment_create"
+    assert Actions.CreateIssueComment.name() == "github_issue_comment_create"
   end
 
   test "generated issue comment list action metadata tracks pagination fields" do
-    projection = Jido.Connect.GitHub.Actions.ListIssueComments.jido_connect_projection()
+    projection = Actions.ListIssueComments.jido_connect_projection()
 
     assert projection.action_id == "github.issue_comment.list"
     assert projection.label == "List issue comments"
@@ -1649,11 +1656,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.ListIssueComments.name() == "github_issue_comment_list"
+    assert Actions.ListIssueComments.name() == "github_issue_comment_list"
   end
 
   test "generated update issue action metadata tracks editable fields" do
-    projection = Jido.Connect.GitHub.Actions.UpdateIssue.jido_connect_projection()
+    projection = Actions.UpdateIssue.jido_connect_projection()
 
     assert projection.action_id == "github.issue.update"
     assert projection.label == "Update issue"
@@ -1678,11 +1685,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.UpdateIssue.name() == "github_issue_update"
+    assert Actions.UpdateIssue.name() == "github_issue_update"
   end
 
   test "generated pull request list action metadata tracks filter fields" do
-    projection = Jido.Connect.GitHub.Actions.ListPullRequests.jido_connect_projection()
+    projection = Actions.ListPullRequests.jido_connect_projection()
 
     assert projection.action_id == "github.pull_request.list"
     assert projection.label == "List pull requests"
@@ -1705,11 +1712,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.ListPullRequests.name() == "github_pull_request_list"
+    assert Actions.ListPullRequests.name() == "github_pull_request_list"
   end
 
   test "generated branch list action metadata tracks pagination fields" do
-    projection = Jido.Connect.GitHub.Actions.ListBranches.jido_connect_projection()
+    projection = Actions.ListBranches.jido_connect_projection()
 
     assert projection.action_id == "github.branch.list"
     assert projection.label == "List branches"
@@ -1721,11 +1728,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.ListBranches.name() == "github_branch_list"
+    assert Actions.ListBranches.name() == "github_branch_list"
   end
 
   test "generated branch create action metadata tracks source fields" do
-    projection = Jido.Connect.GitHub.Actions.CreateBranch.jido_connect_projection()
+    projection = Actions.CreateBranch.jido_connect_projection()
 
     assert projection.action_id == "github.branch.create"
     assert projection.label == "Create branch"
@@ -1738,11 +1745,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.CreateBranch.name() == "github_branch_create"
+    assert Actions.CreateBranch.name() == "github_branch_create"
   end
 
   test "generated commit list action metadata tracks ref, path, and pagination fields" do
-    projection = Jido.Connect.GitHub.Actions.ListCommits.jido_connect_projection()
+    projection = Actions.ListCommits.jido_connect_projection()
 
     assert projection.action_id == "github.commit.list"
     assert projection.label == "List commits"
@@ -1754,11 +1761,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.ListCommits.name() == "github_commit_list"
+    assert Actions.ListCommits.name() == "github_commit_list"
   end
 
   test "generated compare refs action metadata tracks refs and stable output fields" do
-    projection = Jido.Connect.GitHub.Actions.CompareRefs.jido_connect_projection()
+    projection = Actions.CompareRefs.jido_connect_projection()
 
     assert projection.action_id == "github.ref.compare"
     assert projection.label == "Compare refs"
@@ -1779,11 +1786,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.CompareRefs.name() == "github_ref_compare"
+    assert Actions.CompareRefs.name() == "github_ref_compare"
   end
 
   test "generated file read action metadata tracks path, ref, and content metadata fields" do
-    projection = Jido.Connect.GitHub.Actions.ReadFile.jido_connect_projection()
+    projection = Actions.ReadFile.jido_connect_projection()
 
     assert projection.action_id == "github.file.read"
     assert projection.label == "Read file contents"
@@ -1811,11 +1818,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.ReadFile.name() == "github_file_read"
+    assert Actions.ReadFile.name() == "github_file_read"
   end
 
   test "generated file update action metadata tracks branch, message, sha, and committer fields" do
-    projection = Jido.Connect.GitHub.Actions.UpdateFile.jido_connect_projection()
+    projection = Actions.UpdateFile.jido_connect_projection()
 
     assert projection.action_id == "github.file.update"
     assert projection.label == "Create or update file contents"
@@ -1848,11 +1855,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.UpdateFile.name() == "github_file_update"
+    assert Actions.UpdateFile.name() == "github_file_update"
   end
 
   test "generated repository search action metadata tracks query helpers and pagination fields" do
-    projection = Jido.Connect.GitHub.Actions.SearchRepositories.jido_connect_projection()
+    projection = Actions.SearchRepositories.jido_connect_projection()
 
     assert projection.action_id == "github.repo.search"
     assert projection.label == "Search repositories"
@@ -1878,11 +1885,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.verb == :search
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.SearchRepositories.name() == "github_repo_search"
+    assert Actions.SearchRepositories.name() == "github_repo_search"
   end
 
   test "generated issue search action metadata tracks query helper and pagination fields" do
-    projection = Jido.Connect.GitHub.Actions.SearchIssues.jido_connect_projection()
+    projection = Actions.SearchIssues.jido_connect_projection()
 
     assert projection.action_id == "github.issue.search"
     assert projection.label == "Search issues and pull requests"
@@ -1908,11 +1915,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.SearchIssues.name() == "github_issue_search"
+    assert Actions.SearchIssues.name() == "github_issue_search"
   end
 
   test "generated workflow run list action metadata tracks filter fields" do
-    projection = Jido.Connect.GitHub.Actions.ListWorkflowRuns.jido_connect_projection()
+    projection = Actions.ListWorkflowRuns.jido_connect_projection()
 
     assert projection.action_id == "github.workflow_run.list"
     assert projection.label == "List workflow runs"
@@ -1934,11 +1941,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.ListWorkflowRuns.name() == "github_workflow_run_list"
+    assert Actions.ListWorkflowRuns.name() == "github_workflow_run_list"
   end
 
   test "generated workflow run job list action metadata tracks run and pagination fields" do
-    projection = Jido.Connect.GitHub.Actions.ListWorkflowRunJobs.jido_connect_projection()
+    projection = Actions.ListWorkflowRunJobs.jido_connect_projection()
 
     assert projection.action_id == "github.workflow_run.job.list"
     assert projection.label == "List workflow run jobs"
@@ -1951,12 +1958,12 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
 
-    assert Jido.Connect.GitHub.Actions.ListWorkflowRunJobs.name() ==
+    assert Actions.ListWorkflowRunJobs.name() ==
              "github_workflow_run_job_list"
   end
 
   test "generated release list action metadata tracks pagination fields" do
-    projection = Jido.Connect.GitHub.Actions.ListReleases.jido_connect_projection()
+    projection = Actions.ListReleases.jido_connect_projection()
 
     assert projection.action_id == "github.release.list"
     assert projection.label == "List releases"
@@ -1968,11 +1975,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.ListReleases.name() == "github_release_list"
+    assert Actions.ListReleases.name() == "github_release_list"
   end
 
   test "generated release create action metadata tracks publication settings" do
-    projection = Jido.Connect.GitHub.Actions.CreateRelease.jido_connect_projection()
+    projection = Actions.CreateRelease.jido_connect_projection()
 
     assert projection.action_id == "github.release.create"
     assert projection.label == "Create release"
@@ -2013,11 +2020,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.CreateRelease.name() == "github_release_create"
+    assert Actions.CreateRelease.name() == "github_release_create"
   end
 
   test "generated release asset upload action metadata tracks safe content fields" do
-    projection = Jido.Connect.GitHub.Actions.UploadReleaseAsset.jido_connect_projection()
+    projection = Actions.UploadReleaseAsset.jido_connect_projection()
 
     assert projection.action_id == "github.release_asset.upload"
     assert projection.label == "Upload release asset"
@@ -2054,11 +2061,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.UploadReleaseAsset.name() == "github_release_asset_upload"
+    assert Actions.UploadReleaseAsset.name() == "github_release_asset_upload"
   end
 
   test "generated workflow run rerun action metadata tracks confirmation" do
-    projection = Jido.Connect.GitHub.Actions.RerunWorkflowRun.jido_connect_projection()
+    projection = Actions.RerunWorkflowRun.jido_connect_projection()
 
     assert projection.action_id == "github.workflow_run.rerun"
     assert projection.label == "Rerun workflow run"
@@ -2079,12 +2086,12 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
 
-    assert Jido.Connect.GitHub.Actions.RerunWorkflowRun.name() ==
+    assert Actions.RerunWorkflowRun.name() ==
              "github_workflow_run_rerun"
   end
 
   test "generated workflow run cancel action metadata tracks confirmation" do
-    projection = Jido.Connect.GitHub.Actions.CancelWorkflowRun.jido_connect_projection()
+    projection = Actions.CancelWorkflowRun.jido_connect_projection()
 
     assert projection.action_id == "github.workflow_run.cancel"
     assert projection.label == "Cancel workflow run"
@@ -2104,12 +2111,12 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
 
-    assert Jido.Connect.GitHub.Actions.CancelWorkflowRun.name() ==
+    assert Actions.CancelWorkflowRun.name() ==
              "github_workflow_run_cancel"
   end
 
   test "generated workflow dispatch action metadata tracks ref and typed inputs" do
-    projection = Jido.Connect.GitHub.Actions.DispatchWorkflow.jido_connect_projection()
+    projection = Actions.DispatchWorkflow.jido_connect_projection()
 
     assert projection.action_id == "github.workflow.dispatch"
     assert projection.label == "Dispatch workflow"
@@ -2122,11 +2129,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.DispatchWorkflow.name() == "github_workflow_dispatch"
+    assert Actions.DispatchWorkflow.name() == "github_workflow_dispatch"
   end
 
   test "generated get pull request action metadata tracks detail fields" do
-    projection = Jido.Connect.GitHub.Actions.GetPullRequest.jido_connect_projection()
+    projection = Actions.GetPullRequest.jido_connect_projection()
 
     assert projection.action_id == "github.pull_request.get"
     assert projection.label == "Get pull request"
@@ -2138,11 +2145,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.GetPullRequest.name() == "github_pull_request_get"
+    assert Actions.GetPullRequest.name() == "github_pull_request_get"
   end
 
   test "generated pull request file list action metadata tracks pagination fields" do
-    projection = Jido.Connect.GitHub.Actions.ListPullRequestFiles.jido_connect_projection()
+    projection = Actions.ListPullRequestFiles.jido_connect_projection()
 
     assert projection.action_id == "github.pull_request_file.list"
     assert projection.label == "List pull request files"
@@ -2155,12 +2162,12 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
 
-    assert Jido.Connect.GitHub.Actions.ListPullRequestFiles.name() ==
+    assert Actions.ListPullRequestFiles.name() ==
              "github_pull_request_file_list"
   end
 
   test "generated create pull request action metadata tracks creation fields" do
-    projection = Jido.Connect.GitHub.Actions.CreatePullRequest.jido_connect_projection()
+    projection = Actions.CreatePullRequest.jido_connect_projection()
 
     assert projection.action_id == "github.pull_request.create"
     assert projection.label == "Create pull request"
@@ -2185,11 +2192,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.CreatePullRequest.name() == "github_pull_request_create"
+    assert Actions.CreatePullRequest.name() == "github_pull_request_create"
   end
 
   test "generated update pull request action metadata tracks editable fields" do
-    projection = Jido.Connect.GitHub.Actions.UpdatePullRequest.jido_connect_projection()
+    projection = Actions.UpdatePullRequest.jido_connect_projection()
 
     assert projection.action_id == "github.pull_request.update"
     assert projection.label == "Update pull request"
@@ -2213,11 +2220,11 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.UpdatePullRequest.name() == "github_pull_request_update"
+    assert Actions.UpdatePullRequest.name() == "github_pull_request_update"
   end
 
   test "generated request pull request reviewers action metadata tracks reviewer fields" do
-    projection = Jido.Connect.GitHub.Actions.RequestPullRequestReviewers.jido_connect_projection()
+    projection = Actions.RequestPullRequestReviewers.jido_connect_projection()
 
     assert projection.action_id == "github.pull_request.reviewers.request"
     assert projection.label == "Request pull request reviewers"
@@ -2246,13 +2253,13 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
 
-    assert Jido.Connect.GitHub.Actions.RequestPullRequestReviewers.name() ==
+    assert Actions.RequestPullRequestReviewers.name() ==
              "github_pull_request_reviewers_request"
   end
 
   test "generated create pull request review comment action metadata tracks diff fields" do
     projection =
-      Jido.Connect.GitHub.Actions.CreatePullRequestReviewComment.jido_connect_projection()
+      Actions.CreatePullRequestReviewComment.jido_connect_projection()
 
     assert projection.action_id == "github.pull_request.review_comment.create"
     assert projection.label == "Create pull request review comment"
@@ -2291,12 +2298,12 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
 
-    assert Jido.Connect.GitHub.Actions.CreatePullRequestReviewComment.name() ==
+    assert Actions.CreatePullRequestReviewComment.name() ==
              "github_pull_request_review_comment_create"
   end
 
   test "generated merge pull request action metadata tracks merge guard fields" do
-    projection = Jido.Connect.GitHub.Actions.MergePullRequest.jido_connect_projection()
+    projection = Actions.MergePullRequest.jido_connect_projection()
 
     assert projection.action_id == "github.pull_request.merge"
     assert projection.label == "Merge pull request"
@@ -2318,7 +2325,7 @@ defmodule Jido.Connect.GitHubTest do
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
     assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
-    assert Jido.Connect.GitHub.Actions.MergePullRequest.name() == "github_pull_request_merge"
+    assert Actions.MergePullRequest.name() == "github_pull_request_merge"
   end
 
   test "invokes GitHub list issue action through injected client and lease" do
@@ -3228,7 +3235,7 @@ defmodule Jido.Connect.GitHubTest do
     {context, lease} = context_and_lease()
 
     assert {:ok, %{issues: [%{number: 1, title: "First"}]}} =
-             Jido.Connect.GitHub.Actions.ListIssues.run(%{repo: "org/repo"}, %{
+             Actions.ListIssues.run(%{repo: "org/repo"}, %{
                integration_context: context,
                credential_lease: lease
              })
@@ -3244,7 +3251,7 @@ defmodule Jido.Connect.GitHubTest do
                 %{name: "triage", color: "ededed"}
               ]
             }} =
-             Jido.Connect.GitHub.Actions.AddIssueLabels.run(
+             Actions.AddIssueLabels.run(
                %{repo: "org/repo", issue_number: 2, labels: ["bug", "triage"]},
                %{
                  integration_context: context,
@@ -3257,7 +3264,7 @@ defmodule Jido.Connect.GitHubTest do
     {context, lease} = context_and_lease()
 
     assert {:ok, %{labels: [%{name: "triage", color: "ededed"}]}} =
-             Jido.Connect.GitHub.Actions.RemoveIssueLabel.run(
+             Actions.RemoveIssueLabel.run(
                %{repo: "org/repo", issue_number: 2, label: "bug"},
                %{
                  integration_context: context,
@@ -3274,7 +3281,7 @@ defmodule Jido.Connect.GitHubTest do
               total_count: 1,
               repositories: [%{id: 10, full_name: "org/repo", owner: %{login: "org"}}]
             }} =
-             Jido.Connect.GitHub.Actions.ListRepositories.run(%{page: 2, per_page: 10}, %{
+             Actions.ListRepositories.run(%{page: 2, per_page: 10}, %{
                integration_context: context,
                credential_lease: lease
              })
@@ -3295,7 +3302,7 @@ defmodule Jido.Connect.GitHubTest do
                 }
               ]
             }} =
-             Jido.Connect.GitHub.Actions.SearchRepositories.run(
+             Actions.SearchRepositories.run(
                %{
                  query: "jido",
                  org: "acme",
@@ -3324,7 +3331,7 @@ defmodule Jido.Connect.GitHubTest do
               owner: %{login: "org"},
               permissions: %{pull: true}
             }} =
-             Jido.Connect.GitHub.Actions.GetRepository.run(%{owner: "org", name: "repo"}, %{
+             Actions.GetRepository.run(%{owner: "org", name: "repo"}, %{
                integration_context: context,
                credential_lease: lease
              })
@@ -3334,7 +3341,7 @@ defmodule Jido.Connect.GitHubTest do
     {context, lease} = context_and_lease()
 
     assert {:ok, %{branches: [%{name: "main", sha: "abc123", protected: true}]}} =
-             Jido.Connect.GitHub.Actions.ListBranches.run(
+             Actions.ListBranches.run(
                %{repo: "org/repo", page: 2, per_page: 10},
                %{
                  integration_context: context,
@@ -3353,7 +3360,7 @@ defmodule Jido.Connect.GitHubTest do
               ref: "refs/heads/feature/example",
               sha: "abc123"
             }} =
-             Jido.Connect.GitHub.Actions.CreateBranch.run(
+             Actions.CreateBranch.run(
                %{repo: "org/repo", branch: "feature/example", source_ref: "main"},
                %{
                  integration_context: context,
@@ -3377,7 +3384,7 @@ defmodule Jido.Connect.GitHubTest do
                 }
               ]
             }} =
-             Jido.Connect.GitHub.Actions.ListCommits.run(
+             Actions.ListCommits.run(
                %{repo: "org/repo", ref: "main", path: "lib/example.ex", page: 2, per_page: 10},
                %{
                  integration_context: context,
@@ -3398,7 +3405,7 @@ defmodule Jido.Connect.GitHubTest do
               commits: [%{sha: "abc123", message: "Add example"}],
               files: [%{filename: "lib/example.ex", status: "modified", changes: 15}]
             }} =
-             Jido.Connect.GitHub.Actions.CompareRefs.run(
+             Actions.CompareRefs.run(
                %{repo: "org/repo", base: "main", head: "feature/ref", page: 2, per_page: 10},
                %{
                  integration_context: context,
@@ -3420,7 +3427,7 @@ defmodule Jido.Connect.GitHubTest do
               permissions: %{"metadata" => "read", "issues" => "write"},
               repositories: [%{id: 10, full_name: "org/repo", owner: %{login: "org"}}]
             }} =
-             Jido.Connect.GitHub.Actions.ListInstallationRepositories.run(
+             Actions.ListInstallationRepositories.run(
                %{page: 2, per_page: 10},
                %{
                  integration_context: context,
@@ -3437,7 +3444,7 @@ defmodule Jido.Connect.GitHubTest do
               total_count: 1,
               workflow_runs: [%{id: 22, name: "CI", status: "completed"}]
             }} =
-             Jido.Connect.GitHub.Actions.ListWorkflowRuns.run(
+             Actions.ListWorkflowRuns.run(
                %{
                  repo: "org/repo",
                  workflow: "ci.yml",
@@ -3470,7 +3477,7 @@ defmodule Jido.Connect.GitHubTest do
               ],
               tags: [%{name: "v1.0.0", sha: "abc123"}]
             }} =
-             Jido.Connect.GitHub.Actions.ListReleases.run(
+             Actions.ListReleases.run(
                %{repo: "org/repo", page: 2, per_page: 10},
                %{
                  integration_context: context,
@@ -3490,7 +3497,7 @@ defmodule Jido.Connect.GitHubTest do
               prerelease: true,
               author: %{login: "octocat"}
             }} =
-             Jido.Connect.GitHub.Actions.CreateRelease.run(
+             Actions.CreateRelease.run(
                %{
                  repo: "org/repo",
                  tag_name: "v1.0.0",
@@ -3523,7 +3530,7 @@ defmodule Jido.Connect.GitHubTest do
               download_count: 0,
               uploader: %{login: "octocat"}
             } = asset} =
-             Jido.Connect.GitHub.Actions.UploadReleaseAsset.run(
+             Actions.UploadReleaseAsset.run(
                %{
                  repo: "org/repo",
                  upload_url:
@@ -3562,7 +3569,7 @@ defmodule Jido.Connect.GitHubTest do
                 }
               ]
             }} =
-             Jido.Connect.GitHub.Actions.ListWorkflowRunJobs.run(
+             Actions.ListWorkflowRunJobs.run(
                %{repo: "org/repo", run_id: 22, filter: "latest", page: 2, per_page: 10},
                %{
                  integration_context: context,
@@ -3581,7 +3588,7 @@ defmodule Jido.Connect.GitHubTest do
               run_id: 22,
               failed_only: true
             }} =
-             Jido.Connect.GitHub.Actions.RerunWorkflowRun.run(
+             Actions.RerunWorkflowRun.run(
                %{repo: "org/repo", run_id: 22, failed_only: true},
                %{
                  integration_context: context,
@@ -3599,7 +3606,7 @@ defmodule Jido.Connect.GitHubTest do
               repo: "org/repo",
               run_id: 22
             }} =
-             Jido.Connect.GitHub.Actions.CancelWorkflowRun.run(
+             Actions.CancelWorkflowRun.run(
                %{repo: "org/repo", run_id: 22},
                %{
                  integration_context: context,
@@ -3619,7 +3626,7 @@ defmodule Jido.Connect.GitHubTest do
                 %{type: :pull_request, number: 6, title: "Fix crash", user: %{login: "octocat"}}
               ]
             }} =
-             Jido.Connect.GitHub.Actions.SearchIssues.run(
+             Actions.SearchIssues.run(
                %{
                  repo: "org/repo",
                  query: "crash",
@@ -3648,7 +3655,7 @@ defmodule Jido.Connect.GitHubTest do
               workflow: "ci.yml",
               ref: "main"
             }} =
-             Jido.Connect.GitHub.Actions.DispatchWorkflow.run(
+             Actions.DispatchWorkflow.run(
                %{
                  repo: "org/repo",
                  workflow: "ci.yml",
@@ -3664,20 +3671,20 @@ defmodule Jido.Connect.GitHubTest do
 
   test "generated action rejects missing runtime context before provider execution" do
     assert {:error, %Connect.Error.AuthError{reason: :context_required}} =
-             Jido.Connect.GitHub.Actions.ListIssues.run(%{repo: "org/repo"}, %{})
+             Actions.ListIssues.run(%{repo: "org/repo"}, %{})
   end
 
   test "generated poll sensor initializes and emits Jido signals on tick" do
     {context, lease} = context_and_lease()
 
     assert {:ok, state, [{:schedule, 300_000}]} =
-             Jido.Connect.GitHub.Sensors.NewIssues.init(%{repo: "org/repo"}, %{
+             NewIssues.init(%{repo: "org/repo"}, %{
                integration_context: context,
                credential_lease: lease
              })
 
     assert {:ok, _state, [{:emit, signal}, {:schedule, 300_000}]} =
-             Jido.Connect.GitHub.Sensors.NewIssues.handle_event(:tick, state)
+             NewIssues.handle_event(:tick, state)
 
     assert %Jido.Signal{} = signal
     assert signal.type == "github.issue.new"
@@ -3717,20 +3724,20 @@ defmodule Jido.Connect.GitHubTest do
     {context, lease} = context_and_lease()
 
     assert {:ok, state, [{:schedule, 300_000}]} =
-             Jido.Connect.GitHub.Sensors.UpdatedPullRequests.init(%{repo: "org/repo"}, %{
+             UpdatedPullRequests.init(%{repo: "org/repo"}, %{
                integration_context: context,
                credential_lease: lease
              })
 
     assert {:ok, state, [{:emit, signal}, {:schedule, 300_000}]} =
-             Jido.Connect.GitHub.Sensors.UpdatedPullRequests.handle_event(:tick, state)
+             UpdatedPullRequests.handle_event(:tick, state)
 
     assert signal.type == "github.pull_request.updated"
     assert signal.data.pull_number == 7
     assert state.checkpoint == "2026-04-29T10:00:00Z"
 
     assert {:ok, state, [{:emit, next_signal}, {:schedule, 300_000}]} =
-             Jido.Connect.GitHub.Sensors.UpdatedPullRequests.handle_event(:tick, state)
+             UpdatedPullRequests.handle_event(:tick, state)
 
     assert next_signal.data.pull_number == 8
     assert state.checkpoint == "2026-04-29T10:02:00Z"
@@ -3774,13 +3781,13 @@ defmodule Jido.Connect.GitHubTest do
     {context, lease} = context_and_lease()
 
     assert {:ok, state, [{:schedule, 300_000}]} =
-             Jido.Connect.GitHub.Sensors.WorkflowRunUpdates.init(%{repo: "org/repo"}, %{
+             WorkflowRunUpdates.init(%{repo: "org/repo"}, %{
                integration_context: context,
                credential_lease: lease
              })
 
     assert {:ok, state, [{:emit, signal}, {:schedule, 300_000}]} =
-             Jido.Connect.GitHub.Sensors.WorkflowRunUpdates.handle_event(:tick, state)
+             WorkflowRunUpdates.handle_event(:tick, state)
 
     assert signal.type == "github.workflow_run.updated"
     assert signal.data.workflow_run_id == 31
@@ -3789,7 +3796,7 @@ defmodule Jido.Connect.GitHubTest do
     assert state.checkpoint == "2026-04-29T10:00:00Z"
 
     assert {:ok, state, [{:emit, next_signal}, {:schedule, 300_000}]} =
-             Jido.Connect.GitHub.Sensors.WorkflowRunUpdates.handle_event(:tick, state)
+             WorkflowRunUpdates.handle_event(:tick, state)
 
     assert next_signal.data.workflow_run_id == 32
     assert next_signal.data.action == "completed"
@@ -3801,51 +3808,51 @@ defmodule Jido.Connect.GitHubTest do
     spec = Jido.Connect.GitHub.Plugin.plugin_spec(%{})
 
     assert spec.actions == [
-             Jido.Connect.GitHub.Actions.GetUser,
-             Jido.Connect.GitHub.Actions.ListUserInstallations,
-             Jido.Connect.GitHub.Actions.ListUserInstallationRepositories,
-             Jido.Connect.GitHub.Actions.GetRateLimit,
-             Jido.Connect.GitHub.Actions.ListRepositories,
-             Jido.Connect.GitHub.Actions.SearchRepositories,
-             Jido.Connect.GitHub.Actions.ListInstallationRepositories,
-             Jido.Connect.GitHub.Actions.GetRepository,
-             Jido.Connect.GitHub.Actions.ListBranches,
-             Jido.Connect.GitHub.Actions.CreateBranch,
-             Jido.Connect.GitHub.Actions.ListCommits,
-             Jido.Connect.GitHub.Actions.CompareRefs,
-             Jido.Connect.GitHub.Actions.ReadFile,
-             Jido.Connect.GitHub.Actions.UpdateFile,
-             Jido.Connect.GitHub.Actions.ListIssues,
-             Jido.Connect.GitHub.Actions.CreateIssue,
-             Jido.Connect.GitHub.Actions.AddIssueLabels,
-             Jido.Connect.GitHub.Actions.RemoveIssueLabel,
-             Jido.Connect.GitHub.Actions.AssignIssue,
-             Jido.Connect.GitHub.Actions.ListPullRequests,
-             Jido.Connect.GitHub.Actions.SearchIssues,
-             Jido.Connect.GitHub.Actions.ListWorkflowRuns,
-             Jido.Connect.GitHub.Actions.ListReleases,
-             Jido.Connect.GitHub.Actions.CreateRelease,
-             Jido.Connect.GitHub.Actions.UploadReleaseAsset,
-             Jido.Connect.GitHub.Actions.ListWorkflowRunJobs,
-             Jido.Connect.GitHub.Actions.RerunWorkflowRun,
-             Jido.Connect.GitHub.Actions.CancelWorkflowRun,
-             Jido.Connect.GitHub.Actions.DispatchWorkflow,
-             Jido.Connect.GitHub.Actions.GetPullRequest,
-             Jido.Connect.GitHub.Actions.ListPullRequestFiles,
-             Jido.Connect.GitHub.Actions.CreatePullRequest,
-             Jido.Connect.GitHub.Actions.UpdatePullRequest,
-             Jido.Connect.GitHub.Actions.RequestPullRequestReviewers,
-             Jido.Connect.GitHub.Actions.CreatePullRequestReviewComment,
-             Jido.Connect.GitHub.Actions.MergePullRequest,
-             Jido.Connect.GitHub.Actions.ListPullRequestReviews,
-             Jido.Connect.GitHub.Actions.ListPullRequestRequestedReviewers,
-             Jido.Connect.GitHub.Actions.ListCheckRuns,
-             Jido.Connect.GitHub.Actions.GetCommit,
-             Jido.Connect.GitHub.Actions.GetGitTree,
-             Jido.Connect.GitHub.Actions.GetGitBlob,
-             Jido.Connect.GitHub.Actions.UpdateIssue,
-             Jido.Connect.GitHub.Actions.CreateIssueComment,
-             Jido.Connect.GitHub.Actions.ListIssueComments
+             Actions.GetUser,
+             Actions.ListUserInstallations,
+             Actions.ListUserInstallationRepositories,
+             Actions.GetRateLimit,
+             Actions.ListRepositories,
+             Actions.SearchRepositories,
+             Actions.ListInstallationRepositories,
+             Actions.GetRepository,
+             Actions.ListBranches,
+             Actions.CreateBranch,
+             Actions.ListCommits,
+             Actions.CompareRefs,
+             Actions.ReadFile,
+             Actions.UpdateFile,
+             Actions.ListIssues,
+             Actions.CreateIssue,
+             Actions.AddIssueLabels,
+             Actions.RemoveIssueLabel,
+             Actions.AssignIssue,
+             Actions.ListPullRequests,
+             Actions.SearchIssues,
+             Actions.ListWorkflowRuns,
+             Actions.ListReleases,
+             Actions.CreateRelease,
+             Actions.UploadReleaseAsset,
+             Actions.ListWorkflowRunJobs,
+             Actions.RerunWorkflowRun,
+             Actions.CancelWorkflowRun,
+             Actions.DispatchWorkflow,
+             Actions.GetPullRequest,
+             Actions.ListPullRequestFiles,
+             Actions.CreatePullRequest,
+             Actions.UpdatePullRequest,
+             Actions.RequestPullRequestReviewers,
+             Actions.CreatePullRequestReviewComment,
+             Actions.MergePullRequest,
+             Actions.ListPullRequestReviews,
+             Actions.ListPullRequestRequestedReviewers,
+             Actions.ListCheckRuns,
+             Actions.GetCommit,
+             Actions.GetGitTree,
+             Actions.GetGitBlob,
+             Actions.UpdateIssue,
+             Actions.CreateIssueComment,
+             Actions.ListIssueComments
            ]
 
     filtered =
@@ -3853,7 +3860,7 @@ defmodule Jido.Connect.GitHubTest do
         allowed_actions: ["github.issue.list"]
       })
 
-    assert filtered.actions == [Jido.Connect.GitHub.Actions.ListIssues]
+    assert filtered.actions == [Actions.ListIssues]
   end
 
   test "generated plugin reports basic tool availability" do
@@ -3936,7 +3943,7 @@ defmodule Jido.Connect.GitHubTest do
     assert workflow_dispatch_installation_missing_scopes.missing_scopes == ["actions:write"]
 
     [disabled | _] =
-      Jido.Connect.GitHub.Plugin.tool_availability(%{
+      GitHub.Plugin.tool_availability(%{
         allowed_actions: []
       })
 

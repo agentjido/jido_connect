@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Things.ContractsTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Things
+
   alias Jido.Connect.{Connection, Context, CredentialLease, Error}
 
   alias Jido.Connect.Things.{Client, Input, ReadAdapter}
@@ -180,7 +182,7 @@ defmodule Jido.Connect.Things.ContractsTest do
     end
 
     assert {:ok, result} =
-             Jido.Connect.Things.invoke("things.todo.list", %{limit: 2},
+             Things.invoke("things.todo.list", %{limit: 2},
                context: context,
                credential_lease: lease,
                read_adapter: adapter

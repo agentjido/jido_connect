@@ -3,6 +3,8 @@ defmodule Jido.Connect.GitHub.Client.Evidence do
 
   alias Jido.Connect.GitHub.Client.{Pagination, Response, Transport}
 
+  @doc "Returns a page of reviews and pagination metadata for a pull request."
+  @spec list_pull_request_reviews(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_pull_request_reviews(%{repo: repo, pull_number: pull_number} = params, access_token)
       when is_binary(repo) and is_integer(pull_number) and is_binary(access_token) do
     with {:ok, page} <- Pagination.validate(params),
@@ -18,6 +20,9 @@ defmodule Jido.Connect.GitHub.Client.Evidence do
     end
   end
 
+  @doc "Fetches requested users and teams for a pull request."
+  @spec list_pull_request_requested_reviewers(String.t(), integer(), String.t()) ::
+          {:ok, map()} | {:error, term()}
   def list_pull_request_requested_reviewers(repo, pull_number, access_token)
       when is_binary(repo) and is_integer(pull_number) and is_binary(access_token) do
     access_token
@@ -26,6 +31,8 @@ defmodule Jido.Connect.GitHub.Client.Evidence do
     |> Response.handle_pull_request_requested_reviewer_response()
   end
 
+  @doc "Lists checks for a commit ref with pagination metadata."
+  @spec list_check_runs(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_check_runs(%{repo: repo, sha: sha} = params, access_token)
       when is_binary(repo) and is_binary(sha) and is_binary(access_token) do
     with {:ok, page} <- Pagination.validate(params),

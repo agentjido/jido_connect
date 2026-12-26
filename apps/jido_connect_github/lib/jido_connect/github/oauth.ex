@@ -16,6 +16,8 @@ defmodule Jido.Connect.GitHub.OAuth do
   alias Jido.Connect.{Data, Error, Scope}
   alias Jido.Connect.OAuth, as: CoreOAuth
 
+  @doc "Builds the GitHub OAuth authorization URL."
+  @spec authorize_url(keyword()) :: String.t()
   def authorize_url(opts) when is_list(opts) do
     client_id = CoreOAuth.fetch_required!(opts, :client_id, "GITHUB_CLIENT_ID")
     redirect_uri = Keyword.fetch!(opts, :redirect_uri)
@@ -35,6 +37,8 @@ defmodule Jido.Connect.GitHub.OAuth do
     })
   end
 
+  @doc "Exchanges an authorization code for credentials."
+  @spec exchange_code(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def exchange_code(code, opts \\ []) when is_binary(code) and is_list(opts) do
     client_id = CoreOAuth.fetch_required!(opts, :client_id, "GITHUB_CLIENT_ID")
     client_secret = CoreOAuth.fetch_required!(opts, :client_secret, "GITHUB_CLIENT_SECRET")
@@ -61,6 +65,7 @@ defmodule Jido.Connect.GitHub.OAuth do
   end
 
   @doc "Requests a device code and the user instructions for a headless OAuth flow."
+  @spec start_device_authorization(keyword()) :: {:ok, map()} | {:error, term()}
   def start_device_authorization(opts) when is_list(opts) do
     client_id = CoreOAuth.fetch_required!(opts, :client_id, "GITHUB_CLIENT_ID")
     scope = opts |> Keyword.get(:scope, "read:user") |> Scope.encode(separator: " ")
@@ -74,6 +79,8 @@ defmodule Jido.Connect.GitHub.OAuth do
   end
 
   @doc "Checks whether the user approved a device code. The host controls polling intervals."
+  @spec poll_device_authorization(String.t(), keyword()) ::
+          {:pending, :authorization_pending | :slow_down} | {:ok, map()} | {:error, term()}
   def poll_device_authorization(device_code, opts)
       when is_binary(device_code) and is_list(opts) do
     client_id = CoreOAuth.fetch_required!(opts, :client_id, "GITHUB_CLIENT_ID")
@@ -96,6 +103,7 @@ defmodule Jido.Connect.GitHub.OAuth do
   end
 
   @doc "Exchanges a refresh token for an updated token pair. The host must serialize refreshes."
+  @spec refresh_token(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def refresh_token(refresh_token, opts) when is_binary(refresh_token) and is_list(opts) do
     client_id = CoreOAuth.fetch_required!(opts, :client_id, "GITHUB_CLIENT_ID")
     client_secret = CoreOAuth.fetch_required!(opts, :client_secret, "GITHUB_CLIENT_SECRET")
@@ -113,6 +121,8 @@ defmodule Jido.Connect.GitHub.OAuth do
     |> handle_setup_response()
   end
 
+  @doc "Revokes the supplied GitHub access token."
+  @spec revoke_token(String.t(), keyword()) :: :ok | {:error, term()}
   def revoke_token(access_token, opts \\ []) when is_binary(access_token) and is_list(opts) do
     client_id = CoreOAuth.fetch_required!(opts, :client_id, "GITHUB_CLIENT_ID")
     client_secret = CoreOAuth.fetch_required!(opts, :client_secret, "GITHUB_CLIENT_SECRET")
@@ -159,17 +169,18 @@ defmodule Jido.Connect.GitHub.OAuth do
          details: %{description: Data.get(body, "error_description"), body: body}
        )}
     else
-      with access_token when is_binary(access_token) <- Data.get(body, "access_token") do
-        {:ok,
-         merge_token_lifetime(
-           %{
-             access_token: access_token,
-             token_type: Data.get(body, "token_type"),
-             scope: body |> Data.get("scope") |> Scope.parse()
-           },
-           body
-         )}
-      else
+      case Data.get(body, "access_token") do
+        access_token when is_binary(access_token) ->
+          {:ok,
+           merge_token_lifetime(
+             %{
+               access_token: access_token,
+               token_type: Data.get(body, "token_type"),
+               scope: body |> Data.get("scope") |> Scope.parse()
+             },
+             body
+           )}
+
         _other ->
           invalid_success_response(body)
       end

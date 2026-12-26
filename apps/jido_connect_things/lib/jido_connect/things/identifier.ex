@@ -14,6 +14,8 @@ defmodule Jido.Connect.Things.Identifier do
 
   @type reason :: :empty | :invalid_character | :non_canonical | :wrong_length
 
+  @doc "Creates a new canonical Things identifier."
+  @spec new() :: String.t()
   def new do
     <<prefix::binary-size(6), version, byte_7, variant, suffix::binary-size(7)>> =
       :crypto.strong_rand_bytes(16)
@@ -26,6 +28,8 @@ defmodule Jido.Connect.Things.Identifier do
     identifier
   end
 
+  @doc "Encodes a 16-byte value as a Things identifier."
+  @spec encode(binary()) :: {:ok, String.t()} | {:error, term()}
   def encode(bytes) when is_binary(bytes) and byte_size(bytes) == 16 do
     leading_zeroes = count_leading(bytes, 0)
     encoded = bytes |> :binary.decode_unsigned() |> encode_integer([])
@@ -34,6 +38,8 @@ defmodule Jido.Connect.Things.Identifier do
 
   def encode(_bytes), do: {:error, :wrong_length}
 
+  @doc "Decodes a canonical Things identifier to 16 bytes."
+  @spec decode(term()) :: {:ok, binary()} | {:error, term()}
   def decode(identifier) when is_binary(identifier) do
     characters = String.to_charlist(identifier)
 
@@ -55,6 +61,8 @@ defmodule Jido.Connect.Things.Identifier do
 
   def decode(_identifier), do: {:error, :non_canonical}
 
+  @doc "Checks the length, alphabet and canonical form of an identifier."
+  @spec validate(term()) :: :ok | {:error, term()}
   def validate(identifier) do
     case decode(identifier) do
       {:ok, _bytes} -> :ok

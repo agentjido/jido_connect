@@ -62,9 +62,8 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.CreatePullRequestReviewComment do
   defp validate_position_location(input) do
     with :ok <- validate_positive_integer(Map.get(input, :position), :position),
          :ok <- reject_present(input, :side, :position),
-         :ok <- reject_present(input, :start_line, :position),
-         :ok <- reject_present(input, :start_side, :position) do
-      :ok
+         :ok <- reject_present(input, :start_line, :position) do
+      reject_present(input, :start_side, :position)
     end
   end
 
@@ -73,9 +72,8 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.CreatePullRequestReviewComment do
          :ok <- validate_side(Map.get(input, :side), :side),
          :ok <- validate_optional_positive_integer(Map.get(input, :start_line), :start_line),
          :ok <- validate_optional_side(Map.get(input, :start_side), :start_side),
-         :ok <- validate_start_line_pair(input),
-         :ok <- validate_line_range(input) do
-      :ok
+         :ok <- validate_start_line_pair(input) do
+      validate_line_range(input)
     end
   end
 

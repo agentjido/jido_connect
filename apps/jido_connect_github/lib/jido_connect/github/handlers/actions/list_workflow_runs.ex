@@ -1,6 +1,8 @@
 defmodule Jido.Connect.GitHub.Handlers.Actions.ListWorkflowRuns do
   @moduledoc false
 
+  alias Jido.Connect.GitHub.Handlers.Actions
+
   alias Jido.Connect.Error
 
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
@@ -16,7 +18,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.ListWorkflowRuns do
          workflow_runs: Enum.map(workflow_runs, &normalize_workflow_run/1),
          total_count: total_count,
          page:
-           Jido.Connect.GitHub.Handlers.Actions.Support.page(
+           Actions.Support.page(
              input,
              length(workflow_runs),
              total_count

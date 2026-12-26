@@ -2,9 +2,8 @@ defmodule Jido.Connect.Things.Runtime do
   @moduledoc false
 
   alias Jido.Connect.{Context, CredentialLease, Error}
-  alias Jido.Connect.Things.{Client, Input, PreparedWrite, Writer}
+  alias Jido.Connect.Things.{Client, Input, PreparedWrite, RuntimeContext, Writer}
 
-  @runtime_key :jido_connect_things_runtime
   @write_actions [
     "things.todo.create",
     "things.todo.update",
@@ -20,6 +19,7 @@ defmodule Jido.Connect.Things.Runtime do
     "things.todo.restore"
   ]
 
+  @spec prepare(String.t(), map(), map() | keyword()) :: {:ok, map()} | {:error, term()}
   def prepare(action_id, input, opts) when action_id in @write_actions do
     with {:ok, input} <- Input.parse(action_id, input),
          {:ok, context} <- context(opts),
@@ -39,6 +39,7 @@ defmodule Jido.Connect.Things.Runtime do
 
   def prepare(action_id, _input, _opts), do: {:error, Error.unknown_action(action_id)}
 
+  @spec commit(PreparedWrite.t(), map(), map() | keyword()) :: {:ok, map()} | {:error, term()}
   def commit(%PreparedWrite{} = prepared, input, opts) do
     with :ok <- validate_prepared(prepared),
          {:ok, input} <- Input.parse(prepared.action.action_id, input),
@@ -66,6 +67,7 @@ defmodule Jido.Connect.Things.Runtime do
      )}
   end
 
+  @spec invoke(String.t(), map(), map() | keyword()) :: {:ok, map()} | {:error, term()}
   def invoke(action_id, input, opts) do
     with {:ok, context} <- context(opts),
          {:ok, lease} <- lease(opts) do
@@ -80,8 +82,9 @@ defmodule Jido.Connect.Things.Runtime do
     end
   end
 
+  @spec runtime_context(Context.t()) :: map()
   def runtime_context(%Context{} = context) do
-    Map.get(context.metadata, @runtime_key, %{})
+    RuntimeContext.fetch(context)
   end
 
   defp validate_prepared(%PreparedWrite{} = prepared) do
@@ -115,7 +118,7 @@ defmodule Jido.Connect.Things.Runtime do
   defp normalize({:error, errors}, field), do: {:error, Error.zoi(field, errors)}
 
   defp inject_runtime(%Context{} = context, runtime) do
-    %{context | metadata: Map.put(context.metadata, @runtime_key, runtime)}
+    RuntimeContext.put(context, runtime)
   end
 
   defp runtime_options(opts) do

@@ -7,12 +7,16 @@ defmodule Jido.Connect.Things.ReadAdapter do
   commit.
   """
 
+  alias Jido.Connect.Sanitizer
+
   alias Jido.Connect.Error
 
   @callback list_open_inbox(String.t(), pos_integer()) :: {:ok, map()} | {:error, term()}
   @callback get_todo(String.t(), String.t(), non_neg_integer()) ::
               {:ok, map()} | {:error, term()}
 
+  @doc "Reads inbox tasks from an adapter for the selected connection."
+  @spec list(module() | function(), String.t(), pos_integer()) :: {:ok, map()} | {:error, term()}
   def list(adapter, connection_id, limit) when is_function(adapter, 2) do
     normalize(adapter.(connection_id, limit), :list)
   end
@@ -23,6 +27,9 @@ defmodule Jido.Connect.Things.ReadAdapter do
     exception -> adapter_error(:list, exception)
   end
 
+  @doc "Reads a task from the adapter at a given provider head."
+  @spec get(module() | function(), String.t(), String.t(), non_neg_integer()) ::
+          {:ok, map()} | {:error, term()}
   def get(adapter, connection_id, id, provider_head) when is_function(adapter, 3) do
     normalize(adapter.(connection_id, id, provider_head), :get)
   end
@@ -45,7 +52,7 @@ defmodule Jido.Connect.Things.ReadAdapter do
        reason: :read_adapter_failed,
        details: %{
          operation: operation,
-         error: Jido.Connect.Sanitizer.provider_body_summary(reason, :transport)
+         error: Sanitizer.provider_body_summary(reason, :transport)
        }
      )}
   end

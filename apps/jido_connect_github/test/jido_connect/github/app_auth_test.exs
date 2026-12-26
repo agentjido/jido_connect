@@ -173,4 +173,49 @@ defmodule Jido.Connect.GitHub.AppAuthTest do
     |> Base.url_decode64!(padding: false)
     |> Jason.decode!()
   end
+
+  test "malformed installation data and failed lookups return provider errors", %{
+    private_key_pem: pem
+  } do
+    opts = [app_id: 123, private_key_pem: pem]
+
+    for body <- [[], %{"token" => "demo", "expires_at" => "invalid"}] do
+      Req.Test.expect(__MODULE__, fn conn -> Req.Test.json(conn, body) end)
+
+      assert {:error, %Error.ProviderError{reason: :invalid_response}} =
+               AppAuth.installation_token(42, opts)
+    end
+
+    Req.Test.expect(__MODULE__, 2, fn conn -> Plug.Conn.send_resp(conn, 403, "denied") end)
+    assert {:error, %Error.ProviderError{status: 403}} = AppAuth.list_installations(opts)
+
+    assert {:error, %Error.ProviderError{status: 403}} =
+             AppAuth.repo_installation("org", "repo", opts)
+
+    Req.Test.expect(__MODULE__, fn conn -> Req.Test.transport_error(conn, :timeout) end)
+    assert {:error, %Error.ProviderError{}} = AppAuth.installation_token(42, opts)
+  end
+
+  test "installation scopes exclude unrecognized permissions", %{private_key_pem: pem} do
+    opts = [app_id: 123, private_key_pem: pem, owner_type: :user, owner_id: "test"]
+
+    for {permissions, expected} <- [
+          {%{issues: "admin", metadata: "read", other: "unknown"},
+           ["issues:read", "issues:write", "metadata:read"]},
+          {[], []}
+        ] do
+      Req.Test.expect(__MODULE__, fn conn ->
+        Req.Test.json(conn, %{
+          token: "token",
+          expires_at: "2099-01-01T00:00:00Z",
+          permissions: permissions
+        })
+      end)
+
+      assert {:ok, lease} =
+               AppAuth.installation_credential_lease(42, %{tenant_id: "tenant"}, opts)
+
+      assert Enum.sort(lease.scopes) == expected
+    end
+  end
 end

@@ -36,10 +36,12 @@ defmodule Jido.Connect.GitHub.Handlers.Triggers.WorkflowRunUpdatesPoller do
     fetch_page(client, access_token, params, 1, [], 0, nil)
   end
 
+  defguardp valid_total(total) when is_integer(total) and total >= 0
+
   defp fetch_page(client, access_token, params, page, pages, seen, expected_total) do
     case client.list_workflow_runs(Map.put(params, :page, page), access_token) do
       {:ok, %{workflow_runs: runs, total_count: total}}
-      when is_list(runs) and is_integer(total) and total >= 0 ->
+      when is_list(runs) and valid_total(total) ->
         expected_total = expected_total || total
         seen = seen + length(runs)
         pages = [runs | pages]

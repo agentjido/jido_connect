@@ -25,8 +25,14 @@ defmodule Jido.Connect.Things.Client do
   ]
   defstruct @enforce_keys
 
+  @type t :: %__MODULE__{}
+
+  @doc "Returns the Things Cloud service endpoint."
+  @spec production_endpoint() :: String.t()
   def production_endpoint, do: @production_endpoint
 
+  @doc "Validates the connection and credential lease and builds a client."
+  @spec from_runtime(map(), map(), map() | keyword()) :: {:ok, t()} | {:error, term()}
   def from_runtime(context, lease, opts \\ [])
 
   def from_runtime(
@@ -66,6 +72,8 @@ defmodule Jido.Connect.Things.Client do
     {:error, Error.connection_required(%{provider: :things})}
   end
 
+  @doc "Fetches the account for the configured credentials."
+  @spec verify_account(t()) :: {:ok, map()} | {:error, term()}
   def verify_account(%__MODULE__{} = client) do
     path = "/version/1/account/#{path_segment(client.email)}"
 
@@ -74,6 +82,8 @@ defmodule Jido.Connect.Things.Client do
     |> Response.account()
   end
 
+  @doc "Reads the current history head and schema."
+  @spec history(t(), String.t()) :: {:ok, map()} | {:error, term()}
   def history(%__MODULE__{} = client, history_key) when is_binary(history_key) do
     path = "/version/1/history/#{path_segment(history_key)}"
 
@@ -82,6 +92,8 @@ defmodule Jido.Connect.Things.Client do
     |> Response.history(history_key)
   end
 
+  @doc "Fetches history entries after a server index."
+  @spec history_page(t(), String.t(), non_neg_integer()) :: {:ok, map()} | {:error, term()}
   def history_page(%__MODULE__{} = client, history_key, start_index)
       when is_binary(history_key) and is_integer(start_index) and start_index >= 0 do
     path = "/version/1/history/#{path_segment(history_key)}/items"
@@ -94,6 +106,8 @@ defmodule Jido.Connect.Things.Client do
     |> Response.page()
   end
 
+  @doc "Submits an encoded change against its ancestor index."
+  @spec commit(t(), String.t(), non_neg_integer(), binary()) :: {:ok, map()} | {:error, term()}
   def commit(%__MODULE__{} = client, history_key, ancestor_index, body)
       when is_binary(history_key) and is_integer(ancestor_index) and is_binary(body) do
     path = "/version/1/history/#{path_segment(history_key)}/commit"
@@ -108,6 +122,8 @@ defmodule Jido.Connect.Things.Client do
     )
   end
 
+  @doc "Sends an authenticated Things Cloud request through the selected transport."
+  @spec request(t(), atom(), String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def request(%__MODULE__{} = client, method, path, opts) do
     call_transport(
       client.transport,

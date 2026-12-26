@@ -1,13 +1,14 @@
 defmodule Jido.Connect.GitHub.Handlers.Actions.ListIssues do
   @moduledoc false
 
+  alias Jido.Connect.GitHub.Handlers.Actions
+
   alias Jido.Connect.Error
 
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
-    with {:ok, client} <- fetch_client(credentials),
-         {:ok, result} <- list_page(client, input, credentials) do
-      {:ok, result}
+    with {:ok, client} <- fetch_client(credentials) do
+      list_page(client, input, credentials)
     end
   end
 
@@ -34,7 +35,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.ListIssues do
         {:ok,
          %{
            issues: Enum.map(issues, &normalize_issue/1),
-           page: Jido.Connect.GitHub.Handlers.Actions.Support.page(input, length(issues))
+           page: Actions.Support.page(input, length(issues))
          }}
       end
     end

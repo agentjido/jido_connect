@@ -69,38 +69,46 @@ defmodule JidoConnectThings.PublicAPITest do
   end
 
   public_api Jido.Connect.Things.Client.Transport do
-    @function request: 3
+    @spec request(atom(), String.t(), keyword()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Things.Client do
-    @function commit: 4
     @function from_runtime: 2
-    @function from_runtime: 3
-    @function history: 2
-    @function history_page: 3
-    @function production_endpoint: 0
-    @function request: 4
-    @function verify_account: 1
+    @spec commit(t(), String.t(), non_neg_integer(), binary()) :: {:error, term()} | {:ok, map()}
+    @spec from_runtime(map(), map(), keyword() | map()) :: {:error, term()} | {:ok, t()}
+    @spec history(t(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec history_page(t(), String.t(), non_neg_integer()) :: {:error, term()} | {:ok, map()}
+    @spec production_endpoint() :: String.t()
+    @spec request(t(), atom(), String.t(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec verify_account(t()) :: {:error, term()} | {:ok, map()}
     @struct email: :required,
             endpoint: :required,
             expected_email: :required,
             password: :required,
             transport: :required,
             transport_injected?: :required
+    @type t() :: %Jido.Connect.Things.Client{
+            email: term(),
+            endpoint: term(),
+            expected_email: term(),
+            password: term(),
+            transport: term(),
+            transport_injected?: term()
+          }
   end
 
   public_api Jido.Connect.Things.Identifier do
-    @function decode: 1
-    @function encode: 1
-    @function new: 0
-    @function validate: 1
+    @spec decode(term()) :: {:error, term()} | {:ok, binary()}
+    @spec encode(binary()) :: {:error, term()} | {:ok, String.t()}
+    @spec new() :: String.t()
+    @spec validate(term()) :: :ok | {:error, term()}
     @type reason() :: :empty | :invalid_character | :non_canonical | :wrong_length
   end
 
   public_api Jido.Connect.Things.PreparedWrite do
-    @function new: 2
-    @function to_public_map: 1
-    @function valid?: 1
+    @spec new(Jido.Connect.PreparedAction.t(), struct()) :: t()
+    @spec to_public_map(t()) :: map()
+    @spec valid?(term()) :: boolean()
     @struct action: :required, integrity_hash: :required, provider_plan: :required
     @type t() :: %Jido.Connect.Things.PreparedWrite{
             action: Jido.Connect.PreparedAction.t(),
@@ -110,40 +118,60 @@ defmodule JidoConnectThings.PublicAPITest do
   end
 
   public_api Jido.Connect.Things.Query do
-    @function get: 2
     @function list: 2
-    @function list: 3
-    @function references: 2
     @function search: 2
-    @function search: 3
+    @spec get(Jido.Connect.Things.State.t(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list(Jido.Connect.Things.State.t(), map(), keyword()) :: {:error, term()} | {:ok, map()}
+    @spec references(Jido.Connect.Things.State.t(), atom()) :: {:error, term()} | {:ok, map()}
+    @spec search(Jido.Connect.Things.State.t(), map(), keyword()) ::
+            {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Things.ReadAdapter do
     @callback get_todo(String.t(), String.t(), non_neg_integer()) ::
                 {:error, term()} | {:ok, map()}
     @callback list_open_inbox(String.t(), pos_integer()) :: {:error, term()} | {:ok, map()}
-    @function get: 4
-    @function list: 3
+    @spec get(function() | module(), String.t(), String.t(), non_neg_integer()) ::
+            {:error, term()} | {:ok, map()}
+    @spec list(function() | module(), String.t(), pos_integer()) ::
+            {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Things.Reader do
-    @function fetch_todo: 2
-    @function list_open_inbox: 2
-    @function load: 3
     @function load_state: 3
-    @function load_state: 4
-    @function snapshot: 1
-    @function validate_read_state: 1
+    @spec fetch_todo(Jido.Connect.Things.Client.t(), String.t()) ::
+            {:error, term()}
+            | {:ok, Jido.Connect.Things.Todo.t(), Jido.Connect.Things.Client.Account.t(),
+               Jido.Connect.Things.Client.History.t()}
+    @spec list_open_inbox(Jido.Connect.Things.Client.t(), pos_integer()) ::
+            {:error, term()} | {:ok, map()}
+    @spec load(
+            Jido.Connect.Things.Client.t(),
+            Jido.Connect.Things.Client.Account.t(),
+            Jido.Connect.Things.Client.History.t()
+          ) :: {:error, term()} | {:ok, [Jido.Connect.Things.Todo.t()]}
+    @spec load_state(
+            Jido.Connect.Things.Client.t(),
+            Jido.Connect.Things.Client.Account.t(),
+            Jido.Connect.Things.Client.History.t(),
+            keyword()
+          ) :: {:error, term()} | {:ok, Jido.Connect.Things.State.t()}
+    @spec snapshot(Jido.Connect.Things.Client.t()) ::
+            {:error, term()}
+            | {:ok, Jido.Connect.Things.Client.Account.t(),
+               Jido.Connect.Things.Client.History.t()}
+    @spec validate_read_state(Jido.Connect.Things.State.t()) :: :ok | {:error, term()}
   end
 
   public_api Jido.Connect.Things.State do
-    @function active_tasks: 1
-    @function apply_page: 3
-    @function bind_history: 2
-    @function finish: 2
-    @function new: 0
-    @function task: 2
-    @function write_safe_task: 2
+    @spec active_tasks(t()) :: [Jido.Connect.Things.Todo.t()]
+    @spec apply_page(t(), list(), non_neg_integer()) :: {:error, term()} | {:ok, t()}
+    @spec bind_history(t(), String.t()) :: t()
+    @spec finish(t(), non_neg_integer()) :: {:error, term()} | {:ok, t()}
+    @spec new() :: t()
+    @spec task(t(), String.t()) :: Jido.Connect.Things.Todo.t() | nil
+    @spec write_safe_task(t(), String.t()) ::
+            {:error, term()} | {:ok, Jido.Connect.Things.Todo.t()}
     @struct areas: :required,
             checklist_items: :required,
             history_fingerprint: :required,
@@ -155,6 +183,19 @@ defmodule JidoConnectThings.PublicAPITest do
             tasks: :required,
             tombstones: :required,
             write_safe?: :required
+    @type t() :: %Jido.Connect.Things.State{
+            areas: term(),
+            checklist_items: term(),
+            history_fingerprint: term(),
+            issues: term(),
+            last_server_index: term(),
+            provider_head: term(),
+            raw_events: term(),
+            tags: term(),
+            tasks: term(),
+            tombstones: term(),
+            write_safe?: term()
+          }
   end
 
   public_api Jido.Connect.Things.Tag do
@@ -186,14 +227,14 @@ defmodule JidoConnectThings.PublicAPITest do
   end
 
   public_api Jido.Connect.Things.Todo do
-    @function concurrency_at: 1
-    @function eligible_inbox?: 1
-    @function to_public_map: 1
-    @function visible_open_inbox?: 1
-    @function write_safe?: 1
+    @spec concurrency_at(t()) :: DateTime.t() | nil
+    @spec eligible_inbox?(t()) :: boolean()
     @spec new!(map()) :: t()
     @spec new(map()) :: {:error, [Zoi.Error.t()]} | {:ok, t()}
     @spec schema() :: Zoi.schema()
+    @spec to_public_map(t()) :: map()
+    @spec visible_open_inbox?(t()) :: boolean()
+    @spec write_safe?(t()) :: boolean()
     @struct alarm_time_offset: :optional,
             area_ids: :optional,
             checklist_item_ids: :optional,
@@ -269,19 +310,35 @@ defmodule JidoConnectThings.PublicAPITest do
   end
 
   public_api Jido.Connect.Things.WriteWire do
-    @function create: 4
-    @function create_task: 4
-    @function schema: 0
-    @function update: 3
-    @function update: 4
-    @function verify: 1
+    @spec create(String.t(), String.t(), String.t(), DateTime.t() | number()) ::
+            {:error, term()} | {:ok, Jido.Connect.Things.WriteWire.Operation.t()}
+    @spec create_task(String.t(), map(), DateTime.t() | number(), Date.t()) ::
+            {:error, term()} | {:ok, Jido.Connect.Things.WriteWire.Operation.t()}
+    @spec schema() :: pos_integer()
+    @spec update(String.t(), map(), DateTime.t() | number()) ::
+            {:error, term()} | {:ok, Jido.Connect.Things.WriteWire.Operation.t()}
+    @spec update(String.t(), map(), DateTime.t() | number(), Date.t()) ::
+            {:error, term()} | {:ok, Jido.Connect.Things.WriteWire.Operation.t()}
+    @spec verify(Jido.Connect.Things.WriteWire.Operation.t()) :: :ok | {:error, term()}
   end
 
   public_api Jido.Connect.Things.Writer do
     @function commit: 4
-    @function commit: 5
     @function prepare: 4
-    @function prepare: 5
+    @spec commit(
+            Jido.Connect.Things.Writer.Plan.t(),
+            map(),
+            Jido.Connect.Things.Client.t(),
+            Jido.Connect.Connection.t(),
+            keyword() | map()
+          ) :: {:error, term()} | {:ok, map()}
+    @spec prepare(
+            String.t(),
+            map(),
+            Jido.Connect.Things.Client.t(),
+            Jido.Connect.Connection.t(),
+            keyword() | map()
+          ) :: {:error, term()} | {:ok, Jido.Connect.Things.Writer.Plan.t()}
   end
 
   public_api Jido.Connect.Things do

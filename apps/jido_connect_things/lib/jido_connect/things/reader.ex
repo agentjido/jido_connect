@@ -10,6 +10,8 @@ defmodule Jido.Connect.Things.Reader do
   alias Jido.Connect.Things.{Client, Protocol, State, Todo}
   alias Jido.Connect.Things.Client.{Account, History}
 
+  @doc "Reads a bounded list of open inbox tasks."
+  @spec list_open_inbox(Client.t(), pos_integer()) :: {:ok, map()} | {:error, term()}
   def list_open_inbox(%Client{} = client, limit) when is_integer(limit) and limit in 1..100 do
     with {:ok, account, history} <- snapshot(client),
          {:ok, state} <- load_state(client, account, history),
@@ -31,6 +33,9 @@ defmodule Jido.Connect.Things.Reader do
     end
   end
 
+  @doc "Fetches a task and the account and history used for the read."
+  @spec fetch_todo(Client.t(), String.t()) ::
+          {:ok, Todo.t(), Account.t(), History.t()} | {:error, term()}
   def fetch_todo(%Client{} = client, id) when is_binary(id) do
     with {:ok, account, history} <- snapshot(client),
          {:ok, state} <- load_state(client, account, history),
@@ -42,6 +47,8 @@ defmodule Jido.Connect.Things.Reader do
     end
   end
 
+  @doc "Validates the account and reads the current history head."
+  @spec snapshot(Client.t()) :: {:ok, Account.t(), History.t()} | {:error, term()}
   def snapshot(%Client{} = client) do
     with :ok <- Protocol.validate_endpoint(client),
          {:ok, account} <- Client.verify_account(client),
@@ -52,6 +59,8 @@ defmodule Jido.Connect.Things.Reader do
     end
   end
 
+  @doc "Loads active tasks from the account history."
+  @spec load(Client.t(), Account.t(), History.t()) :: {:ok, [Todo.t()]} | {:error, term()}
   def load(%Client{} = client, %Account{} = account, %History{} = history) do
     with {:ok, state} <- load_state(client, account, history),
          :ok <- require_write_safe_fold(state) do
@@ -59,6 +68,9 @@ defmodule Jido.Connect.Things.Reader do
     end
   end
 
+  @doc "Folds the account history into a state at the requested head."
+  @spec load_state(Client.t(), Account.t(), History.t(), keyword()) ::
+          {:ok, State.t()} | {:error, term()}
   def load_state(%Client{} = client, %Account{} = account, %History{} = history, opts \\ []) do
     state =
       opts
@@ -115,6 +127,8 @@ defmodule Jido.Connect.Things.Reader do
     })
   end
 
+  @doc "Checks that the state supports a complete read."
+  @spec validate_read_state(State.t()) :: :ok | {:error, term()}
   def validate_read_state(%State{} = state) do
     case task_fold_error_reason(state.issues) do
       nil -> :ok
