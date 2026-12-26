@@ -115,4 +115,14 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DownloadContentTest do
                DownloadContent.run(%{item_id: "01JSON"}, context)
     end
   end
+
+  test "downloads without a Content-Type header omit the MIME type" do
+    Req.Test.expect(__MODULE__, &Plug.Conn.send_resp(&1, 200, "plain"))
+
+    assert {:ok, result} =
+             DownloadContent.run(%{item_id: "a"}, %{credentials: %{access_token: "fixture"}})
+
+    assert result.content == "plain"
+    refute Map.has_key?(result, :mime_type)
+  end
 end

@@ -2,9 +2,10 @@ defmodule Jido.Connect.MicrosoftSharepoint.Client.Lists do
   @moduledoc false
 
   alias Jido.Connect.Microsoft.Transport
-  alias Jido.Connect.MicrosoftSharepoint.{GraphPath, Normalizer, Query}
   alias Jido.Connect.MicrosoftSharepoint.Client.Response
+  alias Jido.Connect.MicrosoftSharepoint.{GraphPath, Normalizer, Query}
 
+  @spec list(String.t(), map()) :: {:ok, map()} | {:error, term()}
   def list(access_token, input) do
     with {:ok, url} <- GraphPath.resource_path(["sites", Map.get(input, :site_id), "lists"]) do
       params = Query.page(input)
@@ -16,6 +17,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Client.Lists do
     end
   end
 
+  @spec get(String.t(), map()) :: {:ok, map()} | {:error, term()}
   def get(access_token, input) do
     with {:ok, url} <-
            GraphPath.resource_path([
@@ -31,6 +33,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Client.Lists do
     end
   end
 
+  @spec list_columns(String.t(), map()) :: {:ok, map()} | {:error, term()}
   def list_columns(access_token, input) do
     with {:ok, url} <-
            GraphPath.resource_path([

@@ -5,6 +5,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Client.ListItemDelta do
   alias Jido.Connect.Microsoft.Transport
   alias Jido.Connect.MicrosoftSharepoint.{DeltaCursor, GraphPath, Normalizer, Query}
 
+  @spec read(String.t(), map()) :: {:ok, map()} | {:error, term()}
   def read(access_token, input) do
     with {:ok, resource_path} <- resource_path(input),
          {:ok, url, params} <- request_target(input, resource_path) do

@@ -1,8 +1,8 @@
 defmodule Jido.Connect.MicrosoftSharepointTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.MicrosoftSharepoint
   alias Jido.Connect.Microsoft.TestSupport.ConnectorContracts
+  alias Jido.Connect.MicrosoftSharepoint
 
   @action_modules [
     Jido.Connect.MicrosoftSharepoint.Actions.ResolveSite,

@@ -562,4 +562,28 @@ defmodule Jido.Connect.MicrosoftOnedrive.NormalizerTest do
       end
     end
   end
+
+  test "fails the whole page when a nested permission or thumbnail is malformed" do
+    for {key, reason} <- [
+          {"permissions", :invalid_permission_payload},
+          {"thumbnails", :invalid_thumbnail_payload}
+        ],
+        invalid <- ["bad", [nil]] do
+      item = %{"id" => "item", key => invalid}
+      assert {:error, ^reason} = Normalizer.page(%{"value" => [item]}, &Normalizer.drive_item/1)
+    end
+  end
+
+  test "reads a string byte count and empty nested collections" do
+    item = %{
+      "id" => "item",
+      "name" => "test",
+      "size" => "42",
+      "permissions" => [],
+      "thumbnails" => []
+    }
+
+    assert {:ok, %DriveItem{size: 42, permissions: [], thumbnails: []}} =
+             Normalizer.drive_item(item)
+  end
 end

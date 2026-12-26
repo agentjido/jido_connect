@@ -17,10 +17,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.GetEvent do
 
         case Transport.request(request, :get, url: url) do
           {:ok, %{status: 200, body: body}} when is_map(body) ->
-            case Normalizer.event(body) do
-              {:ok, event} -> {:ok, %{event: event}}
-              {:error, _reason} = error -> error
-            end
+            normalize(body)
 
           {:ok, response} ->
             Transport.handle_error_response({:ok, response},
@@ -39,4 +36,11 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.GetEvent do
 
   defp event_url(nil, event_id), do: "/me/events/#{event_id}"
   defp event_url(calendar_id, event_id), do: "/me/calendars/#{calendar_id}/events/#{event_id}"
+
+  defp normalize(body) do
+    case Normalizer.event(body) do
+      {:ok, event} -> {:ok, %{event: event}}
+      {:error, _reason} = error -> error
+    end
+  end
 end

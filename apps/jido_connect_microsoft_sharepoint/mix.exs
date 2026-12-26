@@ -99,12 +99,16 @@ defmodule JidoConnectMicrosoftSharepoint.MixProject do
   end
 
   defp docs do
-    [main: "readme", extras: ["README.md", "usage-rules.md", "CHANGELOG.md"], groups_for_modules: [
+    [
+      main: "readme",
+      extras: ["README.md", "usage-rules.md", "CHANGELOG.md"],
+      groups_for_modules: [
         Clients: ~r/\.Client(\.|$)/,
         Handlers: ~r/\.Handlers?\./,
         Tasks: ~r/^Mix\.Tasks\./,
         Integration: ~r/^Jido\.Connect\./
       ],
-      source_ref: "main"]
+      source_ref: "main"
+    ]
   end
 end

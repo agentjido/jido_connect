@@ -23,27 +23,14 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.UpdateItem do
           body = build_body(input)
           request = Transport.request(access_token)
 
-          case Transport.request(request, :patch,
-                 url: url,
-                 headers: etag_headers(input),
-                 json: body
-               ) do
-            {:ok, %{status: 200, body: resp_body}} when is_map(resp_body) ->
-              case Normalizer.drive_item(resp_body) do
-                {:ok, item} -> {:ok, %{item: item}}
-                {:error, _reason} = error -> error
-              end
+          result =
+            Transport.request(request, :patch,
+              url: url,
+              headers: etag_headers(input),
+              json: body
+            )
 
-            {:ok, response} ->
-              Transport.handle_error_response({:ok, response},
-                message: "Failed to update Microsoft OneDrive item"
-              )
-
-            {:error, _reason} = error ->
-              Transport.handle_error_response(error,
-                message: "Failed to update Microsoft OneDrive item"
-              )
-          end
+          handle_response(result)
         end
     end
   end
@@ -61,6 +48,26 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.UpdateItem do
     case Map.get(input, :etag) do
       etag when is_binary(etag) and etag != "" -> [{"if-match", etag}]
       _other -> []
+    end
+  end
+
+  defp handle_response(result) do
+    case result do
+      {:ok, %{status: 200, body: resp_body}} when is_map(resp_body) ->
+        case Normalizer.drive_item(resp_body) do
+          {:ok, item} -> {:ok, %{item: item}}
+          {:error, _reason} = error -> error
+        end
+
+      {:ok, response} ->
+        Transport.handle_error_response({:ok, response},
+          message: "Failed to update Microsoft OneDrive item"
+        )
+
+      {:error, _reason} = error ->
+        Transport.handle_error_response(error,
+          message: "Failed to update Microsoft OneDrive item"
+        )
     end
   end
 end

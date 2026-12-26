@@ -20,6 +20,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Normalizer do
     "thumbnail"
   ]
 
+  @doc "Validates a site returned by Microsoft Graph."
   @spec site(map()) :: {:ok, Site.t()} | {:error, term()}
   def site(payload) when is_map(payload) do
     %{
@@ -40,6 +41,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Normalizer do
 
   def site(_payload), do: {:error, :invalid_site_payload}
 
+  @doc "Builds a site list from Graph metadata."
   @spec site_list(map()) :: {:ok, SiteList.t()} | {:error, term()}
   def site_list(payload) when is_map(payload) do
     %{
@@ -60,6 +62,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Normalizer do
 
   def site_list(_payload), do: {:error, :invalid_list_payload}
 
+  @doc "Validates a list column definition."
   @spec column(map()) :: {:ok, Column.t()} | {:error, term()}
   def column(payload) when is_map(payload) do
     {column_type, settings} = column_facet(payload)
@@ -83,6 +86,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Normalizer do
 
   def column(_payload), do: {:error, :invalid_column_payload}
 
+  @doc "Converts a Graph item and its fields into a list item."
   @spec list_item(map()) :: {:ok, ListItem.t()} | {:error, term()}
   def list_item(payload) when is_map(payload) do
     %{
@@ -105,6 +109,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Normalizer do
 
   def list_item(_payload), do: {:error, :invalid_list_item_payload}
 
+  @doc "Normalizes one response page and preserves its next link."
   @spec page(map(), (map() -> {:ok, struct()} | {:error, term()})) ::
           {:ok, %{items: [struct()], next_link: String.t() | nil}} | {:error, term()}
   def page(envelope, normalizer) when is_map(envelope) and is_function(normalizer, 1) do
@@ -119,6 +124,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Normalizer do
 
   def page(_envelope, _normalizer), do: {:error, :invalid_page_envelope}
 
+  @doc "Normalizes items in order and stops at the first error."
   @spec normalize_list([map()], (map() -> {:ok, struct()} | {:error, term()})) ::
           {:ok, [struct()]} | {:error, term()}
   def normalize_list(payloads, normalizer)

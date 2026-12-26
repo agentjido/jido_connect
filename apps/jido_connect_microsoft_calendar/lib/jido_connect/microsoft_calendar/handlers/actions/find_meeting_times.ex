@@ -64,49 +64,17 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.FindMeetingTimes do
           Map.put(body, :attendees, Enum.map(attendees, &build_attendee/1))
       end
 
-    body =
-      case {Map.get(input, :start_date_time), Map.get(input, :end_date_time)} do
-        {nil, _} ->
-          body
+    body = put_time_constraint(body, input, time_zone)
 
-        {_, nil} ->
-          body
-
-        {start_dt, end_dt} ->
-          time_slot = %{
-            start: %{dateTime: start_dt, timeZone: time_zone},
-            end: %{dateTime: end_dt, timeZone: time_zone}
-          }
-
-          time_constraint = %{timeslots: [time_slot]}
-          Map.put(body, :timeConstraint, time_constraint)
-      end
-
-    body =
-      case Map.get(input, :meeting_duration) do
-        nil -> body
-        duration -> Map.put(body, :meetingDuration, duration)
-      end
-
-    body =
-      case Map.get(input, :is_org_app_required) do
-        nil -> body
-        val -> Map.put(body, :isOrganizerOptional, val)
-      end
-
-    body =
-      case Map.get(input, :return_suggestion_reasons) do
-        nil -> body
-        val -> Map.put(body, :returnSuggestionReasons, val)
-      end
-
-    body =
-      case Map.get(input, :minimum_attendee_percentage) do
-        nil -> body
-        val -> Map.put(body, :minimumAttendeePercentage, val)
-      end
-
-    body
+    Map.merge(
+      body,
+      compact_map(%{
+        meetingDuration: input[:meeting_duration],
+        isOrganizerOptional: input[:is_org_app_required],
+        returnSuggestionReasons: input[:return_suggestion_reasons],
+        minimumAttendeePercentage: input[:minimum_attendee_percentage]
+      })
+    )
   end
 
   defp build_attendee(email) when is_binary(email) do
@@ -146,5 +114,24 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.FindMeetingTimes do
     map
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)
     |> Map.new()
+  end
+
+  defp put_time_constraint(body, input, time_zone) do
+    case {Map.get(input, :start_date_time), Map.get(input, :end_date_time)} do
+      {nil, _} ->
+        body
+
+      {_, nil} ->
+        body
+
+      {start_dt, end_dt} ->
+        time_slot = %{
+          start: %{dateTime: start_dt, timeZone: time_zone},
+          end: %{dateTime: end_dt, timeZone: time_zone}
+        }
+
+        time_constraint = %{timeslots: [time_slot]}
+        Map.put(body, :timeConstraint, time_constraint)
+    end
   end
 end

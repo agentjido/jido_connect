@@ -23,7 +23,6 @@ defmodule Jido.Connect.MicrosoftSharepoint.SiteList do
   @enforce_keys Zoi.Struct.enforce_keys(@schema)
   defstruct Zoi.Struct.struct_fields(@schema)
 
-
   @doc "Returns the schema for this struct."
   @spec schema() :: Zoi.schema()
   def schema, do: @schema

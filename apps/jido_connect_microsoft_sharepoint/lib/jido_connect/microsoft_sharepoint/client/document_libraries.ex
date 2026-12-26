@@ -3,9 +3,10 @@ defmodule Jido.Connect.MicrosoftSharepoint.Client.DocumentLibraries do
 
   alias Jido.Connect.Microsoft.Transport
   alias Jido.Connect.MicrosoftOnedrive.Normalizer
-  alias Jido.Connect.MicrosoftSharepoint.{GraphPath, Query}
   alias Jido.Connect.MicrosoftSharepoint.Client.Response
+  alias Jido.Connect.MicrosoftSharepoint.{GraphPath, Query}
 
+  @spec list(String.t(), map()) :: {:ok, map()} | {:error, term()}
   def list(access_token, input) do
     with {:ok, url} <- GraphPath.resource_path(["sites", Map.get(input, :site_id), "drives"]) do
       access_token

@@ -31,6 +31,8 @@ defmodule Jido.Connect.MicrosoftCalendar.LiveSmokeTest do
 
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.MicrosoftCalendar.Handlers.Actions
+
   @moduletag :live_smoke
 
   # ── Env guard ─────────────────────────────────────────────────────────
@@ -66,7 +68,7 @@ defmodule Jido.Connect.MicrosoftCalendar.LiveSmokeTest do
   describe "list calendars (live)" do
     test "returns a page of calendars for the authenticated user" do
       assert {:ok, %{calendars: calendars}} =
-               Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListCalendars.run(
+               Actions.ListCalendars.run(
                  %{page_size: 5},
                  credentials()
                )
@@ -86,7 +88,7 @@ defmodule Jido.Connect.MicrosoftCalendar.LiveSmokeTest do
 
       if id && id != "" do
         assert {:ok, %{calendar: cal}} =
-                 Jido.Connect.MicrosoftCalendar.Handlers.Actions.GetCalendar.run(
+                 Actions.GetCalendar.run(
                    %{calendar_id: id},
                    credentials()
                  )
@@ -102,7 +104,7 @@ defmodule Jido.Connect.MicrosoftCalendar.LiveSmokeTest do
   describe "list events (live)" do
     test "returns a page of events for the default calendar" do
       assert {:ok, %{events: events}} =
-               Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListEvents.run(
+               Actions.ListEvents.run(
                  %{page_size: 5},
                  credentials()
                )
@@ -123,7 +125,7 @@ defmodule Jido.Connect.MicrosoftCalendar.LiveSmokeTest do
 
       if id && id != "" do
         assert {:ok, %{event: ev}} =
-                 Jido.Connect.MicrosoftCalendar.Handlers.Actions.GetEvent.run(
+                 Actions.GetEvent.run(
                    %{event_id: id},
                    credentials()
                  )
@@ -144,7 +146,7 @@ defmodule Jido.Connect.MicrosoftCalendar.LiveSmokeTest do
       end_dt = DateTime.utc_now() |> DateTime.add(3600, :second) |> DateTime.to_iso8601()
 
       assert {:ok, %{results: results}} =
-               Jido.Connect.MicrosoftCalendar.Handlers.Actions.GetSchedule.run(
+               Actions.GetSchedule.run(
                  %{
                    schedules: ["me"],
                    start_date_time: start_dt,

@@ -2,9 +2,10 @@ defmodule Jido.Connect.MicrosoftSharepoint.Client.ListItems do
   @moduledoc false
 
   alias Jido.Connect.Microsoft.Transport
-  alias Jido.Connect.MicrosoftSharepoint.{GraphPath, Normalizer, Query}
   alias Jido.Connect.MicrosoftSharepoint.Client.Response
+  alias Jido.Connect.MicrosoftSharepoint.{GraphPath, Normalizer, Query}
 
+  @spec list(String.t(), map()) :: {:ok, map()} | {:error, term()}
   def list(access_token, input) do
     with {:ok, url} <- items_url(input),
          {:ok, params} <- Query.item_params(input) do
@@ -15,6 +16,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Client.ListItems do
     end
   end
 
+  @spec get(String.t(), map()) :: {:ok, map()} | {:error, term()}
   def get(access_token, input) do
     with {:ok, url} <-
            GraphPath.resource_path([
@@ -34,6 +36,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Client.ListItems do
     end
   end
 
+  @spec create(String.t(), map()) :: {:ok, map()} | {:error, term()}
   def create(access_token, input) do
     with {:ok, url} <- items_url(input),
          {:ok, fields} <- Query.write_fields(Map.get(input, :fields)) do
@@ -49,6 +52,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Client.ListItems do
     end
   end
 
+  @spec update(String.t(), map()) :: {:ok, map()} | {:error, term()}
   def update(access_token, input) do
     with {:ok, url} <- item_url(input, true),
          {:ok, fields} <- Query.write_fields(Map.get(input, :fields)),
@@ -66,6 +70,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Client.ListItems do
     end
   end
 
+  @spec delete(String.t(), map()) :: {:ok, map()} | {:error, term()}
   def delete(access_token, input) do
     with {:ok, url} <- item_url(input, false),
          {:ok, etag} <- Query.etag(Map.get(input, :etag)) do

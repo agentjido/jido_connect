@@ -28,25 +28,30 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.GetPermission do
         request = Transport.request(access_token)
         url = "/me/drive/items/#{item_id}/permissions/#{permission_id}"
 
-        case Transport.request(request, :get, url: url) do
-          {:ok, %{status: 200, body: body}} when is_map(body) ->
-            case Normalizer.permission(body) do
-              {:ok, permission} -> {:ok, %{permission: permission}}
-              {:error, _reason} = error -> error
-            end
-
-          {:ok, response} ->
-            Transport.handle_error_response({:ok, response},
-              message: "Failed to get Microsoft OneDrive item permission"
-            )
-
-          {:error, _reason} = error ->
-            Transport.handle_error_response(error,
-              message: "Failed to get Microsoft OneDrive item permission"
-            )
-        end
+        result = Transport.request(request, :get, url: url)
+        handle_response(result)
     end
   end
 
   def run(_input, _context), do: {:error, :missing_access_token}
+
+  defp handle_response(result) do
+    case result do
+      {:ok, %{status: 200, body: body}} when is_map(body) ->
+        case Normalizer.permission(body) do
+          {:ok, permission} -> {:ok, %{permission: permission}}
+          {:error, _reason} = error -> error
+        end
+
+      {:ok, response} ->
+        Transport.handle_error_response({:ok, response},
+          message: "Failed to get Microsoft OneDrive item permission"
+        )
+
+      {:error, _reason} = error ->
+        Transport.handle_error_response(error,
+          message: "Failed to get Microsoft OneDrive item permission"
+        )
+    end
+  end
 end
