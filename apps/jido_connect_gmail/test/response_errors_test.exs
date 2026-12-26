@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Gmail.Client.ResponseErrorsTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Gmail.Client.Response
   alias Jido.Connect.Error.ProviderError
+  alias Jido.Connect.Gmail.Client.Response
 
   for handler <- [
         :handle_profile_response,

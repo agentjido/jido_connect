@@ -125,8 +125,9 @@ jobs:
         run: |
           for app in apps/jido_connect_*; do
             echo "::group::${app##*/}"
-            case "$app" in
-              apps/jido_connect_airtable|apps/jido_connect_atlassian)
+            case "${app#apps/jido_connect_}" in
+              airtable|atlassian|bitbucket|gitlab|google|\
+              google_docs|microsoft|microsoft_outlook|webhook)
                 (cd "$app" && mix plumbline)
                 ;;
               *)

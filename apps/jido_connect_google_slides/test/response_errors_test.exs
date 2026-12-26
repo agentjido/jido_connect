@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Google.Slides.Client.ResponseErrorsTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Google.Slides.Client.Response
   alias Jido.Connect.Error.ProviderError
+  alias Jido.Connect.Google.Slides.Client.Response
 
   for handler <- [
         :handle_presentation_response,

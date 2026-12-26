@@ -111,7 +111,7 @@ defmodule Jido.Connect.BitbucketTest do
   end
 
   test "generated action executes through the injected client" do
-    runtime = Jido.Connect.Bitbucket.TestRuntime.build()
+    runtime = Bitbucket.TestRuntime.build()
 
     assert {:ok, result} =
              Connect.invoke(
@@ -130,7 +130,7 @@ defmodule Jido.Connect.BitbucketTest do
   end
 
   test "runtime rejects invalid bounds and unsafe slugs before the client runs" do
-    runtime = Jido.Connect.Bitbucket.TestRuntime.build(provider_client: NoCallClient)
+    runtime = Bitbucket.TestRuntime.build(provider_client: NoCallClient)
 
     for input <- [
           %{workspace: "acme", repository: "widgets", limit: 0},

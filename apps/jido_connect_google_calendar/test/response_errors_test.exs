@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Google.Calendar.Client.ResponseErrorsTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Google.Calendar.Client.Response
   alias Jido.Connect.Error.ProviderError
+  alias Jido.Connect.Google.Calendar.Client.Response
 
   for handler <- [
         :handle_calendar_list_response,

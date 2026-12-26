@@ -35,7 +35,7 @@ defmodule Jido.Connect.Google.Account do
   def new(attrs), do: Zoi.parse(@schema, attrs)
 
   @doc "Normalizes Google userinfo/profile payloads."
-  @spec from_userinfo(map(), map()) :: {:ok, t()}
+  @spec from_userinfo(map(), map()) :: {:ok, t()} | {:error, [Zoi.Error.t()]}
   def from_userinfo(attrs, metadata \\ %{}) when is_map(attrs) and is_map(metadata) do
     %{
       id: Data.get(attrs, "sub") || Data.get(attrs, "id"),
@@ -58,7 +58,7 @@ defmodule Jido.Connect.Google.Account do
     |> from_userinfo(metadata)
     |> case do
       {:ok, account} -> account
-      {:error, error} -> raise error
+      {:error, _errors} -> raise ArgumentError, "invalid Google userinfo"
     end
   end
 

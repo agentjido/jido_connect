@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Google.Sheets.Client.ResponseErrorsTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Google.Sheets.Client.Response
   alias Jido.Connect.Error.ProviderError
+  alias Jido.Connect.Google.Sheets.Client.Response
 
   for handler <- [
         :handle_spreadsheet_response,

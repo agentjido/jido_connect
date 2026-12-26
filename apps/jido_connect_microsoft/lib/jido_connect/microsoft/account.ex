@@ -34,7 +34,7 @@ defmodule Jido.Connect.Microsoft.Account do
   def new(attrs), do: Zoi.parse(@schema, attrs)
 
   @doc "Normalizes Microsoft Graph user payloads."
-  @spec from_graph_user(map(), map()) :: {:ok, t()}
+  @spec from_graph_user(map(), map()) :: {:ok, t()} | {:error, [Zoi.Error.t()]}
   def from_graph_user(attrs, metadata \\ %{}) when is_map(attrs) and is_map(metadata) do
     %{
       id: Data.get(attrs, "id"),
@@ -58,7 +58,7 @@ defmodule Jido.Connect.Microsoft.Account do
     |> from_graph_user(metadata)
     |> case do
       {:ok, account} -> account
-      {:error, error} -> raise error
+      {:error, _errors} -> raise ArgumentError, "invalid Microsoft Graph user"
     end
   end
 

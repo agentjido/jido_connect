@@ -54,9 +54,11 @@ defmodule Jido.Connect.Google.Docs.BatchUpdateRequest do
   def new(attrs), do: Zoi.parse(@schema, attrs)
 
   @doc "Returns the set of supported batch update operation keys."
+  @spec supported_operations() :: MapSet.t(String.t())
   def supported_operations, do: @supported_operations
 
   @doc false
+  @spec rest_operation_name(atom() | String.t()) :: String.t()
   def rest_operation_name(key) when is_atom(key) do
     Map.get(@operation_names, Atom.to_string(key), key)
   end
@@ -64,6 +66,7 @@ defmodule Jido.Connect.Google.Docs.BatchUpdateRequest do
   def rest_operation_name(key), do: Map.get(@operation_names, key, key)
 
   @doc "Returns the maximum allowed number of requests in a single batch."
+  @spec max_requests() :: pos_integer()
   def max_requests, do: @max_requests
 
   @doc """
@@ -71,6 +74,7 @@ defmodule Jido.Connect.Google.Docs.BatchUpdateRequest do
 
   Returns `:ok` or `{:error, reason}`.
   """
+  @spec validate_requests(term()) :: :ok | {:error, term()}
   def validate_requests(requests) when is_list(requests) do
     cond do
       requests == [] ->

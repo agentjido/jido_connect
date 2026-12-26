@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Google.Forms.Client.ResponseErrorsTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Google.Forms.Client.Response
   alias Jido.Connect.Error.ProviderError
+  alias Jido.Connect.Google.Forms.Client.Response
 
   for handler <- [
         :handle_form_response,

@@ -11,10 +11,12 @@ defmodule Mix.Tasks.Jido.Connect.Gitlab.Ngrok do
 
   use Mix.Task
 
+  alias Mix.Tasks.Jido.Connect.Ngrok, as: Tunnel
+
   @shortdoc "Starts an ngrok tunnel for GitLab integration demos"
 
   @impl Mix.Task
   def run(args) do
-    Mix.Tasks.Jido.Connect.Ngrok.run(["--provider", "gitlab" | args])
+    Tunnel.run(["--provider", "gitlab" | args])
   end
 end

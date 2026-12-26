@@ -24,6 +24,8 @@ defmodule Jido.Connect.MicrosoftOutlook.LiveSmokeTest do
 
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.MicrosoftOutlook.Handlers.Actions
+
   @moduletag :live_smoke
 
   # ── Env guard ─────────────────────────────────────────────────────────
@@ -63,7 +65,7 @@ defmodule Jido.Connect.MicrosoftOutlook.LiveSmokeTest do
   describe "get profile (live)" do
     test "returns authenticated user profile metadata" do
       assert {:ok, %{profile: profile}} =
-               Jido.Connect.MicrosoftOutlook.Handlers.Actions.GetProfile.run(%{}, credentials())
+               Actions.GetProfile.run(%{}, credentials())
 
       assert is_map(profile)
       assert Map.has_key?(profile, :user_id) or Map.has_key?(profile, :display_name)
@@ -75,13 +77,13 @@ defmodule Jido.Connect.MicrosoftOutlook.LiveSmokeTest do
   describe "list folders (live)" do
     test "returns a page of mail folders" do
       assert {:ok, %{folders: folders}} =
-               Jido.Connect.MicrosoftOutlook.Handlers.Actions.ListFolders.run(
+               Actions.ListFolders.run(
                  %{},
                  credentials()
                )
 
       assert is_list(folders)
-      assert length(folders) > 0
+      assert folders != []
 
       for folder <- folders do
         assert Map.has_key?(folder, :folder_id)
@@ -95,7 +97,7 @@ defmodule Jido.Connect.MicrosoftOutlook.LiveSmokeTest do
   describe "list messages (live)" do
     test "returns a page of inbox messages" do
       assert {:ok, %{messages: messages}} =
-               Jido.Connect.MicrosoftOutlook.Handlers.Actions.ListMessages.run(
+               Actions.ListMessages.run(
                  %{folder_id: "inbox", page_size: 5},
                  credentials()
                )
@@ -116,7 +118,7 @@ defmodule Jido.Connect.MicrosoftOutlook.LiveSmokeTest do
 
       if message_id && message_id != "" do
         assert {:ok, %{message: msg}} =
-                 Jido.Connect.MicrosoftOutlook.Handlers.Actions.GetMessage.run(
+                 Actions.GetMessage.run(
                    %{message_id: message_id},
                    credentials()
                  )

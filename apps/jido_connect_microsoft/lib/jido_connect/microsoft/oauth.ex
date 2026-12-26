@@ -107,26 +107,27 @@ defmodule Jido.Connect.Microsoft.OAuth do
           {:ok, CredentialLease.t()} | {:error, term()}
   def credential_lease(%Connection{} = connection, token, opts \\ [])
       when is_map(token) and is_list(opts) do
-    with access_token when is_binary(access_token) <- Data.get(token, "access_token") do
-      expires_at =
-        Keyword.get(opts, :expires_at) ||
-          token_expires_at(token, Keyword.get(opts, :issued_at, DateTime.utc_now()))
+    case Data.get(token, "access_token") do
+      access_token when is_binary(access_token) ->
+        expires_at =
+          Keyword.get(opts, :expires_at) ||
+            token_expires_at(token, Keyword.get(opts, :issued_at, DateTime.utc_now()))
 
-      CredentialLease.from_connection(
-        connection,
-        %{access_token: access_token},
-        issued_at: Keyword.get(opts, :issued_at),
-        expires_at: expires_at,
-        scopes: Keyword.get(opts, :scopes, token_scopes(token, connection.scopes)),
-        metadata:
-          %{
-            token_type: Data.get(token, "token_type"),
-            credential_mode: :microsoft_oauth_access_token
-          }
-          |> Data.compact()
-          |> Map.merge(Keyword.get(opts, :metadata, %{}))
-      )
-    else
+        CredentialLease.from_connection(
+          connection,
+          %{access_token: access_token},
+          issued_at: Keyword.get(opts, :issued_at),
+          expires_at: expires_at,
+          scopes: Keyword.get(opts, :scopes, token_scopes(token, connection.scopes)),
+          metadata:
+            %{
+              token_type: Data.get(token, "token_type"),
+              credential_mode: :microsoft_oauth_access_token
+            }
+            |> Data.compact()
+            |> Map.merge(Keyword.get(opts, :metadata, %{}))
+        )
+
       _missing ->
         {:error,
          Error.provider("Microsoft OAuth token response was invalid",
@@ -206,18 +207,19 @@ defmodule Jido.Connect.Microsoft.OAuth do
   end
 
   defp normalize_token(body) do
-    with access_token when is_binary(access_token) <- Data.get(body, "access_token") do
-      {:ok,
-       %{
-         access_token: access_token,
-         refresh_token: Data.get(body, "refresh_token"),
-         token_type: Data.get(body, "token_type"),
-         expires_in: Data.get(body, "expires_in"),
-         expires_at: token_expires_at(body, DateTime.utc_now()),
-         scope: body |> Data.get("scope") |> Scope.parse()
-       }
-       |> Data.compact()}
-    else
+    case Data.get(body, "access_token") do
+      access_token when is_binary(access_token) ->
+        {:ok,
+         %{
+           access_token: access_token,
+           refresh_token: Data.get(body, "refresh_token"),
+           token_type: Data.get(body, "token_type"),
+           expires_in: Data.get(body, "expires_in"),
+           expires_at: token_expires_at(body, DateTime.utc_now()),
+           scope: body |> Data.get("scope") |> Scope.parse()
+         }
+         |> Data.compact()}
+
       _other ->
         {:error,
          Error.provider("Microsoft OAuth token response was invalid",

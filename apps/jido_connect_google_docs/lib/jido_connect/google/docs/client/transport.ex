@@ -5,10 +5,14 @@ defmodule Jido.Connect.Google.Docs.Client.Transport do
 
   @docs_base_url "https://docs.googleapis.com"
 
+  @doc "Builds a bearer request for the Docs API."
+  @spec docs_request(String.t()) :: Req.Request.t()
   def docs_request(access_token) when is_binary(access_token) do
     GoogleTransport.request(access_token, base_url: docs_base_url())
   end
 
+  @doc "Returns the configured Docs API endpoint."
+  @spec docs_base_url() :: String.t()
   def docs_base_url do
     Application.get_env(
       :jido_connect_google_docs,

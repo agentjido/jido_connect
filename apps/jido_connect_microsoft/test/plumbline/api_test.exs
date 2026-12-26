@@ -5,7 +5,7 @@ defmodule JidoConnectMicrosoft.PublicAPITest do
     @function from_graph_user!: 1
     @function from_graph_user: 1
     @spec from_graph_user!(map(), map()) :: t()
-    @spec from_graph_user(map(), map()) :: {:ok, t()}
+    @spec from_graph_user(map(), map()) :: {:error, [Zoi.Error.t()]} | {:ok, t()}
     @spec new!(map()) :: t()
     @spec new(map()) :: {:error, [Zoi.Error.t()]} | {:ok, t()}
     @spec schema() :: Zoi.schema()

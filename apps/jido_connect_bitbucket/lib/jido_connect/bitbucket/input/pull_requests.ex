@@ -2,6 +2,7 @@ defmodule Jido.Connect.Bitbucket.Input.PullRequests do
   @moduledoc false
 
   alias Jido.Connect.Error
+
   alias Jido.Connect.Bitbucket.PullRequestContract, as: Contract
 
   @slug_pattern Contract.slug_pattern()
@@ -14,6 +15,7 @@ defmodule Jido.Connect.Bitbucket.Input.PullRequests do
   @default_page Contract.default_page()
   @maximum_page Contract.maximum_page()
 
+  @spec validate(term()) :: {:ok, map()} | {:error, Error.ValidationError.t()}
   def validate(input) when is_map(input) do
     normalized = %{
       workspace: Map.get(input, :workspace),

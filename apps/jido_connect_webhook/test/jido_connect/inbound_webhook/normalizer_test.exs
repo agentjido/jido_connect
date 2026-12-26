@@ -1,12 +1,27 @@
 defmodule Jido.Connect.InboundWebhook.NormalizerTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.InboundWebhook.Handlers.Triggers.InboundDeliveryWebhook, as: Handler
   alias Jido.Connect.InboundWebhook.Normalizer
   alias Jido.Connect.WebhookDelivery
 
   # ---------------------------------------------------------------------------
   # normalize_signal/1
   # ---------------------------------------------------------------------------
+
+  test "the trigger exposes the delivery ID, query and sanitized headers" do
+    delivery =
+      build_delivery(%{
+        headers: %{"authorization" => "Bearer fixture"},
+        metadata: %{query: %{"page" => "2"}}
+      })
+
+    assert {:ok, %{delivery_id: "del-001"}} = Handler.normalize_signal(delivery)
+    assert %{"authorization" => "[redacted]"} = Handler.extract_headers(delivery)
+    assert Handler.extract_query(delivery) == %{"page" => "2"}
+    assert Handler.dedupe_key(delivery) == "del-001"
+    assert %{id: "del-001", event: "test.event"} = Handler.delivery_summary(delivery)
+  end
 
   describe "normalize_signal/1" do
     test "normalizes a basic delivery into signal shape" do
@@ -269,11 +284,11 @@ defmodule Jido.Connect.InboundWebhook.NormalizerTest do
     test "handles non-string header values without redacting" do
       delivery =
         build_delivery(%{
-          headers: %{"x-custom" => 12345}
+          headers: %{"x-custom" => 12_345}
         })
 
       assert {:ok, signal} = Normalizer.normalize_signal(delivery)
-      assert signal.headers["x-custom"] == 12345
+      assert signal.headers["x-custom"] == 12_345
     end
   end
 

@@ -3,6 +3,12 @@ defmodule Jido.Connect.Google.PaginationTest do
 
   alias Jido.Connect.Google.Pagination
 
+  test "an initial query and a completed checkpoint have no page token" do
+    assert Pagination.query() == %{}
+    assert Pagination.checkpoint(%{}) == %{}
+    assert Pagination.checkpoint(%{"nextPageToken" => "next"}) == %{next_page_token: "next"}
+  end
+
   test "adds page token options to query maps" do
     assert Pagination.query(%{q: "name"}, page_token: "next", page_size: 50) == %{
              q: "name",

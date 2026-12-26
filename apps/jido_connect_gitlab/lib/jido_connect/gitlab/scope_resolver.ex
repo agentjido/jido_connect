@@ -12,5 +12,6 @@ defmodule Jido.Connect.GitLab.ScopeResolver do
   @doc """
   Returns the least-privilege GitLab scopes for the given operation.
   """
+  @spec required_scopes(term(), term(), term()) :: []
   def required_scopes(_operation, _input, _connection), do: []
 end

@@ -3,7 +3,7 @@ defmodule Jido.Connect.Google.TestSupport.ConnectorContracts do
 
   import ExUnit.Assertions
 
-  alias Jido.Connect.Taxonomy
+  alias Jido.Connect.{Connection, Taxonomy}
 
   @google_fixture_roots %{
     gmail: "../../fixtures/gmail",
@@ -123,19 +123,7 @@ defmodule Jido.Connect.Google.TestSupport.ConnectorContracts do
       assert_known_confirmation(action.confirmation)
       assert_action_scope_metadata(action, scope_catalog)
 
-      if action.mutation? do
-        assert action.risk in [:write, :external_write, :destructive]
-      else
-        assert action.risk in [:metadata, :read]
-      end
-
-      if action.risk == :external_write do
-        refute action.confirmation == :none
-      end
-
-      if action.risk == :destructive do
-        assert action.confirmation == :always
-      end
+      assert_mutation_policy(action)
     end
 
     for trigger <- spec.triggers do
@@ -151,6 +139,11 @@ defmodule Jido.Connect.Google.TestSupport.ConnectorContracts do
       end
     end
 
+    assert_generated_names(provider, module_namespace, trigger_ids)
+    assert_packs(provider, spec, tool_ids, pack_id_prefix)
+  end
+
+  defp assert_generated_names(provider, module_namespace, trigger_ids) do
     namespace = inspect(module_namespace)
 
     for module <- provider.jido_action_modules() do
@@ -166,7 +159,9 @@ defmodule Jido.Connect.Google.TestSupport.ConnectorContracts do
     end
 
     assert inspect(provider.jido_plugin_module()) == namespace <> ".Plugin"
+  end
 
+  defp assert_packs(provider, spec, tool_ids, pack_id_prefix) do
     for pack <- provider.catalog_packs() do
       pack_id = Atom.to_string(pack.id)
 
@@ -415,7 +410,7 @@ defmodule Jido.Connect.Google.TestSupport.ConnectorContracts do
 
   defp assert_connected_availability(plugin_module, spec) do
     connection =
-      Jido.Connect.Connection.new!(%{
+      Connection.new!(%{
         id: "#{spec.id}_conn",
         provider: spec.id,
         profile: :user,
@@ -494,6 +489,22 @@ defmodule Jido.Connect.Google.TestSupport.ConnectorContracts do
 
         raise ArgumentError,
               "unknown Google fixture product #{inspect(product)}; expected one of: #{products}"
+    end
+  end
+
+  defp assert_mutation_policy(action) do
+    if action.mutation? do
+      assert action.risk in [:write, :external_write, :destructive]
+    else
+      assert action.risk in [:metadata, :read]
+    end
+
+    if action.risk == :external_write do
+      refute action.confirmation == :none
+    end
+
+    if action.risk == :destructive do
+      assert action.confirmation == :always
     end
   end
 end

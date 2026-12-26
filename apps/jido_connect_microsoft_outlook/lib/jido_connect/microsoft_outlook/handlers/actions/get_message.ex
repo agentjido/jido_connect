@@ -16,10 +16,7 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.GetMessage do
 
         case Transport.request(request, :get, url: "/me/messages/#{message_id}") do
           {:ok, %{status: 200, body: body}} when is_map(body) ->
-            case Normalizer.message(body) do
-              {:ok, message} -> {:ok, %{message: message}}
-              {:error, _reason} = error -> error
-            end
+            normalize(body)
 
           {:ok, response} ->
             Transport.handle_error_response({:ok, response},
@@ -33,4 +30,11 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.GetMessage do
   end
 
   def run(_input, _context), do: {:error, :missing_access_token}
+
+  defp normalize(body) do
+    case Normalizer.message(body) do
+      {:ok, message} -> {:ok, %{message: message}}
+      {:error, _reason} = error -> error
+    end
+  end
 end

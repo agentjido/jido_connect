@@ -7,6 +7,7 @@ defmodule Jido.Connect.Bitbucket.Client do
   defdelegate request_context(runtime), to: Request, as: :from_runtime
 
   @doc "Returns the injected provider client or the built-in client."
+  @spec resolve(map()) :: module()
   def resolve(%{provider_client: client}) when is_atom(client) and not is_nil(client), do: client
   def resolve(_runtime), do: __MODULE__
 

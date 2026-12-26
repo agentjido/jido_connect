@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Notion.Client.ResponseErrorsTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Notion.Client.Response
   alias Jido.Connect.Error.ProviderError
+  alias Jido.Connect.Notion.Client.Response
 
   for handler <- [
         :handle_search_response,

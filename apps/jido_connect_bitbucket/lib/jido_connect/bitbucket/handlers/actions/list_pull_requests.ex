@@ -8,14 +8,12 @@ defmodule Jido.Connect.Bitbucket.Handlers.Actions.ListPullRequests do
     client = Client.resolve(runtime)
 
     with {:ok, input} <- PullRequests.validate(input),
-         {:ok, request} <- Client.request_context(runtime),
-         {:ok, result} <-
-           client.list_pull_requests(input.workspace, input.repository, request,
-             state: input.state,
-             limit: input.limit,
-             page: input.page
-           ) do
-      {:ok, result}
+         {:ok, request} <- Client.request_context(runtime) do
+      client.list_pull_requests(input.workspace, input.repository, request,
+        state: input.state,
+        limit: input.limit,
+        page: input.page
+      )
     end
   end
 end

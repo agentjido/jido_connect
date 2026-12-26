@@ -38,7 +38,7 @@ defmodule Jido.Connect.Microsoft.AvailabilityTest do
       assert id in @expected_areas
       assert is_binary(label) and label != ""
       assert is_binary(description) and description != ""
-      assert is_list(scopes) and length(scopes) > 0
+      assert is_list(scopes) and scopes != []
       assert is_list(contracts) and :oauth in contracts
       assert :transport in contracts
       assert :pagination in contracts

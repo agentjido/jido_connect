@@ -2,6 +2,7 @@ defmodule Jido.Connect.Bitbucket.Client.Transport do
   @moduledoc "Bitbucket Cloud REST transport boundary."
 
   alias Jido.Connect.{Error, Provider.Transport, Sanitizer}
+
   alias Jido.Connect.Bitbucket.Client.Request
 
   @doc "Builds a Basic-auth request for one Bitbucket connection."

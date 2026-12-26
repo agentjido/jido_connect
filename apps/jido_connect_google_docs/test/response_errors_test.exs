@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Google.Docs.Client.ResponseErrorsTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Google.Docs.Client.Response
   alias Jido.Connect.Error.ProviderError
+  alias Jido.Connect.Google.Docs.Client.Response
 
   for handler <- [
         :handle_document_response,

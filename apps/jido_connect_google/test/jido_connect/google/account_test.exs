@@ -45,4 +45,10 @@ defmodule Jido.Connect.Google.AccountTest do
     assert account.metadata == %{source: :userinfo}
     assert Account.schema()
   end
+
+  test "rejects malformed userinfo without including the input in the exception" do
+    attrs = %{"email" => %{"private" => "fixture"}}
+    assert {:error, [_ | _]} = Account.from_userinfo(attrs)
+    assert_raise ArgumentError, "invalid Google userinfo", fn -> Account.from_userinfo!(attrs) end
+  end
 end

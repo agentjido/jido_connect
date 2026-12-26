@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Google.Meet.Client.ResponseErrorsTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Google.Meet.Client.Response
   alias Jido.Connect.Error.ProviderError
+  alias Jido.Connect.Google.Meet.Client.Response
 
   for handler <- [
         :handle_space_response,

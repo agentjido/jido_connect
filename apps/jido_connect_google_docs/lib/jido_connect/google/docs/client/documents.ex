@@ -4,6 +4,10 @@ defmodule Jido.Connect.Google.Docs.Client.Documents do
   alias Jido.Connect.Google.Docs.BatchUpdateRequest
   alias Jido.Connect.Google.Docs.Client.{Response, Transport}
 
+  @doc "Reads a document with the requested view options."
+  @spec get_document(map(), String.t()) ::
+          {:ok, Jido.Connect.Google.Docs.Document.t()}
+          | {:error, Jido.Connect.Error.ProviderError.t()}
   def get_document(%{document_id: document_id} = params, access_token)
       when is_binary(document_id) and is_binary(access_token) do
     query_params = get_document_query(params)
@@ -17,6 +21,10 @@ defmodule Jido.Connect.Google.Docs.Client.Documents do
     |> Response.handle_document_response()
   end
 
+  @doc "Creates a document with the supplied title."
+  @spec create_document(map(), String.t()) ::
+          {:ok, Jido.Connect.Google.Docs.Document.t()}
+          | {:error, Jido.Connect.Error.ProviderError.t()}
   def create_document(%{title: title}, access_token)
       when is_binary(title) and is_binary(access_token) do
     body = %{title: title}
@@ -27,6 +35,9 @@ defmodule Jido.Connect.Google.Docs.Client.Documents do
     |> Response.handle_document_response()
   end
 
+  @doc "Sends the ordered edits and optional write control to Docs."
+  @spec batch_update(map(), String.t()) ::
+          {:ok, map()} | {:error, Jido.Connect.Error.ProviderError.t()}
   def batch_update(%{document_id: document_id, requests: requests} = params, access_token)
       when is_binary(document_id) and is_list(requests) and is_binary(access_token) do
     body = batch_update_body(params)

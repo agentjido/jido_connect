@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Google.SearchConsole.Client.ResponseErrorsTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Google.SearchConsole.Client.Response
   alias Jido.Connect.Error.ProviderError
+  alias Jido.Connect.Google.SearchConsole.Client.Response
 
   for handler <- [
         :handle_site_list_response,
