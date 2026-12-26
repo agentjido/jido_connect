@@ -166,11 +166,59 @@ defmodule Jido.Connect.Jido.RuntimeTest do
                credential_lease: lease
              )
 
-    assert {:error, %Connect.Error.ConfigError{key: :credential_resolver}} =
-             Connect.invoke(spec, "demo.repo.show", input,
+    assert {:ok, ^input} =
+             Connect.invoke(spec, "demo.repo.show", input, %{
                context: context,
-               credential_resolver: nil
+               credential_resolver: nil,
+               credential_lease: lease
+             })
+
+    assert_received {:resolved, "demo.repo.show", ^input}
+
+    assert {:ok, ^input} =
+             Connect.invoke(spec, "demo.repo.show", input,
+               context: %{context | credential_resolver: nil},
+               credential_resolver: nil,
+               credential_lease: lease
              )
+
+    refute_received {:resolved, _, _}
+  end
+
+  defmodule DenyPolicy do
+    def authorize(_, _, _, _), do: :deny
+  end
+
+  test "false skips only the resolver and requires an authorized lease" do
+    spec = RuntimeFixtures.spec()
+    {context, lease} = RuntimeFixtures.context_and_lease()
+    context = %{context | credential_resolver: LeaseResolver, metadata: %{test_pid: self()}}
+    input = %{repo: "org/repo"}
+    opts = %{context: context, credential_resolver: false, policy: nil}
+
+    assert {:error, %Connect.Error.AuthError{reason: :credential_lease_required}} =
+             Connect.invoke(spec, "demo.repo.show", input, opts)
+
+    opts = Map.put(opts, :credential_lease, lease)
+    assert {:ok, ^input} = Connect.invoke(spec, "demo.repo.show", input, opts)
+
+    assert {:error, %Connect.Error.AuthError{reason: :connection_required}} =
+             Connect.invoke(
+               spec,
+               "demo.repo.show",
+               input,
+               put_in(opts.context.tenant_id, "other")
+             )
+
+    denied = put_in(opts.context.policy, DenyPolicy)
+
+    for resolver <- [nil, false] do
+      assert {:error, %Connect.Error.AuthError{reason: :policy_denied}} =
+               Connect.invoke(spec, "demo.repo.show", input, %{
+                 denied
+                 | credential_resolver: resolver
+               })
+    end
 
     refute_received {:resolved, _, _}
   end

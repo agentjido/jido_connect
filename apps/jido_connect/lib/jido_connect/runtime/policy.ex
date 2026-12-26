@@ -11,7 +11,7 @@ defmodule Jido.Connect.Policy do
   module from `Jido.Connect.Context`.
   """
 
-  alias Jido.Connect.{Callback, Connection, Context, Error, Sanitizer}
+  alias Jido.Connect.{Callback, Connection, Context, Error, Runtime.Options, Sanitizer}
 
   @type operation :: map()
   @type policy ::
@@ -29,12 +29,19 @@ defmodule Jido.Connect.Policy do
   @doc "Applies a host-owned policy callback to a resolved connection."
   @spec authorize(policy(), operation(), map(), Context.t() | nil, Connection.t(), map()) ::
           :ok | {:error, Error.error()}
-  def authorize(nil, operation, input, %Context{policy: policy} = context, connection, attrs)
-      when not is_nil(policy) do
-    authorize(policy, operation, input, context, connection, attrs)
+  def authorize(policy, operation, input, context, connection, attrs) do
+    resolved = Options.resolve(:policy, policy, context)
+    authorize_resolved(resolved, operation, input, context, connection, attrs)
   end
 
-  def authorize(nil, operation, _input, _context, %Connection{} = connection, _policy_context) do
+  defp authorize_resolved(
+         nil,
+         operation,
+         _input,
+         _context,
+         %Connection{} = connection,
+         _policy_context
+       ) do
     if Map.get(operation, :host_policy_required?, false) do
       deny(:policy_required, operation, connection)
     else
@@ -42,11 +49,18 @@ defmodule Jido.Connect.Policy do
     end
   end
 
-  def authorize(_policy, _operation, _input, nil, %Connection{}, _policy_context),
+  defp authorize_resolved(_policy, _operation, _input, nil, %Connection{}, _policy_context),
     do: {:error, Error.context_required()}
 
-  def authorize(policy, operation, input, %Context{} = context, %Connection{} = connection, attrs)
-      when is_map(input) and is_map(attrs) do
+  defp authorize_resolved(
+         policy,
+         operation,
+         input,
+         %Context{} = context,
+         %Connection{} = connection,
+         attrs
+       )
+       when is_map(input) and is_map(attrs) do
     policy
     |> call_policy(operation, input, context, connection, attrs)
     |> normalize_result(operation, connection)
