@@ -2,6 +2,7 @@ defmodule Jido.Connect.Bitbucket.ClientTest do
   use ExUnit.Case, async: false
 
   alias Jido.Connect.{Connection, Error}
+
   alias Jido.Connect.Bitbucket.Client
   alias Jido.Connect.Bitbucket.Client.{Request, Transport}
 

@@ -5,7 +5,7 @@ defmodule JidoConnectGoogle.PublicAPITest do
     @function from_userinfo!: 1
     @function from_userinfo: 1
     @spec from_userinfo!(map(), map()) :: t()
-    @spec from_userinfo(map(), map()) :: {:ok, t()}
+    @spec from_userinfo(map(), map()) :: {:error, [Zoi.Error.t()]} | {:ok, t()}
     @spec new!(map()) :: t()
     @spec new(map()) :: {:error, [Zoi.Error.t()]} | {:ok, t()}
     @spec schema() :: Zoi.schema()

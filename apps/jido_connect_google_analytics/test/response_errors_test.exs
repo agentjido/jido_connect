@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Google.Analytics.Client.ResponseErrorsTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Google.Analytics.Client.Response
   alias Jido.Connect.Error.ProviderError
+  alias Jido.Connect.Google.Analytics.Client.Response
 
   for handler <- [
         :handle_metadata_response,

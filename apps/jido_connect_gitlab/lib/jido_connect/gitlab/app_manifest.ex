@@ -11,6 +11,7 @@ defmodule Jido.Connect.GitLab.AppManifest do
 
   @default_scopes ["read_api"]
 
+  @doc "Builds settings for the host URL and the selected scopes."
   @spec build(String.t(), keyword()) :: map()
   def build(public_url, opts \\ []) when is_binary(public_url) and is_list(opts) do
     public_url = String.trim_trailing(public_url, "/")
@@ -35,9 +36,11 @@ defmodule Jido.Connect.GitLab.AppManifest do
     ]
   end
 
+  @doc "Lists the read scopes requested by default."
   @spec default_scopes() :: [String.t()]
   def default_scopes, do: @default_scopes
 
+  @doc "Generates a development application name with a random suffix."
   @spec default_app_name() :: String.t()
   def default_app_name do
     suffix = :crypto.strong_rand_bytes(3) |> Base.encode16(case: :lower)
@@ -49,10 +52,12 @@ defmodule Jido.Connect.GitLab.AppManifest do
   def settings_url(gitlab_url),
     do: String.trim_trailing(gitlab_url, "/") <> "/-/user_settings/applications"
 
+  @doc "Returns the callback URL to register with GitLab."
   @spec oauth_callback_url(String.t()) :: String.t()
   def oauth_callback_url(public_url),
     do: String.trim_trailing(public_url, "/") <> "/integrations/gitlab/oauth/callback"
 
+  @doc "Returns the host endpoint for GitLab webhook deliveries."
   @spec webhook_url(String.t()) :: String.t()
   def webhook_url(public_url),
     do: String.trim_trailing(public_url, "/") <> "/integrations/gitlab/webhook"

@@ -113,7 +113,7 @@ defmodule Jido.Connect.MicrosoftOutlook.NormalizerTest do
       assert first.attachment_id == "AAMkAGI2TG93AAAqBGHNAAAqBGHLAAA="
       assert first.name == "budget_q2_2026.xlsx"
       assert first.content_type =~ "spreadsheetml"
-      assert first.size == 45678
+      assert first.size == 45_678
       assert first.is_inline == false
 
       assert second.name == "logo.png"
@@ -194,7 +194,7 @@ defmodule Jido.Connect.MicrosoftOutlook.NormalizerTest do
       assert att.content_type ==
                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
-      assert att.size == 45678
+      assert att.size == 45_678
       assert att.is_inline == false
     end
 

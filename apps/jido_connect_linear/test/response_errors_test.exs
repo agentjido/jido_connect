@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Linear.Client.ResponseErrorsTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Linear.Client.Response
   alias Jido.Connect.Error.ProviderError
+  alias Jido.Connect.Linear.Client.Response
 
   for handler <- [
         :handle_graphql_response,

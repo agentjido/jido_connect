@@ -51,7 +51,7 @@ defmodule Jido.Connect.InboundWebhookTest do
     assert [Jido.Connect.InboundWebhook.Sensors.InboundDelivery] =
              InboundWebhook.jido_sensor_modules()
 
-    assert InboundWebhook.jido_plugin_module() == Jido.Connect.InboundWebhook.Plugin
+    assert InboundWebhook.jido_plugin_module() == InboundWebhook.Plugin
 
     assert %Jido.Connect.Catalog.Manifest{
              id: :webhook,
@@ -59,19 +59,19 @@ defmodule Jido.Connect.InboundWebhookTest do
              generated_modules: %{
                actions: [],
                sensors: [Jido.Connect.InboundWebhook.Sensors.InboundDelivery],
-               plugin: Jido.Connect.InboundWebhook.Plugin
+               plugin: InboundWebhook.Plugin
              }
            } = InboundWebhook.jido_connect_manifest()
 
     assert %{
              name: "webhook",
-             module: Jido.Connect.InboundWebhook.Plugin,
+             module: InboundWebhook.Plugin,
              actions: []
-           } = Jido.Connect.InboundWebhook.Plugin.plugin_spec()
+           } = InboundWebhook.Plugin.plugin_spec()
   end
 
   test "plugin tool availability includes the inbound delivery trigger" do
     assert [%{tool: "webhook.inbound.delivery", state: :connection_required}] =
-             Jido.Connect.InboundWebhook.Plugin.tool_availability()
+             InboundWebhook.Plugin.tool_availability()
   end
 end

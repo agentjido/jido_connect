@@ -25,9 +25,10 @@ cd apps/jido_connect_airtable
 mix plumbline
 ```
 
-Each package uses the Jido standard. CI runs the full assessment for core,
-Airtable and Atlassian. It checks the public API of the other apps with
-`mix plumbline --only public_api`. Issue #175 tracks the remaining checks.
+Each package uses the Jido standard. CI runs the full assessment for core
+and the apps listed in the provider step in `.github/workflows/ci.yml`.
+Other apps run `mix plumbline --only public_api` until their full assessment
+passes. Issue #175 tracks these apps.
 The Elixir 1.19 job still runs the regular tests without Plumbline.
 
 Review changes to exported functions, types and structs before you edit

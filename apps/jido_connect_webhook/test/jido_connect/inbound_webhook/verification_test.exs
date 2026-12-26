@@ -1,6 +1,7 @@
 defmodule Jido.Connect.InboundWebhook.VerificationTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Error
   alias Jido.Connect.InboundWebhook.Verification
   alias Jido.Connect.InboundWebhook.VerificationProfile
 
@@ -104,28 +105,28 @@ defmodule Jido.Connect.InboundWebhook.VerificationTest do
       body = ~s({"event":"test"})
       secret = "my-secret"
 
-      assert {:error, %Jido.Connect.Error.AuthError{reason: :invalid_signature}} =
+      assert {:error, %Error.AuthError{reason: :invalid_signature}} =
                Verification.verify_signature(body, "badsig", secret, profile)
     end
 
     test "rejects missing secret" do
       profile = VerificationProfile.new!(%{})
 
-      assert {:error, %Jido.Connect.Error.AuthError{reason: :missing_signing_secret}} =
+      assert {:error, %Error.AuthError{reason: :missing_signing_secret}} =
                Verification.verify_signature("body", "sig", nil, profile)
     end
 
     test "rejects empty secret" do
       profile = VerificationProfile.new!(%{})
 
-      assert {:error, %Jido.Connect.Error.AuthError{reason: :missing_signing_secret}} =
+      assert {:error, %Error.AuthError{reason: :missing_signing_secret}} =
                Verification.verify_signature("body", "sig", "", profile)
     end
 
     test "rejects missing signature" do
       profile = VerificationProfile.new!(%{})
 
-      assert {:error, %Jido.Connect.Error.AuthError{reason: :missing_signature}} =
+      assert {:error, %Error.AuthError{reason: :missing_signature}} =
                Verification.verify_signature("body", nil, "secret", profile)
     end
   end
@@ -140,27 +141,27 @@ defmodule Jido.Connect.InboundWebhook.VerificationTest do
     end
 
     test "rejects mismatched bearer token" do
-      assert {:error, %Jido.Connect.Error.AuthError{reason: :invalid_bearer_token}} =
+      assert {:error, %Error.AuthError{reason: :invalid_bearer_token}} =
                Verification.verify_bearer("wrong-token", "expected-token")
     end
 
     test "rejects nil expected token" do
-      assert {:error, %Jido.Connect.Error.AuthError{reason: :missing_bearer_token}} =
+      assert {:error, %Error.AuthError{reason: :missing_bearer_token}} =
                Verification.verify_bearer("some-token", nil)
     end
 
     test "rejects empty expected token" do
-      assert {:error, %Jido.Connect.Error.AuthError{reason: :missing_bearer_token}} =
+      assert {:error, %Error.AuthError{reason: :missing_bearer_token}} =
                Verification.verify_bearer("some-token", "")
     end
 
     test "rejects nil header token" do
-      assert {:error, %Jido.Connect.Error.AuthError{reason: :missing_bearer_token}} =
+      assert {:error, %Error.AuthError{reason: :missing_bearer_token}} =
                Verification.verify_bearer(nil, "expected-token")
     end
 
     test "rejects empty header token" do
-      assert {:error, %Jido.Connect.Error.AuthError{reason: :missing_bearer_token}} =
+      assert {:error, %Error.AuthError{reason: :missing_bearer_token}} =
                Verification.verify_bearer("", "expected-token")
     end
   end
@@ -188,7 +189,7 @@ defmodule Jido.Connect.InboundWebhook.VerificationTest do
     test "dispatches to bearer and rejects mismatch" do
       profile = VerificationProfile.new!(%{mode: :bearer})
 
-      assert {:error, %Jido.Connect.Error.AuthError{reason: :invalid_bearer_token}} =
+      assert {:error, %Error.AuthError{reason: :invalid_bearer_token}} =
                Verification.verify_by_mode("body", "wrong", "expected", profile)
     end
 
@@ -259,7 +260,7 @@ defmodule Jido.Connect.InboundWebhook.VerificationTest do
         "x-timestamp" => "1700000000"
       }
 
-      assert {:error, %Jido.Connect.Error.AuthError{reason: :stale_timestamp}} =
+      assert {:error, %Error.AuthError{reason: :stale_timestamp}} =
                Verification.verify_request(body, headers, secret, profile, now: now)
     end
 
@@ -270,7 +271,7 @@ defmodule Jido.Connect.InboundWebhook.VerificationTest do
       signature = compute_hmac(secret, body)
       headers = %{"x-signature" => signature}
 
-      assert {:error, %Jido.Connect.Error.ProviderError{provider: :webhook}} =
+      assert {:error, %Error.ProviderError{provider: :webhook}} =
                Verification.verify_request(body, headers, secret, profile)
     end
   end
@@ -290,7 +291,7 @@ defmodule Jido.Connect.InboundWebhook.VerificationTest do
       body = ~s({"event":"test"})
       headers = %{"authorization" => "wrong-token"}
 
-      assert {:error, %Jido.Connect.Error.AuthError{reason: :invalid_bearer_token}} =
+      assert {:error, %Error.AuthError{reason: :invalid_bearer_token}} =
                Verification.verify_request(body, headers, "expected-token", profile)
     end
   end
@@ -320,7 +321,7 @@ defmodule Jido.Connect.InboundWebhook.VerificationTest do
         "x-timestamp" => "1700000000"
       }
 
-      assert {:error, %Jido.Connect.Error.AuthError{reason: :stale_timestamp}} =
+      assert {:error, %Error.AuthError{reason: :stale_timestamp}} =
                Verification.verify_request(body, headers, nil, profile, now: now)
     end
 
@@ -329,7 +330,7 @@ defmodule Jido.Connect.InboundWebhook.VerificationTest do
       body = "not json"
       headers = %{}
 
-      assert {:error, %Jido.Connect.Error.ProviderError{provider: :webhook}} =
+      assert {:error, %Error.ProviderError{provider: :webhook}} =
                Verification.verify_request(body, headers, nil, profile)
     end
   end
@@ -558,7 +559,7 @@ defmodule Jido.Connect.InboundWebhook.VerificationTest do
   describe "redacted_error/1" do
     test "returns a map with type, message, reason, and sanitized details" do
       error =
-        Jido.Connect.Error.auth("Signature mismatch",
+        Error.auth("Signature mismatch",
           reason: :invalid_signature,
           details: %{secret: "sensitive-secret-value", hint: "visible"}
         )
@@ -574,7 +575,7 @@ defmodule Jido.Connect.InboundWebhook.VerificationTest do
 
     test "redacts signature from error details" do
       error =
-        Jido.Connect.Error.auth("Bad sig",
+        Error.auth("Bad sig",
           reason: :invalid_signature,
           details: %{signature: "hmac-sha256-abc123", other: "ok"}
         )
@@ -587,7 +588,7 @@ defmodule Jido.Connect.InboundWebhook.VerificationTest do
 
     test "redacts token from error details" do
       error =
-        Jido.Connect.Error.auth("Bad token",
+        Error.auth("Bad token",
           reason: :invalid_bearer_token,
           details: %{token: "super-secret-token", public_info: "ok"}
         )
@@ -600,7 +601,7 @@ defmodule Jido.Connect.InboundWebhook.VerificationTest do
 
     test "handles provider errors" do
       error =
-        Jido.Connect.Error.provider("Invalid JSON",
+        Error.provider("Invalid JSON",
           provider: :webhook,
           reason: :invalid_payload,
           details: %{body_summary: "not json"}
@@ -613,7 +614,7 @@ defmodule Jido.Connect.InboundWebhook.VerificationTest do
     end
 
     test "handles errors with empty details" do
-      error = Jido.Connect.Error.auth("Auth failed", reason: :missing_secret)
+      error = Error.auth("Auth failed", reason: :missing_secret)
 
       redacted = Verification.redacted_error(error)
 
@@ -656,7 +657,7 @@ defmodule Jido.Connect.InboundWebhook.VerificationTest do
 
       headers = %{"x-timestamp" => "1700000000"}
 
-      assert {:error, %Jido.Connect.Error.AuthError{reason: :stale_timestamp}} =
+      assert {:error, %Error.AuthError{reason: :stale_timestamp}} =
                Verification.verify_request(body, headers, nil, profile, now: now)
     end
 
@@ -672,7 +673,7 @@ defmodule Jido.Connect.InboundWebhook.VerificationTest do
 
       headers = %{"x-timestamp" => "not-a-number"}
 
-      assert {:error, %Jido.Connect.Error.AuthError{reason: :invalid_timestamp}} =
+      assert {:error, %Error.AuthError{reason: :invalid_timestamp}} =
                Verification.verify_request(body, headers, nil, profile)
     end
 

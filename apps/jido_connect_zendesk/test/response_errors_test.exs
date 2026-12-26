@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Zendesk.Client.ResponseErrorsTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Zendesk.Client.Response
   alias Jido.Connect.Error.ProviderError
+  alias Jido.Connect.Zendesk.Client.Response
 
   for handler <- [
         :handle_map_response,

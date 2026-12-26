@@ -27,7 +27,7 @@ defmodule Jido.Connect.InboundWebhook.Normalizer do
         headers: sanitize_headers(delivery.headers),
         payload: delivery.payload,
         query: query_metadata(delivery),
-        metadata: delivery_metadata(delivery),
+        metadata: delivery_metadata(delivery.metadata),
         delivery: delivery_summary(delivery)
       }
       |> Data.compact()
@@ -129,11 +129,9 @@ defmodule Jido.Connect.InboundWebhook.Normalizer do
     end
   end
 
-  defp delivery_metadata(%WebhookDelivery{metadata: metadata}) when is_map(metadata) do
+  defp delivery_metadata(metadata) do
     metadata
-    |> Map.drop(["query", "query"])
+    |> Map.delete("query")
     |> Data.compact()
   end
-
-  defp delivery_metadata(_metadata), do: %{}
 end

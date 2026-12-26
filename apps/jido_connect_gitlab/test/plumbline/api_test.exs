@@ -13,17 +13,20 @@ defmodule JidoConnectGitlab.PublicAPITest do
   end
 
   public_api Jido.Connect.GitLab.OAuth do
-    @function authorize_url: 1
     @function exchange_code: 1
-    @function exchange_code: 2
     @function refresh_token: 1
-    @function refresh_token: 2
     @function revoke_token: 1
-    @function revoke_token: 2
+    @spec authorize_url(keyword()) :: String.t()
+    @spec exchange_code(String.t(), keyword()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()} | {:ok, map()}
+    @spec refresh_token(String.t(), keyword()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()} | {:ok, map()}
+    @spec revoke_token(String.t(), keyword()) ::
+            :ok | {:error, Jido.Connect.Error.ProviderError.t()}
   end
 
   public_api Jido.Connect.GitLab.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(term(), term(), term()) :: []
   end
 
   public_api Jido.Connect.GitLab do

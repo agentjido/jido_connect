@@ -2,6 +2,7 @@ defmodule Jido.Connect.Bitbucket.Client.Normalizer do
   @moduledoc "Strict Bitbucket pull-request response normalization."
 
   alias Jido.Connect.Data
+
   alias Jido.Connect.Bitbucket.PullRequestContract, as: Contract
 
   @states Contract.states()

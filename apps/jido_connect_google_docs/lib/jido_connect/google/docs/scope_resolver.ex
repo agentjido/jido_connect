@@ -34,6 +34,8 @@ defmodule Jido.Connect.Google.Docs.ScopeResolver do
                       "google.docs.document.batch_update"
                     ])
 
+  @doc "Selects the least privileged available scope for this operation."
+  @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   def required_scopes(operation, _input, connection) do
     if MapSet.member?(@write_operations, operation_id(operation)) do
       [@write_scope]

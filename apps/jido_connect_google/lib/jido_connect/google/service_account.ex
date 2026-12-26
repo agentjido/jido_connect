@@ -273,19 +273,20 @@ defmodule Jido.Connect.Google.ServiceAccount do
   end
 
   defp normalize_token(body, opts) do
-    with access_token when is_binary(access_token) <- Data.get(body, "access_token") do
-      issued_at = Keyword.get(opts, :issued_at, DateTime.utc_now())
+    case Data.get(body, "access_token") do
+      access_token when is_binary(access_token) ->
+        issued_at = Keyword.get(opts, :issued_at, DateTime.utc_now())
 
-      {:ok,
-       %{
-         access_token: access_token,
-         token_type: Data.get(body, "token_type"),
-         expires_in: Data.get(body, "expires_in"),
-         expires_at: token_expires_at(body, issued_at),
-         scope: body |> Data.get("scope") |> Scope.parse()
-       }
-       |> Data.compact()}
-    else
+        {:ok,
+         %{
+           access_token: access_token,
+           token_type: Data.get(body, "token_type"),
+           expires_in: Data.get(body, "expires_in"),
+           expires_at: token_expires_at(body, issued_at),
+           scope: body |> Data.get("scope") |> Scope.parse()
+         }
+         |> Data.compact()}
+
       _other ->
         {:error,
          Error.provider("Google service account token response was invalid",

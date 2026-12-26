@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Jira.Client.ResponseErrorsTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Jira.Client.Response
   alias Jido.Connect.Error.ProviderError
+  alias Jido.Connect.Jira.Client.Response
 
   for handler <- [
         :handle_issue_create_response,

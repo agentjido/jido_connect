@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Google.Tasks.Client.ResponseErrorsTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Google.Tasks.Client.Response
   alias Jido.Connect.Error.ProviderError
+  alias Jido.Connect.Google.Tasks.Client.Response
 
   for handler <- [
         :handle_task_list_list_response,

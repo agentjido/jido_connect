@@ -2,12 +2,12 @@ defmodule JidoConnectGoogleDocs.PublicAPITest do
   use Plumbline.APICase, async: true
 
   public_api Jido.Connect.Google.Docs.BatchUpdateRequest do
-    @function max_requests: 0
-    @function supported_operations: 0
-    @function validate_requests: 1
+    @spec max_requests() :: pos_integer()
     @spec new!(map()) :: t()
     @spec new(map()) :: {:error, [Zoi.Error.t()]} | {:ok, t()}
     @spec schema() :: Zoi.schema()
+    @spec supported_operations() :: MapSet.t(String.t())
+    @spec validate_requests(term()) :: :ok | {:error, term()}
     @struct document_id: :required,
             metadata: :optional,
             requests: :required,
@@ -27,21 +27,29 @@ defmodule JidoConnectGoogleDocs.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Docs.Client.Documents do
-    @function batch_update: 2
-    @function create_document: 2
-    @function get_document: 2
+    @spec batch_update(map(), String.t()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()} | {:ok, map()}
+    @spec create_document(map(), String.t()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()}
+            | {:ok, Jido.Connect.Google.Docs.Document.t()}
+    @spec get_document(map(), String.t()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()}
+            | {:ok, Jido.Connect.Google.Docs.Document.t()}
   end
 
   public_api Jido.Connect.Google.Docs.Client.Response do
-    @function handle_batch_update_response: 1
-    @function handle_document_response: 1
+    @spec handle_batch_update_response(term()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()} | {:ok, map()}
+    @spec handle_document_response(term()) ::
+            {:error, Jido.Connect.Error.ProviderError.t()}
+            | {:ok, Jido.Connect.Google.Docs.Document.t()}
   end
 
   public_api Jido.Connect.Google.Docs.Client.Transport do
-    @function docs_base_url: 0
-    @function docs_request: 1
     @function handle_error_response: 1
     @function invalid_success_response: 2
+    @spec docs_base_url() :: String.t()
+    @spec docs_request(String.t()) :: Req.Request.t()
   end
 
   public_api Jido.Connect.Google.Docs.Client do
@@ -121,7 +129,7 @@ defmodule JidoConnectGoogleDocs.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Docs.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Google.Docs.Tab do

@@ -12,7 +12,8 @@ defmodule JidoConnectBitbucket.PublicAPITest do
 
   public_api Jido.Connect.Bitbucket.Client.PullRequests do
     @function list: 3
-    @function list: 4
+    @spec list(String.t(), String.t(), Jido.Connect.Bitbucket.Client.Request.t(), keyword()) ::
+            {:error, Jido.Connect.Error.error()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Bitbucket.Client.Request do
@@ -42,7 +43,7 @@ defmodule JidoConnectBitbucket.PublicAPITest do
     @function list_pull_requests: 3
     @function list_pull_requests: 4
     @function request_context: 1
-    @function resolve: 1
+    @spec resolve(map()) :: module()
   end
 
   public_api Jido.Connect.Bitbucket do

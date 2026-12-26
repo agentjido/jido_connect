@@ -3,6 +3,15 @@ defmodule Jido.Connect.Microsoft.AccountTest do
 
   alias Jido.Connect.Microsoft.Account
 
+  test "rejects invalid profile data without exposing it in exceptions" do
+    attrs = %{"mail" => %{"private" => "fixture"}}
+    assert {:error, [_ | _]} = Account.from_graph_user(attrs)
+
+    assert_raise ArgumentError, "invalid Microsoft Graph user", fn ->
+      Account.from_graph_user!(attrs)
+    end
+  end
+
   test "normalizes Microsoft Graph user payloads" do
     assert {:ok, account} =
              Account.from_graph_user(%{

@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Google.Contacts.Client.ResponseErrorsTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Google.Contacts.Client.Response
   alias Jido.Connect.Error.ProviderError
+  alias Jido.Connect.Google.Contacts.Client.Response
 
   for handler <- [
         :handle_person_list_response,

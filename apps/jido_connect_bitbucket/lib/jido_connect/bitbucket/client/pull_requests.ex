@@ -5,6 +5,8 @@ defmodule Jido.Connect.Bitbucket.Client.PullRequests do
   alias Jido.Connect.Bitbucket.Input.PullRequests, as: PullRequestInput
 
   @doc "Lists pull requests in one repository."
+  @spec list(String.t(), String.t(), Request.t(), keyword()) ::
+          {:ok, map()} | {:error, Jido.Connect.Error.error()}
   def list(workspace, repository, %Request{} = request, opts \\ []) when is_list(opts) do
     input = %{
       workspace: workspace,

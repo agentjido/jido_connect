@@ -4,6 +4,7 @@ defmodule Jido.Connect.GitLab.Instance do
   alias Jido.Connect.Error
 
   # glab selects a configured host. Do not silently discard a path or port.
+  @spec glab_host(String.t()) :: String.t() | nil
   def glab_host(url) do
     case URI.parse(url) do
       %URI{host: host, port: 443, path: nil} when host != "gitlab.com" -> host
@@ -18,7 +19,7 @@ defmodule Jido.Connect.GitLab.Instance do
     case URI.new(url) do
       {:ok,
        %URI{scheme: "https", host: host, userinfo: nil, query: nil, fragment: nil, port: port}}
-      when host not in [nil, ""] and port in 1..65535 ->
+      when host not in [nil, ""] and port in 1..65_535 ->
         String.trim_trailing(url, "/")
 
       _ ->

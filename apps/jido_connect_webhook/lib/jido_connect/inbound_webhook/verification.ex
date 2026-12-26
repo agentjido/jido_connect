@@ -28,9 +28,9 @@ defmodule Jido.Connect.InboundWebhook.Verification do
   and replay ID header.
   """
 
-  alias Jido.Connect.{Error, Sanitizer, WebhookDelivery}
-  alias Jido.Connect.Webhook, as: CoreWebhook
+  alias Jido.Connect.{Error, Sanitizer, Security, WebhookDelivery}
   alias Jido.Connect.InboundWebhook.VerificationProfile
+  alias Jido.Connect.Webhook, as: CoreWebhook
 
   # ---------------------------------------------------------------------------
   # Header parsing
@@ -121,7 +121,7 @@ defmodule Jido.Connect.InboundWebhook.Verification do
 
   def verify_bearer(header_token, expected_token)
       when is_binary(header_token) and is_binary(expected_token) do
-    if Jido.Connect.Security.secure_compare?(header_token, expected_token) do
+    if Security.secure_compare?(header_token, expected_token) do
       :ok
     else
       {:error,
@@ -178,9 +178,8 @@ defmodule Jido.Connect.InboundWebhook.Verification do
     parsed = parse_headers(headers, profile)
 
     with :ok <- verify_by_mode(body, parsed.signature, secret, profile),
-         :ok <- maybe_verify_timestamp(parsed.timestamp, profile, opts),
-         {:ok, payload} <- decode_body(body) do
-      {:ok, payload}
+         :ok <- maybe_verify_timestamp(parsed.timestamp, profile, opts) do
+      decode_body(body)
     end
   end
 
@@ -210,29 +209,27 @@ defmodule Jido.Connect.InboundWebhook.Verification do
 
     with :ok <- verify_by_mode(body, parsed.signature, secret, profile),
          :ok <- maybe_verify_timestamp(parsed.timestamp, profile, opts),
-         {:ok, payload} <- decode_body(body),
-         {:ok, delivery} <-
-           WebhookDelivery.verified(:webhook, %{
-             delivery_id: delivery_id,
-             event: Keyword.get(opts, :event),
-             headers: headers,
-             payload: payload,
-             source: Keyword.get(opts, :source),
-             duplicate?: CoreWebhook.duplicate?(delivery_id, seen_delivery_ids),
-             metadata: %{
-               signature: redact_signature(parsed.signature),
-               timestamp: parsed.timestamp,
-               replay_id: delivery_id,
-               profile: %{
-                 mode: profile.mode,
-                 signature_header: profile.signature_header,
-                 timestamp_header: profile.timestamp_header,
-                 digest_prefix: profile.digest_prefix,
-                 replay_id_header: profile.replay_id_header
-               }
-             }
-           }) do
-      {:ok, delivery}
+         {:ok, payload} <- decode_body(body) do
+      WebhookDelivery.verified(:webhook, %{
+        delivery_id: delivery_id,
+        event: Keyword.get(opts, :event),
+        headers: headers,
+        payload: payload,
+        source: Keyword.get(opts, :source),
+        duplicate?: CoreWebhook.duplicate?(delivery_id, seen_delivery_ids),
+        metadata: %{
+          signature: redact_signature(parsed.signature),
+          timestamp: parsed.timestamp,
+          replay_id: delivery_id,
+          profile: %{
+            mode: profile.mode,
+            signature_header: profile.signature_header,
+            timestamp_header: profile.timestamp_header,
+            digest_prefix: profile.digest_prefix,
+            replay_id_header: profile.replay_id_header
+          }
+        }
+      })
     end
   end
 
@@ -295,31 +292,36 @@ defmodule Jido.Connect.InboundWebhook.Verification do
   defp maybe_verify_timestamp(nil, %VerificationProfile{}, _opts),
     do: :ok
 
-  defp maybe_verify_timestamp(timestamp, %VerificationProfile{} = profile, opts) do
-    tolerance = profile.timestamp_tolerance_seconds
+  defp maybe_verify_timestamp(
+         _timestamp,
+         %VerificationProfile{timestamp_tolerance_seconds: nil},
+         _opts
+       ),
+       do: :ok
 
-    if is_nil(tolerance) do
-      :ok
-    else
-      now = Keyword.get(opts, :now, System.system_time(:second))
+  defp maybe_verify_timestamp(
+         timestamp,
+         %VerificationProfile{timestamp_tolerance_seconds: tolerance},
+         opts
+       ) do
+    now = Keyword.get(opts, :now, System.system_time(:second))
 
-      case Integer.parse(timestamp) do
-        {ts, _} when is_integer(ts) ->
-          if abs(now - ts) <= tolerance do
-            :ok
-          else
-            {:error,
-             Error.auth("Webhook timestamp is stale",
-               reason: :stale_timestamp
-             )}
-          end
-
-        :error ->
+    case Integer.parse(timestamp) do
+      {ts, _} when is_integer(ts) ->
+        if abs(now - ts) <= tolerance do
+          :ok
+        else
           {:error,
-           Error.auth("Webhook timestamp is invalid",
-             reason: :invalid_timestamp
+           Error.auth("Webhook timestamp is stale",
+             reason: :stale_timestamp
            )}
-      end
+        end
+
+      :error ->
+        {:error,
+         Error.auth("Webhook timestamp is invalid",
+           reason: :invalid_timestamp
+         )}
     end
   end
 

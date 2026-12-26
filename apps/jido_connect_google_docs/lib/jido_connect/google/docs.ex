@@ -9,6 +9,8 @@ defmodule Jido.Connect.Google.Docs do
   # The scope resolver accepts `drive` for document reads when the connection
   # holds neither Docs scope, so the profile lists it as optional. It is not a
   # default scope; the host decides whether to request it.
+  alias Jido.Connect.Google.Scopes
+
   @drive_read_scopes ["https://www.googleapis.com/auth/drive"]
 
   use Jido.Connect,
@@ -48,12 +50,12 @@ defmodule Jido.Connect.Google.Docs do
       lease_fields([:access_token])
 
       scopes(
-        Jido.Connect.Google.Scopes.user_default() ++
-          Jido.Connect.Google.Scopes.product(:docs) ++ @drive_read_scopes
+        Scopes.user_default() ++
+          Scopes.product(:docs) ++ @drive_read_scopes
       )
 
-      default_scopes(Jido.Connect.Google.Scopes.user_default())
-      optional_scopes(Jido.Connect.Google.Scopes.product(:docs) ++ @drive_read_scopes)
+      default_scopes(Scopes.user_default())
+      optional_scopes(Scopes.product(:docs) ++ @drive_read_scopes)
       pkce?(true)
       refresh?(true)
       revoke?(true)

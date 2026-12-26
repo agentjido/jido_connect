@@ -217,6 +217,31 @@ defmodule Jido.Connect.Google.ServiceAccountTest do
     refute inspect(error) =~ "assertion="
   end
 
+  test "rejects incomplete credentials before sending a request" do
+    assert {:error, %Error.ProviderError{reason: :missing_credential}} =
+             ServiceAccount.mint_token(%{})
+
+    assert {:error, %Error.ProviderError{reason: :missing_scopes}} =
+             ServiceAccount.assertion(credentials("fixture"))
+
+    assert {:error, %Error.ProviderError{reason: :invalid_private_key}} =
+             ServiceAccount.assertion(credentials("invalid"), scopes: [@scope])
+  end
+
+  test "accepts a string lifetime and defaults a missing lifetime", %{private_key_pem: pem} do
+    now = ~U[2026-01-01 00:00:00Z]
+    opts = [scopes: [@scope], token_url: "https://oauth.test/token", issued_at: now]
+
+    for {body, seconds} <- [{%{"expires_in" => "600"}, 600}, {%{}, 3600}] do
+      Req.Test.expect(__MODULE__, fn conn ->
+        Req.Test.json(conn, Map.put(body, "access_token", "fixture"))
+      end)
+
+      assert {:ok, token} = ServiceAccount.mint_token(credentials(pem), opts)
+      assert token.expires_at == DateTime.add(now, seconds)
+    end
+  end
+
   defp credentials(private_key_pem) do
     %{
       "client_email" => "svc@example.iam.gserviceaccount.com",
