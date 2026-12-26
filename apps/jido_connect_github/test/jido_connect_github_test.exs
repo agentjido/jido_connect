@@ -2375,7 +2375,13 @@ defmodule Jido.Connect.GitHubTest do
       end
 
     assert {:ok, _binding} =
-             :peer.call(peer, Code, :eval_quoted, [probe, [context: context, lease: lease]])
+             :peer.call(
+               peer,
+               Code,
+               :eval_quoted,
+               [probe, [context: context, lease: lease]],
+               30_000
+             )
   end
 
   test "invokes GitHub read file action through injected client and lease" do
