@@ -46,6 +46,7 @@ defmodule Jido.Connect.Authorization do
       when is_map(input) do
     with :ok <- CredentialLease.require_unexpired(lease, now(opts)),
          {:ok, connection} <- fetch_connection(context, operation),
+         :ok <- require_matching_tenant(context, connection, operation),
          :ok <- require_connected(connection, operation),
          :ok <- require_lease_connection(connection, lease),
          :ok <- require_supported_profile(operation, connection),

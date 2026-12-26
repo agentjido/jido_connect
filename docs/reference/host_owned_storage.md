@@ -160,8 +160,17 @@ without weakening the durable connection grant.
 Direct Actions and polls accept a `Jido.Connect.CredentialResolver` module on
 the Context or in trusted runtime options under `:credential_resolver`.
 Connect selects the binding resolver, explicit resolver option, or Context
-resolver, in that order. It uses an explicitly supplied lease when the call
-has no resolver. Connect validates the operation input, connection tenant,
+resolver, in that order. An omitted or `nil` option uses the Context value
+for both `:credential_resolver` and `:policy`. If there is no resolver,
+Connect requires a supplied lease.
+
+Only a trusted host can select `credential_resolver: false` to skip the
+Context resolver. Keep this option out of user input. The host must first
+check any grants that the resolver would check. Connect still checks the
+tenant, policy, lease binding, expiration, and scopes. If a resolver runs
+and denies access, Connect never retries with a supplied lease.
+
+Connect validates the operation input, connection tenant,
 profile, policy, and connection scopes before it calls
 `resolve_lease(context, operation_id, input)`.
 The callback must check the current grant for the actor and requested resource

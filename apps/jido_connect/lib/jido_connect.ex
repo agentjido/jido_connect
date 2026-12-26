@@ -128,8 +128,14 @@ defmodule Jido.Connect do
   `integration_ref` may be a provider module or `%Jido.Connect.Spec{}`.
   Supply `:context` with a resolved connection. The runtime requests a fresh
   lease for the parsed input when the host supplies a `:credential_resolver`
-  option or sets `credential_resolver` on the context. The option takes
-  precedence. Supply `:credential_lease` when the call has no resolver.
+  option or sets `credential_resolver` on the context. For both `:policy` and
+  `:credential_resolver`, a missing or `nil` option uses the context value.
+
+  Supply `:credential_lease` when there is no resolver. A trusted host can
+  set `credential_resolver: false` to use a supplied lease instead of the
+  context resolver. This skips resolver-specific grant checks. Only use it
+  when the host has already checked those grants. Lease validation and
+  host policy still apply.
   """
   @spec invoke(integration_ref(), String.t(), map(), runtime_opts()) ::
           {:ok, map()} | {:error, Error.error()}
@@ -165,9 +171,7 @@ defmodule Jido.Connect do
 
   The returned value contains hashes and public identifiers only. The host can
   persist it with an approval record. Prepare obtains the credential lease the
-  same way `invoke/4` does: from a `:credential_resolver` option or the
-  context's `credential_resolver` (the option takes precedence), otherwise from
-  `:credential_lease`. Commit requires the input, context, credentials, and
+  same way `invoke/4` does. Commit requires the input, context, credentials, and
   optional host binding again.
   """
   @spec prepare(integration_ref(), String.t(), map(), runtime_opts()) ::
