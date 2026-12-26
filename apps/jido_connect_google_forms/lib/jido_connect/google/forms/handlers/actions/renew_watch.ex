@@ -14,9 +14,8 @@ defmodule Jido.Connect.Google.Forms.Handlers.Actions.RenewWatch do
   end
 
   defp validate_input(input) do
-    with :ok <- require_present(input, :form_id),
-         :ok <- require_present(input, :watch_id) do
-      :ok
+    with :ok <- require_present(input, :form_id) do
+      require_present(input, :watch_id)
     end
   end
 

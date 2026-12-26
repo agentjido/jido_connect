@@ -4,6 +4,7 @@ defmodule Jido.Connect.Google.Meet.CatalogPacksTest do
   alias Jido.Connect
   alias Jido.Connect.Catalog
   alias Jido.Connect.Google.Meet
+  alias Jido.Connect.Google.Meet.Client.Response
   alias Jido.Connect.Google.TestSupport.ConnectorContracts
   alias Jido.Connect.TestSupport.LiveSmoke
 
@@ -25,13 +26,13 @@ defmodule Jido.Connect.Google.Meet.CatalogPacksTest do
           %{transcript_name: "conferenceRecords/abc/transcripts/def"},
           "token"
         ) do
-      Meet.Client.Response.handle_transcript_entry_list_response(
+      Response.handle_transcript_entry_list_response(
         {:ok, %{status: 200, body: LiveSmoke.fixture!(:google_meet, "transcript_entries")}}
       )
     end
 
     def get_participant(%{participant_name: "conferenceRecords/abc/participants/p"}, "token") do
-      Meet.Client.Response.handle_participant_response(
+      Response.handle_participant_response(
         {:ok, %{status: 200, body: LiveSmoke.fixture!(:google_meet, "participant_get")}}
       )
     end

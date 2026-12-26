@@ -3,6 +3,8 @@ defmodule Jido.Connect.Calcom.Client.Webhooks do
 
   alias Jido.Connect.Calcom.Client.{Response, Transport}
 
+  @doc "Calls the Cal.com `create_webhook` operation using the supplied request parameters."
+  @spec create_webhook(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_webhook(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -11,6 +13,8 @@ defmodule Jido.Connect.Calcom.Client.Webhooks do
     |> Response.handle_create_webhook_response()
   end
 
+  @doc "Calls the Cal.com `list_webhooks` operation using the supplied request parameters."
+  @spec list_webhooks(map(), String.t()) :: {:ok, [map()] | map()} | {:error, term()}
   def list_webhooks(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -19,6 +23,8 @@ defmodule Jido.Connect.Calcom.Client.Webhooks do
     |> Response.handle_list_webhooks_response()
   end
 
+  @doc "Calls the Cal.com `delete_webhook` operation with `webhook_id`."
+  @spec delete_webhook(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def delete_webhook(%{webhook_id: webhook_id}, access_token)
       when is_integer(webhook_id) and is_binary(access_token) do
     access_token

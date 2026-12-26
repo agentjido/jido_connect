@@ -4,6 +4,8 @@ defmodule Jido.Connect.Google.SearchConsole.Client.Sites do
   alias Jido.Connect.Data
   alias Jido.Connect.Google.SearchConsole.Client.{Response, Transport}
 
+  @doc "Calls the Search Console `list_sites` operation using the supplied request parameters."
+  @spec list_sites(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_sites(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -15,6 +17,8 @@ defmodule Jido.Connect.Google.SearchConsole.Client.Sites do
     |> Response.handle_site_list_response()
   end
 
+  @doc "Calls the Search Console `add_site` operation with `site_url`."
+  @spec add_site(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def add_site(%{site_url: site_url} = params, access_token)
       when is_binary(site_url) and is_binary(access_token) do
     encoded_url = URI.encode(site_url, &URI.char_unreserved?/1)

@@ -2,8 +2,8 @@ defmodule Jido.Connect.Google.SheetsTest do
   use ExUnit.Case, async: true
 
   alias Jido.Connect
-  alias Jido.Connect.Google.TestSupport.ConnectorContracts
   alias Jido.Connect.Google.Sheets
+  alias Jido.Connect.Google.TestSupport.ConnectorContracts
 
   @sheets_action_modules [
     Jido.Connect.Google.Sheets.Actions.GetSpreadsheet,

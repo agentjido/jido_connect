@@ -14,6 +14,7 @@ defmodule Jido.Connect.Google.Analytics.Handlers.Actions.ReportRequest do
   @date_pattern ~r/^\d{4}-\d{2}-\d{2}$/
   @relative_date_pattern ~r/^\d+daysAgo$/
 
+  @spec run_report_input(map()) :: {:ok, map()} | {:error, term()}
   def run_report_input(input) do
     with {:ok, property} <- ResourceHelpers.normalize_property(Data.get(input, :property)),
          {:ok, body} <- report_body(input) do
@@ -21,6 +22,7 @@ defmodule Jido.Connect.Google.Analytics.Handlers.Actions.ReportRequest do
     end
   end
 
+  @spec batch_run_reports_input(map()) :: {:ok, map()} | {:error, term()}
   def batch_run_reports_input(input) do
     with {:ok, property} <- ResourceHelpers.normalize_property(Data.get(input, :property)),
          {:ok, requests} <- batch_requests(input, property) do
@@ -28,6 +30,7 @@ defmodule Jido.Connect.Google.Analytics.Handlers.Actions.ReportRequest do
     end
   end
 
+  @spec realtime_report_input(map()) :: {:ok, map()} | {:error, term()}
   def realtime_report_input(input) do
     with {:ok, property} <- ResourceHelpers.normalize_property(Data.get(input, :property)),
          {:ok, body} <- realtime_body(input) do
@@ -38,17 +41,15 @@ defmodule Jido.Connect.Google.Analytics.Handlers.Actions.ReportRequest do
   defp batch_requests(input, property) do
     case Data.get(input, :requests) do
       requests when is_list(requests) and requests != [] ->
-        cond do
-          length(requests) > @max_batch_requests ->
-            validation_error("Google Analytics batch report request count exceeds limit",
-              reason: :invalid_report_request,
-              field: :requests,
-              max_requests: @max_batch_requests,
-              request_count: length(requests)
-            )
-
-          true ->
-            normalize_batch_requests(requests, property)
+        if length(requests) > @max_batch_requests do
+          validation_error("Google Analytics batch report request count exceeds limit",
+            reason: :invalid_report_request,
+            field: :requests,
+            max_requests: @max_batch_requests,
+            request_count: length(requests)
+          )
+        else
+          normalize_batch_requests(requests, property)
         end
 
       _invalid ->
@@ -177,18 +178,7 @@ defmodule Jido.Connect.Google.Analytics.Handlers.Actions.ReportRequest do
   defp date_ranges(input) do
     case Data.get(input, :date_ranges) do
       ranges when is_list(ranges) and ranges != [] ->
-        ranges
-        |> Enum.with_index()
-        |> Enum.reduce_while({:ok, []}, fn {range, index}, {:ok, acc} ->
-          case date_range(range, index) do
-            {:ok, range} -> {:cont, {:ok, [range | acc]}}
-            {:error, error} -> {:halt, {:error, error}}
-          end
-        end)
-        |> case do
-          {:ok, ranges} -> {:ok, Enum.reverse(ranges)}
-          {:error, error} -> {:error, error}
-        end
+        normalize_date_ranges(ranges)
 
       _invalid ->
         validation_error("Google Analytics report requires non-empty date_ranges",
@@ -259,17 +249,15 @@ defmodule Jido.Connect.Google.Analytics.Handlers.Actions.ReportRequest do
   defp minute_ranges(input) do
     case Data.get(input, :minute_ranges, []) do
       ranges when is_list(ranges) ->
-        cond do
-          length(ranges) > @max_minute_ranges ->
-            validation_error("Google Analytics realtime report minute_ranges exceeds limit",
-              reason: :invalid_realtime_report_request,
-              field: :minute_ranges,
-              max_count: @max_minute_ranges,
-              count: length(ranges)
-            )
-
-          true ->
-            normalize_minute_ranges(ranges)
+        if length(ranges) > @max_minute_ranges do
+          validation_error("Google Analytics realtime report minute_ranges exceeds limit",
+            reason: :invalid_realtime_report_request,
+            field: :minute_ranges,
+            max_count: @max_minute_ranges,
+            count: length(ranges)
+          )
+        else
+          normalize_minute_ranges(ranges)
         end
 
       value ->
@@ -483,25 +471,7 @@ defmodule Jido.Connect.Google.Analytics.Handlers.Actions.ReportRequest do
   defp optional_map_list(input, field) do
     case Data.get(input, field, []) do
       values when is_list(values) ->
-        values
-        |> Enum.with_index()
-        |> Enum.reduce_while({:ok, []}, fn {value, index}, {:ok, acc} ->
-          if is_map(value) do
-            {:cont, {:ok, [google_shape(value) | acc]}}
-          else
-            {:halt,
-             validation_error("Google Analytics report #{field} entries must be maps",
-               reason: :invalid_report_request,
-               field: field,
-               index: index,
-               value: value
-             )}
-          end
-        end)
-        |> case do
-          {:ok, values} -> {:ok, Enum.reverse(values)}
-          {:error, error} -> {:error, error}
-        end
+        normalize_maps(values, field)
 
       value ->
         validation_error("Google Analytics report #{field} must be a list",
@@ -515,28 +485,7 @@ defmodule Jido.Connect.Google.Analytics.Handlers.Actions.ReportRequest do
   defp optional_string_list(input, field) do
     case Data.get(input, field, []) do
       values when is_list(values) ->
-        values
-        |> Enum.with_index()
-        |> Enum.reduce_while({:ok, []}, fn {value, index}, {:ok, acc} ->
-          case trim_non_empty_string(value) do
-            {:ok, value} ->
-              {:cont, {:ok, [value | acc]}}
-
-            :error ->
-              {:halt,
-               validation_error(
-                 "Google Analytics report #{field} entries must be non-empty strings",
-                 reason: :invalid_report_request,
-                 field: field,
-                 index: index,
-                 value: value
-               )}
-          end
-        end)
-        |> case do
-          {:ok, values} -> {:ok, Enum.reverse(values)}
-          {:error, error} -> {:error, error}
-        end
+        normalize_strings(values, field)
 
       value ->
         validation_error("Google Analytics report #{field} must be a list",
@@ -553,22 +502,7 @@ defmodule Jido.Connect.Google.Analytics.Handlers.Actions.ReportRequest do
         {:ok, nil}
 
       value ->
-        min = Keyword.fetch!(opts, :min)
-        max = Keyword.get(opts, :max)
-
-        case parse_integer(value) do
-          {:ok, integer} ->
-            with :ok <- validate_integer_range(integer, field, min, max, value) do
-              {:ok, Integer.to_string(integer)}
-            end
-
-          :error ->
-            validation_error("Google Analytics report #{field} must be an integer",
-              reason: :invalid_report_request,
-              field: field,
-              value: value
-            )
-        end
+        integer_string(value, field, opts)
     end
   end
 
@@ -684,5 +618,86 @@ defmodule Jido.Connect.Google.Analytics.Handlers.Actions.ReportRequest do
       |> Map.merge(Map.new(Keyword.get(details, :details, %{})))
 
     {:error, Error.validation(message, reason: reason, details: details)}
+  end
+
+  defp normalize_date_ranges(ranges) do
+    ranges
+    |> Enum.with_index()
+    |> Enum.reduce_while({:ok, []}, fn {range, index}, {:ok, acc} ->
+      case date_range(range, index) do
+        {:ok, range} -> {:cont, {:ok, [range | acc]}}
+        {:error, error} -> {:halt, {:error, error}}
+      end
+    end)
+    |> case do
+      {:ok, ranges} -> {:ok, Enum.reverse(ranges)}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  defp normalize_maps(values, field) do
+    values
+    |> Enum.with_index()
+    |> Enum.reduce_while({:ok, []}, fn {value, index}, {:ok, acc} ->
+      if is_map(value) do
+        {:cont, {:ok, [google_shape(value) | acc]}}
+      else
+        {:halt,
+         validation_error("Google Analytics report #{field} entries must be maps",
+           reason: :invalid_report_request,
+           field: field,
+           index: index,
+           value: value
+         )}
+      end
+    end)
+    |> case do
+      {:ok, values} -> {:ok, Enum.reverse(values)}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  defp normalize_strings(values, field) do
+    values
+    |> Enum.with_index()
+    |> Enum.reduce_while({:ok, []}, fn {value, index}, {:ok, acc} ->
+      case trim_non_empty_string(value) do
+        {:ok, value} ->
+          {:cont, {:ok, [value | acc]}}
+
+        :error ->
+          {:halt,
+           validation_error(
+             "Google Analytics report #{field} entries must be non-empty strings",
+             reason: :invalid_report_request,
+             field: field,
+             index: index,
+             value: value
+           )}
+      end
+    end)
+    |> case do
+      {:ok, values} -> {:ok, Enum.reverse(values)}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  defp integer_string(value, field, opts) do
+    min = Keyword.fetch!(opts, :min)
+    max = Keyword.get(opts, :max)
+
+    case parse_integer(value) do
+      {:ok, integer} ->
+        with :ok <- validate_integer_range(integer, field, min, max, value) do
+          {:ok, Integer.to_string(integer)}
+        end
+
+      :error ->
+        validation_error("Google Analytics report #{field} must be an integer",
+          reason: :invalid_report_request,
+          field: field,
+          value: value
+        )
+    end
   end
 end

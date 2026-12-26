@@ -9,93 +9,94 @@ defmodule JidoConnectGoogleContacts.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Contacts.Client.ContactGroups do
-    @function batch_get_contact_groups: 2
-    @function create_contact_group: 2
-    @function delete_contact_group: 2
-    @function get_contact_group: 2
-    @function list_contact_groups: 2
-    @function modify_contact_group_members: 2
-    @function update_contact_group: 2
+    @spec batch_get_contact_groups(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec create_contact_group(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_contact_group(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_contact_group(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_contact_groups(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec modify_contact_group_members(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec update_contact_group(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Contacts.Client.OtherContacts do
-    @function copy_other_contact: 2
-    @function list_other_contacts: 2
-    @function search_other_contacts: 2
+    @spec copy_other_contact(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_other_contacts(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec search_other_contacts(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Contacts.Client.Params do
-    @function batch_create_contacts_body: 1
-    @function batch_delete_contacts_body: 1
-    @function batch_get_contact_groups_params: 1
-    @function batch_get_people_params: 1
-    @function batch_update_contacts_body: 1
-    @function contact_body: 1
-    @function contact_group_body: 1
-    @function copy_other_contact_body: 1
-    @function create_contact_group_params: 1
-    @function create_contact_params: 1
-    @function default_directory_sources: 0
-    @function default_group_fields: 0
-    @function default_other_contact_copy_fields: 0
-    @function default_other_contact_fields: 0
-    @function default_other_contact_search_fields: 0
-    @function default_person_fields: 0
-    @function default_update_person_fields: 0
-    @function delete_contact_group_params: 1
-    @function get_contact_group_params: 1
-    @function get_person_params: 1
-    @function list_contact_groups_params: 1
-    @function list_directory_people_params: 1
-    @function list_other_contacts_params: 1
-    @function list_people_params: 1
-    @function modify_contact_group_members_body: 1
-    @function search_directory_people_params: 1
-    @function search_other_contacts_params: 1
-    @function search_people_params: 1
-    @function update_contact_group_params: 1
-    @function update_contact_params: 1
+    @spec batch_create_contacts_body(map()) :: map()
+    @spec batch_delete_contacts_body(map()) :: map()
+    @spec batch_get_contact_groups_params(map()) :: keyword()
+    @spec batch_get_people_params(map()) :: keyword()
+    @spec batch_update_contacts_body(map()) :: map()
+    @spec contact_body(map()) :: map()
+    @spec contact_group_body(map()) :: map()
+    @spec copy_other_contact_body(map()) :: map()
+    @spec create_contact_group_params(map()) :: keyword()
+    @spec create_contact_params(map()) :: keyword()
+    @spec default_directory_sources() :: [String.t()]
+    @spec default_group_fields() :: String.t()
+    @spec default_other_contact_copy_fields() :: String.t()
+    @spec default_other_contact_fields() :: String.t()
+    @spec default_other_contact_search_fields() :: String.t()
+    @spec default_person_fields() :: String.t()
+    @spec default_update_person_fields() :: String.t()
+    @spec delete_contact_group_params(map()) :: keyword()
+    @spec get_contact_group_params(map()) :: keyword()
+    @spec get_person_params(map()) :: keyword()
+    @spec list_contact_groups_params(map()) :: keyword()
+    @spec list_directory_people_params(map()) :: keyword()
+    @spec list_other_contacts_params(map()) :: keyword()
+    @spec list_people_params(map()) :: keyword()
+    @spec modify_contact_group_members_body(map()) :: map()
+    @spec search_directory_people_params(map()) :: keyword()
+    @spec search_other_contacts_params(map()) :: keyword()
+    @spec search_people_params(map()) :: keyword()
+    @spec update_contact_group_params(map()) :: keyword()
+    @spec update_contact_params(map()) :: keyword()
   end
 
   public_api Jido.Connect.Google.Contacts.Client.People do
-    @function batch_create_contacts: 2
-    @function batch_delete_contacts: 2
-    @function batch_get_people: 2
-    @function batch_update_contacts: 2
-    @function create_contact: 2
-    @function delete_contact: 2
-    @function get_person: 2
-    @function list_directory_people: 2
-    @function list_people: 2
-    @function search_directory_people: 2
-    @function search_people: 2
-    @function update_contact: 2
+    @spec batch_create_contacts(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec batch_delete_contacts(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec batch_get_people(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec batch_update_contacts(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec create_contact(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_contact(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_person(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_directory_people(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_people(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec search_directory_people(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec search_people(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec update_contact(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Contacts.Client.Response do
-    @function handle_contact_delete_response: 2
-    @function handle_contact_group_batch_get_response: 1
-    @function handle_contact_group_delete_response: 2
-    @function handle_contact_group_list_response: 1
-    @function handle_contact_group_members_modify_response: 2
-    @function handle_contact_group_response: 1
-    @function handle_directory_people_list_response: 1
-    @function handle_directory_people_search_response: 1
-    @function handle_other_contacts_list_response: 1
-    @function handle_person_batch_create_response: 1
-    @function handle_person_batch_delete_response: 2
-    @function handle_person_batch_get_response: 1
-    @function handle_person_batch_update_response: 1
-    @function handle_person_list_response: 1
-    @function handle_person_response: 1
-    @function handle_person_search_response: 1
+    @spec handle_contact_delete_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_contact_group_batch_get_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_contact_group_delete_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_contact_group_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_contact_group_members_modify_response(term(), map()) ::
+            {:error, term()} | {:ok, map()}
+    @spec handle_contact_group_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_directory_people_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_directory_people_search_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_other_contacts_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_person_batch_create_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_person_batch_delete_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_person_batch_get_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_person_batch_update_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_person_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_person_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_person_search_response(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Contacts.Client.Transport do
-    @function base_url: 0
     @function handle_error_response: 1
     @function invalid_success_response: 2
-    @function request: 1
+    @spec base_url() :: String.t()
+    @spec request(String.t()) :: Req.Request.t()
   end
 
   public_api Jido.Connect.Google.Contacts.Client do
@@ -172,11 +173,11 @@ defmodule JidoConnectGoogleContacts.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Contacts.Normalizer do
-    @function email: 1
-    @function group: 1
-    @function organization: 1
-    @function person: 1
-    @function phone: 1
+    @spec email(term()) :: {:error, term()} | {:ok, map()}
+    @spec group(term()) :: {:error, term()} | {:ok, map()}
+    @spec organization(term()) :: {:error, term()} | {:ok, map()}
+    @spec person(term()) :: {:error, term()} | {:ok, map()}
+    @spec phone(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Contacts.Organization do
@@ -305,7 +306,7 @@ defmodule JidoConnectGoogleContacts.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Contacts.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Google.Contacts do

@@ -23,9 +23,11 @@ defmodule Jido.Connect.Google.Meet.Handlers.Triggers.TranscriptCheckpoint do
   @max_pending 50
   @max_pending_age_seconds 24 * 60 * 60
 
+  @type t :: %__MODULE__{watermark: DateTime.t(), settled: [map()], pending: [map()]}
   defstruct [:watermark, settled: [], pending: []]
 
   @doc "Starts a checkpoint whose watermark is `now`."
+  @spec new(DateTime.t()) :: t()
   def new(%DateTime{} = now), do: %__MODULE__{watermark: now}
 
   @doc """
@@ -36,11 +38,13 @@ defmodule Jido.Connect.Google.Meet.Handlers.Triggers.TranscriptCheckpoint do
   `end_time` clause alone, a later page often repeated the first record under
   a fresh page token.
   """
+  @spec window_filter(DateTime.t()) :: String.t()
   def window_filter(%DateTime{} = watermark) do
     ~s(end_time>="#{DateTime.to_iso8601(watermark)}" AND start_time>="1970-01-01T00:00:00Z")
   end
 
   @doc "True when the record is pending or needs no further check."
+  @spec known?(t(), String.t()) :: boolean()
   def known?(%__MODULE__{} = checkpoint, name) do
     Enum.any?(checkpoint.settled, &(&1.name == name)) or
       Enum.any?(checkpoint.pending, &(&1.name == name))
@@ -50,6 +54,7 @@ defmodule Jido.Connect.Google.Meet.Handlers.Triggers.TranscriptCheckpoint do
   Moves the pending records past the age bound under `settled` before a
   poll, so it lists neither their transcripts nor them as new records.
   """
+  @spec expire(t(), DateTime.t()) :: t()
   def expire(%__MODULE__{} = checkpoint, %DateTime{} = now) do
     {pending, aged} = Enum.split_with(checkpoint.pending, &recent?(&1, now))
     %{checkpoint | pending: pending, settled: checkpoint.settled ++ Enum.map(aged, &done/1)}
@@ -66,6 +71,7 @@ defmodule Jido.Connect.Google.Meet.Handlers.Triggers.TranscriptCheckpoint do
   never moves back. Done records at or after the watermark stay under
   `settled`, so the inclusive window filter lists them again without effect.
   """
+  @spec advance(t(), [map()], DateTime.t()) :: t()
   def advance(%__MODULE__{} = checkpoint, checked, %DateTime{} = now) do
     {open, settled} = Enum.split_with(checked, &(not &1.settled?))
     {pending, dropped} = bound_pending(open, now)
@@ -111,6 +117,7 @@ defmodule Jido.Connect.Google.Meet.Handlers.Triggers.TranscriptCheckpoint do
   defp done(record), do: Map.take(record, [:name, :end_time])
 
   @doc "Decodes a checkpoint string written by `encode/1`."
+  @spec decode(term()) :: {:ok, t()} | {:error, term()}
   def decode(checkpoint) when is_binary(checkpoint) do
     with {:ok,
           %{
@@ -131,6 +138,7 @@ defmodule Jido.Connect.Google.Meet.Handlers.Triggers.TranscriptCheckpoint do
   def decode(_checkpoint), do: invalid_checkpoint()
 
   @doc "Encodes a checkpoint as the JSON string hosts persist."
+  @spec encode(t()) :: String.t()
   def encode(%__MODULE__{} = checkpoint) do
     JSON.encode!(%{
       "version" => @version,
@@ -151,6 +159,7 @@ defmodule Jido.Connect.Google.Meet.Handlers.Triggers.TranscriptCheckpoint do
   end
 
   @doc "Parses an RFC 3339 timestamp from the Meet API or a checkpoint."
+  @spec parse_time(term()) :: {:ok, DateTime.t()} | :error
   def parse_time(value) when is_binary(value) do
     case DateTime.from_iso8601(value) do
       {:ok, time, _offset} -> {:ok, time}

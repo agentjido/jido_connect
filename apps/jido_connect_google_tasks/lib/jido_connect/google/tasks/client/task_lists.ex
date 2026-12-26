@@ -6,6 +6,8 @@ defmodule Jido.Connect.Google.Tasks.Client.TaskLists do
   @default_page_size 20
   @max_page_size 100
 
+  @doc "Calls the Google Tasks `list_task_lists` operation using the supplied request parameters."
+  @spec list_task_lists(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_task_lists(params, access_token) when is_map(params) and is_binary(access_token) do
     access_token
     |> Transport.tasks_request()
@@ -16,6 +18,8 @@ defmodule Jido.Connect.Google.Tasks.Client.TaskLists do
     |> Response.handle_task_list_list_response()
   end
 
+  @doc "Calls the Google Tasks `get_task_list` operation with `task_list_id`."
+  @spec get_task_list(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_task_list(%{task_list_id: task_list_id} = params, access_token)
       when is_binary(task_list_id) and is_binary(access_token) do
     access_token
@@ -27,6 +31,8 @@ defmodule Jido.Connect.Google.Tasks.Client.TaskLists do
     |> Response.handle_task_list_response()
   end
 
+  @doc "Calls the Google Tasks `create_task_list` operation using the supplied request parameters."
+  @spec create_task_list(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_task_list(params, access_token) when is_map(params) and is_binary(access_token) do
     access_token
     |> Transport.tasks_request()
@@ -37,6 +43,8 @@ defmodule Jido.Connect.Google.Tasks.Client.TaskLists do
     |> Response.handle_task_list_response()
   end
 
+  @doc "Calls the Google Tasks `update_task_list` operation with `task_list_id`."
+  @spec update_task_list(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def update_task_list(%{task_list_id: task_list_id} = params, access_token)
       when is_binary(task_list_id) and is_binary(access_token) do
     access_token
@@ -48,6 +56,8 @@ defmodule Jido.Connect.Google.Tasks.Client.TaskLists do
     |> Response.handle_task_list_response()
   end
 
+  @doc "Calls the Google Tasks `delete_task_list` operation with `task_list_id`."
+  @spec delete_task_list(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def delete_task_list(%{task_list_id: task_list_id} = params, access_token)
       when is_binary(task_list_id) and is_binary(access_token) do
     access_token

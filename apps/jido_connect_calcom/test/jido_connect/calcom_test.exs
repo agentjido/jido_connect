@@ -204,7 +204,7 @@ defmodule Jido.Connect.CalcomTest do
              name: "calcom",
              module: Jido.Connect.Calcom.Plugin,
              actions: @calcom_action_modules
-           } = Jido.Connect.Calcom.Plugin.plugin_spec()
+           } = Calcom.Plugin.plugin_spec()
   end
 
   test "loads Cal.com Spark DSL fragments" do

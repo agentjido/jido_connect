@@ -25,18 +25,19 @@ defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.AddSite do
       value when is_binary(value) ->
         trimmed = String.trim(value)
 
-        if trimmed == "" do
-          invalid_site_url()
-        else
-          if valid_site_url?(trimmed) do
+        cond do
+          trimmed == "" ->
+            invalid_site_url()
+
+          valid_site_url?(trimmed) ->
             {:ok, trimmed}
-          else
+
+          true ->
             {:error,
              Error.validation("site_url must be a valid URL or domain property",
                reason: @reason,
                details: %{field: :site_url, value: value}
              )}
-          end
         end
 
       _missing ->

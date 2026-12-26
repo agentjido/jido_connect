@@ -9,56 +9,56 @@ defmodule JidoConnectGoogleMeet.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Meet.Client.ConferenceRecords do
-    @function get_conference_record: 2
-    @function list_conference_records: 2
+    @spec get_conference_record(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_conference_records(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Meet.Client.Params do
-    @function artifact_list_params: 1
-    @function conference_record_list_params: 1
-    @function fields_params: 1
-    @function space_body: 1
+    @spec artifact_list_params(map()) :: map()
+    @spec conference_record_list_params(map()) :: map()
+    @spec fields_params(map()) :: map()
+    @spec space_body(map()) :: map()
   end
 
   public_api Jido.Connect.Google.Meet.Client.Participants do
-    @function get_participant: 2
-    @function list_participants: 2
+    @spec get_participant(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_participants(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Meet.Client.Recordings do
-    @function get_recording: 2
-    @function list_recordings: 2
+    @spec get_recording(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_recordings(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Meet.Client.Response do
-    @function handle_conference_record_list_response: 1
-    @function handle_conference_record_response: 1
-    @function handle_participant_list_response: 1
-    @function handle_participant_response: 1
-    @function handle_recording_list_response: 1
-    @function handle_recording_response: 1
-    @function handle_space_response: 1
-    @function handle_transcript_entry_list_response: 1
-    @function handle_transcript_list_response: 1
-    @function handle_transcript_response: 1
+    @spec handle_conference_record_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_conference_record_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_participant_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_participant_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_recording_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_recording_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_space_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_transcript_entry_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_transcript_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_transcript_response(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Meet.Client.Spaces do
-    @function create_space: 2
-    @function get_space: 2
+    @spec create_space(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_space(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Meet.Client.Transcripts do
-    @function get_transcript: 2
-    @function list_transcript_entries: 2
-    @function list_transcripts: 2
+    @spec get_transcript(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_transcript_entries(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_transcripts(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Meet.Client.Transport do
-    @function base_url: 0
     @function handle_error_response: 1
     @function invalid_success_response: 2
-    @function request: 1
+    @spec base_url() :: String.t()
+    @spec request(String.t()) :: Req.Request.t()
   end
 
   public_api Jido.Connect.Google.Meet.Client do
@@ -159,7 +159,7 @@ defmodule JidoConnectGoogleMeet.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Meet.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Google.Meet.Space do

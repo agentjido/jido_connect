@@ -6,6 +6,8 @@ defmodule Jido.Connect.Google.Contacts do
   Contacts surface is implemented.
   """
 
+  alias Jido.Connect.Google.Scopes
+
   use Jido.Connect,
     fragments: [
       Jido.Connect.Google.Contacts.Actions.Read,
@@ -47,12 +49,12 @@ defmodule Jido.Connect.Google.Contacts do
       lease_fields([:access_token])
 
       scopes(
-        Jido.Connect.Google.Scopes.user_default() ++
-          Jido.Connect.Google.Scopes.product(:contacts)
+        Scopes.user_default() ++
+          Scopes.product(:contacts)
       )
 
-      default_scopes(Jido.Connect.Google.Scopes.user_default())
-      optional_scopes(Jido.Connect.Google.Scopes.product(:contacts))
+      default_scopes(Scopes.user_default())
+      optional_scopes(Scopes.product(:contacts))
       pkce?(true)
       refresh?(true)
       revoke?(true)

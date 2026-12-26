@@ -22,6 +22,8 @@ defmodule Jido.Connect.Calcom.ScopeResolver do
     "calcom.booking.rescheduled" => ["BOOKING_READ"]
   }
 
+  @doc "Returns the Cal.com scopes required for this operation."
+  @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   def required_scopes(operation, _input, _connection) do
     operation
     |> operation_id()

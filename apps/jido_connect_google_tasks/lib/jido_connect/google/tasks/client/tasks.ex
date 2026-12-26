@@ -6,6 +6,8 @@ defmodule Jido.Connect.Google.Tasks.Client.Tasks do
   @default_page_size 20
   @max_page_size 100
 
+  @doc "Calls the Google Tasks `list_tasks` operation using the supplied request parameters."
+  @spec list_tasks(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_tasks(params, access_token) when is_map(params) and is_binary(access_token) do
     task_list_id = Map.fetch!(params, :task_list_id)
 
@@ -18,6 +20,8 @@ defmodule Jido.Connect.Google.Tasks.Client.Tasks do
     |> Response.handle_task_collection_response()
   end
 
+  @doc "Calls the Google Tasks `get_task` operation using the supplied request parameters."
+  @spec get_task(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_task(params, access_token) when is_map(params) and is_binary(access_token) do
     task_list_id = Map.fetch!(params, :task_list_id)
     task_id = Map.fetch!(params, :task_id)
@@ -31,6 +35,8 @@ defmodule Jido.Connect.Google.Tasks.Client.Tasks do
     |> Response.handle_task_response()
   end
 
+  @doc "Calls the Google Tasks `create_task` operation using the supplied request parameters."
+  @spec create_task(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_task(params, access_token) when is_map(params) and is_binary(access_token) do
     task_list_id = Map.fetch!(params, :task_list_id)
 
@@ -43,6 +49,8 @@ defmodule Jido.Connect.Google.Tasks.Client.Tasks do
     |> Response.handle_task_response()
   end
 
+  @doc "Calls the Google Tasks `update_task` operation using the supplied request parameters."
+  @spec update_task(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def update_task(params, access_token) when is_map(params) and is_binary(access_token) do
     task_list_id = Map.fetch!(params, :task_list_id)
     task_id = Map.fetch!(params, :task_id)
@@ -56,6 +64,8 @@ defmodule Jido.Connect.Google.Tasks.Client.Tasks do
     |> Response.handle_task_response()
   end
 
+  @doc "Calls the Google Tasks `delete_task` operation using the supplied request parameters."
+  @spec delete_task(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def delete_task(params, access_token) when is_map(params) and is_binary(access_token) do
     task_list_id = Map.fetch!(params, :task_list_id)
     task_id = Map.fetch!(params, :task_id)
@@ -66,6 +76,8 @@ defmodule Jido.Connect.Google.Tasks.Client.Tasks do
     |> Response.handle_task_delete_response(params)
   end
 
+  @doc "Calls the Google Tasks `clear_tasks` operation using the supplied request parameters."
+  @spec clear_tasks(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def clear_tasks(params, access_token) when is_map(params) and is_binary(access_token) do
     task_list_id = Map.fetch!(params, :task_list_id)
 
@@ -78,6 +90,8 @@ defmodule Jido.Connect.Google.Tasks.Client.Tasks do
     |> Response.handle_task_clear_response(params)
   end
 
+  @doc "Calls the Google Tasks `move_task` operation using the supplied request parameters."
+  @spec move_task(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def move_task(params, access_token) when is_map(params) and is_binary(access_token) do
     task_list_id = Map.fetch!(params, :task_list_id)
     task_id = Map.fetch!(params, :task_id)

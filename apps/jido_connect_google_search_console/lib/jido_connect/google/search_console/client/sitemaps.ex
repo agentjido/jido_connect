@@ -4,6 +4,8 @@ defmodule Jido.Connect.Google.SearchConsole.Client.Sitemaps do
   alias Jido.Connect.Data
   alias Jido.Connect.Google.SearchConsole.Client.{Response, Transport}
 
+  @doc "Calls the Search Console `list_sitemaps` operation with `site_url`."
+  @spec list_sitemaps(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_sitemaps(%{site_url: site_url} = params, access_token)
       when is_binary(site_url) and is_binary(access_token) do
     encoded_url = URI.encode(site_url, &URI.char_unreserved?/1)
@@ -17,6 +19,8 @@ defmodule Jido.Connect.Google.SearchConsole.Client.Sitemaps do
     |> Response.handle_sitemap_list_response()
   end
 
+  @doc "Calls the Search Console `submit_sitemap` operation with `site_url`, `sitemap_path`."
+  @spec submit_sitemap(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def submit_sitemap(%{site_url: site_url, sitemap_path: sitemap_path} = params, access_token)
       when is_binary(site_url) and is_binary(sitemap_path) and is_binary(access_token) do
     encoded_url = URI.encode(site_url, &URI.char_unreserved?/1)

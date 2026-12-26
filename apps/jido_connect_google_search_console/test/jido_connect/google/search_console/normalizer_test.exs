@@ -2,7 +2,7 @@ defmodule Jido.Connect.Google.SearchConsole.NormalizerTest do
   use ExUnit.Case, async: true
 
   alias Jido.Connect.Google.SearchConsole.Normalizer
-  alias Jido.Connect.Google.SearchConsole.{Row, SearchReport, Sitemap, Site, URLInspection}
+  alias Jido.Connect.Google.SearchConsole.{Row, SearchReport, Site, Sitemap, URLInspection}
 
   test "normalizes a site payload with permission level" do
     payload = %{

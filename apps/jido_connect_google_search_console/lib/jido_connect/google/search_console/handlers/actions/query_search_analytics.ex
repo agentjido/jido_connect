@@ -25,8 +25,8 @@ defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.QuerySearchAnalytic
                         "google_news"
                       ])
 
-  @valid_aggregation_types MapSet.new(["auto", "byProperty", "byPage", "by_news_property"])
-  @valid_data_states MapSet.new(["all", "final"])
+  @valid_aggregation_types ["auto", "byProperty", "byPage", "by_news_property"]
+  @valid_data_states ["all", "final"]
   @min_row_limit 1
   @max_row_limit 25_000
   @min_start_row 0
@@ -47,18 +47,20 @@ defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.QuerySearchAnalytic
          {:ok, data_state} <- validate_enum(input, :data_state, @valid_data_states),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),
          params <-
-           build_params(
-             site_url,
-             start_date,
-             end_date,
-             dimensions,
-             search_type,
-             dimension_filter_groups,
-             row_limit,
-             start_row,
-             aggregation_type,
-             data_state
-           ),
+           %{
+             site_url: site_url,
+             body:
+               %{}
+               |> Map.put("startDate", start_date)
+               |> Map.put("endDate", end_date)
+               |> put_list("dimensions", dimensions)
+               |> Map.put("type", search_type)
+               |> put_list("dimensionFilterGroups", dimension_filter_groups)
+               |> Map.put("rowLimit", row_limit)
+               |> Map.put("startRow", start_row)
+               |> put_string("aggregationType", aggregation_type)
+               |> put_string("dataState", data_state)
+           },
          {:ok, report} <-
            client.query_search_analytics(params, Map.get(credentials, :access_token)) do
       {:ok, %{report: ResourceHelpers.public_map(report)}}
@@ -116,16 +118,14 @@ defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.QuerySearchAnalytic
   defp validate_dimensions(input) do
     case Data.get(input, :dimensions, []) do
       values when is_list(values) ->
-        cond do
-          length(values) > @max_dimensions ->
-            validation_error("dimensions must have at most #{@max_dimensions} entries",
-              field: :dimensions,
-              count: length(values),
-              max_count: @max_dimensions
-            )
-
-          true ->
-            normalize_dimensions(values)
+        if length(values) > @max_dimensions do
+          validation_error("dimensions must have at most #{@max_dimensions} entries",
+            field: :dimensions,
+            count: length(values),
+            max_count: @max_dimensions
+          )
+        else
+          normalize_dimensions(values)
         end
 
       _invalid ->
@@ -214,18 +214,7 @@ defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.QuerySearchAnalytic
   defp validate_dimension_filter_groups(input) do
     case Data.get(input, :dimension_filter_groups, []) do
       values when is_list(values) ->
-        values
-        |> Enum.with_index()
-        |> Enum.reduce_while({:ok, []}, fn {value, index}, {:ok, acc} ->
-          case validate_filter_group(value, index) do
-            {:ok, group} -> {:cont, {:ok, [group | acc]}}
-            {:error, error} -> {:halt, {:error, error}}
-          end
-        end)
-        |> case do
-          {:ok, groups} -> {:ok, Enum.reverse(groups)}
-          {:error, error} -> {:error, error}
-        end
+        normalize_filter_groups(values)
 
       value ->
         validation_error("dimension_filter_groups must be a list",
@@ -306,13 +295,13 @@ defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.QuerySearchAnalytic
       value when is_binary(value) ->
         trimmed = String.trim(value)
 
-        if MapSet.member?(valid_set, trimmed) do
+        if trimmed in valid_set do
           {:ok, trimmed}
         else
           validation_error("#{field} is not a valid value",
             field: field,
             value: value,
-            valid_values: MapSet.to_list(valid_set)
+            valid_values: valid_set
           )
         end
 
@@ -334,34 +323,6 @@ defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.QuerySearchAnalytic
   end
 
   defp parse_integer(_value), do: :error
-
-  defp build_params(
-         site_url,
-         start_date,
-         end_date,
-         dimensions,
-         search_type,
-         dimension_filter_groups,
-         row_limit,
-         start_row,
-         aggregation_type,
-         data_state
-       ) do
-    %{
-      site_url: site_url,
-      body:
-        %{}
-        |> Map.put("startDate", start_date)
-        |> Map.put("endDate", end_date)
-        |> put_list("dimensions", dimensions)
-        |> Map.put("type", search_type)
-        |> put_list("dimensionFilterGroups", dimension_filter_groups)
-        |> Map.put("rowLimit", row_limit)
-        |> Map.put("startRow", start_row)
-        |> put_string("aggregationType", aggregation_type)
-        |> put_string("dataState", data_state)
-    }
-  end
 
   defp put_list(map, _key, []), do: map
   defp put_list(map, key, value), do: Map.put(map, key, value)
@@ -389,4 +350,19 @@ defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.QuerySearchAnalytic
 
   defp maybe_put(map, _key, nil), do: map
   defp maybe_put(map, key, value), do: Map.put(map, key, value)
+
+  defp normalize_filter_groups(values) do
+    values
+    |> Enum.with_index()
+    |> Enum.reduce_while({:ok, []}, fn {value, index}, {:ok, acc} ->
+      case validate_filter_group(value, index) do
+        {:ok, group} -> {:cont, {:ok, [group | acc]}}
+        {:error, error} -> {:halt, {:error, error}}
+      end
+    end)
+    |> case do
+      {:ok, groups} -> {:ok, Enum.reverse(groups)}
+      {:error, error} -> {:error, error}
+    end
+  end
 end

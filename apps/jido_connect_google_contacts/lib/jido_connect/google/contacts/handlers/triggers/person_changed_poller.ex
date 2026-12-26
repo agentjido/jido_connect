@@ -51,31 +51,16 @@ defmodule Jido.Connect.Google.Contacts.Handlers.Triggers.PersonChangedPoller do
 
       latest_sync_token = Map.get(result, :next_sync_token) || latest_sync_token
 
-      case Map.get(result, :next_page_token) do
-        nil ->
-          checkpoint = latest_sync_token || Map.get(params, :sync_token)
-
-          if checkpoint in [nil, ""] do
-            invalid_missing_sync_token()
-          else
-            {:ok, %{signals: dedupe_signals(signals), checkpoint: checkpoint}}
-          end
-
-        page_token ->
-          if MapSet.member?(seen, page_token) do
-            invalid_repeated_page_token(page_token)
-          else
-            fetch_people_pages(
-              client,
-              Map.put(params, :page_token, page_token),
-              access_token,
-              signals,
-              latest_sync_token,
-              MapSet.put(seen, page_token),
-              opts
-            )
-          end
-      end
+      next_page(
+        Map.get(result, :next_page_token),
+        client,
+        params,
+        access_token,
+        signals,
+        latest_sync_token,
+        seen,
+        opts
+      )
     end
   end
 
@@ -148,4 +133,41 @@ defmodule Jido.Connect.Google.Contacts.Handlers.Triggers.PersonChangedPoller do
 
   defp fetch_client(%{google_contacts_client: client}) when is_atom(client), do: {:ok, client}
   defp fetch_client(_credentials), do: {:ok, Client}
+
+  defp next_page(
+         next_page_token,
+         client,
+         params,
+         access_token,
+         signals,
+         latest_sync_token,
+         seen,
+         opts
+       ) do
+    case next_page_token do
+      nil ->
+        checkpoint = latest_sync_token || Map.get(params, :sync_token)
+
+        if checkpoint in [nil, ""] do
+          invalid_missing_sync_token()
+        else
+          {:ok, %{signals: dedupe_signals(signals), checkpoint: checkpoint}}
+        end
+
+      page_token ->
+        if MapSet.member?(seen, page_token) do
+          invalid_repeated_page_token(page_token)
+        else
+          fetch_people_pages(
+            client,
+            Map.put(params, :page_token, page_token),
+            access_token,
+            signals,
+            latest_sync_token,
+            MapSet.put(seen, page_token),
+            opts
+          )
+        end
+    end
+  end
 end

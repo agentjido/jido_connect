@@ -8,34 +8,34 @@ defmodule JidoConnectGoogleAnalytics.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Analytics.Client.Metadata do
-    @function get_metadata: 2
+    @spec get_metadata(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Analytics.Client.PropertySummaries do
-    @function list_property_summaries: 2
+    @spec list_property_summaries(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Analytics.Client.Reports do
-    @function batch_run_reports: 2
-    @function run_realtime_report: 2
-    @function run_report: 2
+    @spec batch_run_reports(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec run_realtime_report(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec run_report(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Analytics.Client.Response do
-    @function handle_batch_report_response: 1
-    @function handle_metadata_response: 1
-    @function handle_property_summaries_response: 1
-    @function handle_realtime_report_response: 1
-    @function handle_report_response: 1
+    @spec handle_batch_report_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_metadata_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_property_summaries_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_realtime_report_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_report_response(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Analytics.Client.Transport do
-    @function admin_base_url: 0
-    @function admin_request: 1
-    @function data_base_url: 0
-    @function data_request: 1
     @function handle_error_response: 1
     @function invalid_success_response: 2
+    @spec admin_base_url() :: String.t()
+    @spec admin_request(String.t()) :: Req.Request.t()
+    @spec data_base_url() :: String.t()
+    @spec data_request(String.t()) :: Req.Request.t()
   end
 
   public_api Jido.Connect.Google.Analytics.Client do
@@ -105,14 +105,14 @@ defmodule JidoConnectGoogleAnalytics.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Analytics.Normalizer do
-    @function batch_report: 1
-    @function dimension: 1
-    @function metadata: 1
-    @function metric: 1
-    @function property_summaries: 1
     @function property_summary: 1
-    @function property_summary: 2
-    @function report: 1
+    @spec batch_report(term()) :: {:error, term()} | {:ok, map()}
+    @spec dimension(term()) :: {:error, term()} | {:ok, map()}
+    @spec metadata(term()) :: {:error, term()} | {:ok, map()}
+    @spec metric(term()) :: {:error, term()} | {:ok, map()}
+    @spec property_summaries(term()) :: {:error, term()} | {:ok, map()}
+    @spec property_summary(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec report(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Analytics.PropertySummary do
@@ -368,7 +368,7 @@ defmodule JidoConnectGoogleAnalytics.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Analytics.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Google.Analytics do

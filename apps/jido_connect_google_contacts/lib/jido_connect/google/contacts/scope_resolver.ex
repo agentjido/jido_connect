@@ -37,6 +37,8 @@ defmodule Jido.Connect.Google.Contacts.ScopeResolver do
     "google.contacts.other.copy"
   ]
 
+  @doc "Returns the Google Contacts scopes required for this operation."
+  @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   def required_scopes(operation, input, connection) do
     operation
     |> operation_id()
@@ -48,25 +50,9 @@ defmodule Jido.Connect.Google.Contacts.ScopeResolver do
     [@contacts_scope]
   end
 
-  defp required_for_operation(operation_id, _input, %{scopes: scopes})
-       when operation_id in @directory_actions and is_list(scopes) do
-    cond do
-      @directory_readonly_scope in scopes -> [@directory_readonly_scope]
-      true -> [@directory_readonly_scope]
-    end
-  end
-
   defp required_for_operation(operation_id, _input, _connection)
        when operation_id in @directory_actions do
     [@directory_readonly_scope]
-  end
-
-  defp required_for_operation(operation_id, _input, %{scopes: scopes})
-       when operation_id in @other_contacts_actions and is_list(scopes) do
-    cond do
-      @contacts_other_readonly_scope in scopes -> [@contacts_other_readonly_scope]
-      true -> [@contacts_other_readonly_scope]
-    end
   end
 
   defp required_for_operation(operation_id, _input, _connection)

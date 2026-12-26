@@ -1,9 +1,11 @@
 defmodule Jido.Connect.Google.Sheets.Client.Spreadsheets do
   @moduledoc "Google Sheets spreadsheet API boundary."
 
+  alias Jido.Connect.Google.Sheets.{Client.Params, Client.Response, Client.Transport, DataFilter}
   alias Jido.Connect.Http
-  alias Jido.Connect.Google.Sheets.{DataFilter, Client.Params, Client.Response, Client.Transport}
 
+  @doc "Calls the Google Sheets `get_spreadsheet` operation with `spreadsheet_id`."
+  @spec get_spreadsheet(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_spreadsheet(%{spreadsheet_id: spreadsheet_id} = params, access_token)
       when is_binary(spreadsheet_id) and is_binary(access_token) do
     access_token
@@ -18,6 +20,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Spreadsheets do
     |> Response.handle_spreadsheet_response()
   end
 
+  @doc "Calls the Google Sheets `create_spreadsheet` operation with `title`."
+  @spec create_spreadsheet(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_spreadsheet(%{title: title} = params, access_token)
       when is_binary(title) and is_binary(access_token) do
     access_token
@@ -26,6 +30,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Spreadsheets do
     |> Response.handle_spreadsheet_response()
   end
 
+  @doc "Calls the Google Sheets `get_spreadsheet_by_data_filter` operation with `spreadsheet_id`, `data_filters`."
+  @spec get_spreadsheet_by_data_filter(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_spreadsheet_by_data_filter(
         %{spreadsheet_id: spreadsheet_id, data_filters: data_filters} = params,
         access_token
@@ -40,6 +46,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Spreadsheets do
     |> Response.handle_spreadsheet_response()
   end
 
+  @doc "Calls the Google Sheets `add_sheet` operation with `spreadsheet_id`, `title`."
+  @spec add_sheet(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def add_sheet(%{spreadsheet_id: spreadsheet_id, title: title} = params, access_token)
       when is_binary(spreadsheet_id) and is_binary(title) and is_binary(access_token) do
     access_token
@@ -51,6 +59,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Spreadsheets do
     |> Response.handle_add_sheet_response()
   end
 
+  @doc "Calls the Google Sheets `delete_sheet` operation with `spreadsheet_id`, `sheet_id`."
+  @spec delete_sheet(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def delete_sheet(%{spreadsheet_id: spreadsheet_id, sheet_id: sheet_id} = params, access_token)
       when is_binary(spreadsheet_id) and is_integer(sheet_id) and is_binary(access_token) do
     access_token
@@ -62,6 +72,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Spreadsheets do
     |> Response.handle_delete_sheet_response(params)
   end
 
+  @doc "Calls the Google Sheets `rename_sheet` operation with `spreadsheet_id`, `sheet_id`, `title`."
+  @spec rename_sheet(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def rename_sheet(
         %{spreadsheet_id: spreadsheet_id, sheet_id: sheet_id, title: title},
         access_token
@@ -86,6 +98,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Spreadsheets do
     |> Response.handle_rename_sheet_response()
   end
 
+  @doc "Calls the Google Sheets `batch_update` operation with `spreadsheet_id`, `requests`."
+  @spec batch_update(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def batch_update(%{spreadsheet_id: spreadsheet_id, requests: requests} = params, access_token)
       when is_binary(spreadsheet_id) and is_list(requests) and is_binary(access_token) do
     access_token

@@ -437,7 +437,7 @@ defmodule Jido.Connect.Google.Forms.CatalogPacksTest do
   # ---------------------------------------------------------------------------
 
   defp resolve_scopes(tool_id) do
-    Jido.Connect.Google.Forms.ScopeResolver.required_scopes(
+    Forms.ScopeResolver.required_scopes(
       %{id: tool_id},
       %{},
       %{scopes: []}

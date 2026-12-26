@@ -20,4 +20,16 @@ defmodule Jido.Connect.Google.SearchConsole.Client.ResponseErrorsTest do
       assert {:error, %ProviderError{}} = Response.unquote(handler)({:error, :timeout})
     end
   end
+
+  test "rejects invalid site and sitemap collections" do
+    for values <- [42, [nil]] do
+      response = {:ok, %{status: 200, body: %{"siteEntry" => values, "sitemap" => values}}}
+
+      assert {:error, %ProviderError{reason: :invalid_response}} =
+               Response.handle_site_list_response(response)
+
+      assert {:error, %ProviderError{reason: :invalid_response}} =
+               Response.handle_sitemap_list_response(response)
+    end
+  end
 end

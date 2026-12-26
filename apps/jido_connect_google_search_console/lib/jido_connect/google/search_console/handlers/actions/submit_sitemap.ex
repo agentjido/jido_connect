@@ -10,17 +10,15 @@ defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.SubmitSitemap do
   def run(input, %{credentials: credentials}) do
     with {:ok, site_url} <- validate_site_url(input),
          {:ok, sitemap_path} <- validate_sitemap_path(input),
-         {:ok, client} <- ResourceHelpers.fetch_client(credentials),
-         {:ok, result} <-
-           client.submit_sitemap(
-             %{
-               site_url: site_url,
-               sitemap_path: sitemap_path
-             }
-             |> maybe_put(:fields, Data.get(input, :fields)),
-             Map.get(credentials, :access_token)
-           ) do
-      {:ok, result}
+         {:ok, client} <- ResourceHelpers.fetch_client(credentials) do
+      client.submit_sitemap(
+        %{
+          site_url: site_url,
+          sitemap_path: sitemap_path
+        }
+        |> maybe_put(:fields, Data.get(input, :fields)),
+        Map.get(credentials, :access_token)
+      )
     end
   end
 

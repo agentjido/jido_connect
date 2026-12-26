@@ -9,38 +9,38 @@ defmodule JidoConnectGoogleTasks.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Tasks.Client.Response do
-    @function handle_task_clear_response: 2
-    @function handle_task_collection_response: 1
-    @function handle_task_delete_response: 2
-    @function handle_task_list_delete_response: 2
-    @function handle_task_list_list_response: 1
-    @function handle_task_list_response: 1
-    @function handle_task_response: 1
+    @spec handle_task_clear_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_task_collection_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_task_delete_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_task_list_delete_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_task_list_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_task_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_task_response(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Tasks.Client.TaskLists do
-    @function create_task_list: 2
-    @function delete_task_list: 2
-    @function get_task_list: 2
-    @function list_task_lists: 2
-    @function update_task_list: 2
+    @spec create_task_list(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_task_list(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_task_list(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_task_lists(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec update_task_list(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Tasks.Client.Tasks do
-    @function clear_tasks: 2
-    @function create_task: 2
-    @function delete_task: 2
-    @function get_task: 2
-    @function list_tasks: 2
-    @function move_task: 2
-    @function update_task: 2
+    @spec clear_tasks(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec create_task(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_task(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_task(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_tasks(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec move_task(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec update_task(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Tasks.Client.Transport do
     @function handle_error_response: 1
     @function invalid_success_response: 2
-    @function tasks_base_url: 0
-    @function tasks_request: 1
+    @spec tasks_base_url() :: String.t()
+    @spec tasks_request(String.t()) :: Req.Request.t()
   end
 
   public_api Jido.Connect.Google.Tasks.Client do
@@ -95,7 +95,7 @@ defmodule JidoConnectGoogleTasks.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Tasks.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Google.Tasks.Task do

@@ -4,6 +4,7 @@ defmodule Jido.Connect.Google.Contacts.Normalizer do
   alias Jido.Connect.Data
   alias Jido.Connect.Google.Contacts.{Email, Group, Organization, Person, Phone}
 
+  @spec person(term()) :: {:ok, map()} | {:error, term()}
   def person(payload) when is_map(payload) do
     with {:ok, email_addresses} <- normalize_list(payload, "emailAddresses", &email/1),
          {:ok, phone_numbers} <- normalize_list(payload, "phoneNumbers", &phone/1),
@@ -33,6 +34,7 @@ defmodule Jido.Connect.Google.Contacts.Normalizer do
 
   def person(_payload), do: {:error, :invalid_person}
 
+  @spec email(term()) :: {:ok, map()} | {:error, term()}
   def email(payload) when is_map(payload) do
     %{
       value: Data.get(payload, "value"),
@@ -48,6 +50,7 @@ defmodule Jido.Connect.Google.Contacts.Normalizer do
 
   def email(_payload), do: {:error, :invalid_email}
 
+  @spec phone(term()) :: {:ok, map()} | {:error, term()}
   def phone(payload) when is_map(payload) do
     %{
       value: Data.get(payload, "value"),
@@ -63,6 +66,7 @@ defmodule Jido.Connect.Google.Contacts.Normalizer do
 
   def phone(_payload), do: {:error, :invalid_phone}
 
+  @spec organization(term()) :: {:ok, map()} | {:error, term()}
   def organization(payload) when is_map(payload) do
     %{
       name: Data.get(payload, "name"),
@@ -84,6 +88,7 @@ defmodule Jido.Connect.Google.Contacts.Normalizer do
 
   def organization(_payload), do: {:error, :invalid_organization}
 
+  @spec group(term()) :: {:ok, map()} | {:error, term()}
   def group(payload) when is_map(payload) do
     %{
       resource_name: Data.get(payload, "resourceName"),
@@ -109,17 +114,7 @@ defmodule Jido.Connect.Google.Contacts.Normalizer do
         {:ok, []}
 
       items when is_list(items) ->
-        items
-        |> Enum.reduce_while({:ok, []}, fn item, {:ok, acc} ->
-          case normalizer.(item) do
-            {:ok, normalized} -> {:cont, {:ok, [normalized | acc]}}
-            {:error, error} -> {:halt, {:error, error}}
-          end
-        end)
-        |> case do
-          {:ok, items} -> {:ok, Enum.reverse(items)}
-          {:error, error} -> {:error, error}
-        end
+        normalize_entries(items, normalizer)
 
       _invalid ->
         {:error, {:invalid_list, key}}
@@ -152,4 +147,18 @@ defmodule Jido.Connect.Google.Contacts.Normalizer do
 
   defp group_id("contactGroups/" <> id), do: id
   defp group_id(_resource_name), do: nil
+
+  defp normalize_entries(items, normalizer) do
+    items
+    |> Enum.reduce_while({:ok, []}, fn item, {:ok, acc} ->
+      case normalizer.(item) do
+        {:ok, normalized} -> {:cont, {:ok, [normalized | acc]}}
+        {:error, error} -> {:halt, {:error, error}}
+      end
+    end)
+    |> case do
+      {:ok, items} -> {:ok, Enum.reverse(items)}
+      {:error, error} -> {:error, error}
+    end
+  end
 end

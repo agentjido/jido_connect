@@ -8,39 +8,39 @@ defmodule JidoConnectGoogleSearchConsole.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.SearchConsole.Client.Response do
-    @function handle_search_analytics_response: 1
-    @function handle_site_list_response: 1
-    @function handle_site_response: 1
-    @function handle_sitemap_list_response: 1
-    @function handle_sitemap_submit_response: 2
-    @function handle_url_inspection_response: 1
+    @spec handle_search_analytics_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_site_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_site_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_sitemap_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_sitemap_submit_response(term(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec handle_url_inspection_response(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.SearchConsole.Client.SearchAnalytics do
-    @function query_search_analytics: 2
+    @spec query_search_analytics(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.SearchConsole.Client.Sitemaps do
-    @function list_sitemaps: 2
-    @function submit_sitemap: 2
+    @spec list_sitemaps(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec submit_sitemap(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.SearchConsole.Client.Sites do
-    @function add_site: 2
-    @function list_sites: 2
+    @spec add_site(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_sites(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.SearchConsole.Client.Transport do
     @function handle_error_response: 1
     @function invalid_success_response: 2
-    @function search_console_base_url: 0
-    @function search_console_request: 1
-    @function webmasters_base_url: 0
-    @function webmasters_request: 1
+    @spec search_console_base_url() :: String.t()
+    @spec search_console_request(String.t()) :: Req.Request.t()
+    @spec webmasters_base_url() :: String.t()
+    @spec webmasters_request(String.t()) :: Req.Request.t()
   end
 
   public_api Jido.Connect.Google.SearchConsole.Client.URLInspection do
-    @function inspect_url: 2
+    @spec inspect_url(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.SearchConsole.Client do
@@ -83,7 +83,7 @@ defmodule JidoConnectGoogleSearchConsole.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.SearchConsole.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Google.SearchConsole.SearchReport do

@@ -5,6 +5,7 @@ defmodule Jido.Connect.Google.Analytics.Normalizer do
   alias Jido.Connect.Google.Analytics.{Dimension, Metric, PropertySummary, Report, Row}
 
   @doc "Normalizes a Google Analytics metadata payload."
+  @spec metadata(term()) :: {:ok, map()} | {:error, term()}
   def metadata(payload) when is_map(payload) do
     with {:ok, dimensions} <- normalize_items(Data.get(payload, "dimensions", []), &dimension/1),
          {:ok, metrics} <- normalize_items(Data.get(payload, "metrics", []), &metric/1) do
@@ -22,6 +23,7 @@ defmodule Jido.Connect.Google.Analytics.Normalizer do
   def metadata(_payload), do: {:error, :invalid_metadata_payload}
 
   @doc "Normalizes a Google Analytics runReport response payload."
+  @spec report(term()) :: {:ok, map()} | {:error, term()}
   def report(payload) when is_map(payload) do
     metadata = Data.get(payload, "metadata", %{})
 
@@ -68,6 +70,7 @@ defmodule Jido.Connect.Google.Analytics.Normalizer do
   def report(_payload), do: {:error, :invalid_report_payload}
 
   @doc "Normalizes a Google Analytics batchRunReports response payload."
+  @spec batch_report(term()) :: {:ok, map()} | {:error, term()}
   def batch_report(payload) when is_map(payload) do
     with {:ok, reports} <-
            normalize_items(
@@ -87,6 +90,7 @@ defmodule Jido.Connect.Google.Analytics.Normalizer do
   def batch_report(_payload), do: {:error, :invalid_report_payload}
 
   @doc "Normalizes Google Analytics Admin API account summaries into property summaries."
+  @spec property_summaries(term()) :: {:ok, map()} | {:error, term()}
   def property_summaries(payload) when is_map(payload) do
     with {:ok, property_summaries} <-
            payload
@@ -104,6 +108,7 @@ defmodule Jido.Connect.Google.Analytics.Normalizer do
   def property_summaries(_payload), do: {:error, :invalid_property_summary_payload}
 
   @doc "Normalizes a Google Analytics dimension metadata payload."
+  @spec dimension(term()) :: {:ok, map()} | {:error, term()}
   def dimension(payload) when is_map(payload) do
     %{
       name: Data.get(payload, "apiName"),
@@ -120,6 +125,7 @@ defmodule Jido.Connect.Google.Analytics.Normalizer do
   def dimension(_payload), do: {:error, :invalid_dimension_payload}
 
   @doc "Normalizes a Google Analytics metric metadata payload."
+  @spec metric(term()) :: {:ok, map()} | {:error, term()}
   def metric(payload) when is_map(payload) do
     %{
       name: Data.get(payload, "apiName"),
@@ -138,6 +144,7 @@ defmodule Jido.Connect.Google.Analytics.Normalizer do
 
   def metric(_payload), do: {:error, :invalid_metric_payload}
 
+  @spec property_summary(term(), map()) :: {:ok, map()} | {:error, term()}
   def property_summary(payload, account_context \\ %{})
 
   def property_summary(payload, account_context)

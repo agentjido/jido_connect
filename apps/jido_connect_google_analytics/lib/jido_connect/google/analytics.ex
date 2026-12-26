@@ -6,6 +6,8 @@ defmodule Jido.Connect.Google.Analytics do
   Analytics surface is implemented.
   """
 
+  alias Jido.Connect.Google.Scopes
+
   use Jido.Connect,
     fragments: [
       Jido.Connect.Google.Analytics.Actions.Metadata,
@@ -43,12 +45,12 @@ defmodule Jido.Connect.Google.Analytics do
       lease_fields([:access_token])
 
       scopes(
-        Jido.Connect.Google.Scopes.user_default() ++
-          Jido.Connect.Google.Scopes.product(:analytics)
+        Scopes.user_default() ++
+          Scopes.product(:analytics)
       )
 
-      default_scopes(Jido.Connect.Google.Scopes.user_default())
-      optional_scopes(Jido.Connect.Google.Scopes.product(:analytics))
+      default_scopes(Scopes.user_default())
+      optional_scopes(Scopes.product(:analytics))
       pkce?(true)
       refresh?(true)
       revoke?(true)

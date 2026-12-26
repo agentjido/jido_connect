@@ -3,6 +3,9 @@ defmodule Jido.Connect.Google.Slides.Client.Presentations do
 
   alias Jido.Connect.Google.Slides.Client.{Response, Transport}
 
+  @doc "Calls the Google Slides `get_presentation` operation with `presentation_id`."
+  @spec get_presentation(map(), String.t()) ::
+          {:ok, Jido.Connect.Google.Slides.Presentation.t()} | {:error, term()}
   def get_presentation(%{presentation_id: presentation_id} = params, access_token)
       when is_binary(presentation_id) and is_binary(access_token) do
     query_params = get_presentation_query(params)
@@ -16,6 +19,9 @@ defmodule Jido.Connect.Google.Slides.Client.Presentations do
     |> Response.handle_presentation_response()
   end
 
+  @doc "Calls the Google Slides `create_presentation` operation with `title`."
+  @spec create_presentation(map(), String.t()) ::
+          {:ok, Jido.Connect.Google.Slides.Presentation.t()} | {:error, term()}
   def create_presentation(%{title: title}, access_token)
       when is_binary(title) and is_binary(access_token) do
     body = %{title: title}
@@ -26,6 +32,9 @@ defmodule Jido.Connect.Google.Slides.Client.Presentations do
     |> Response.handle_presentation_response()
   end
 
+  @doc "Calls the Google Slides `batch_update` operation with `presentation_id`, `requests`."
+  @spec batch_update(map(), String.t()) ::
+          {:ok, Jido.Connect.Google.Slides.BatchUpdateResult.t()} | {:error, term()}
   def batch_update(
         %{presentation_id: presentation_id, requests: requests} = params,
         access_token
@@ -49,6 +58,9 @@ defmodule Jido.Connect.Google.Slides.Client.Presentations do
     |> Response.handle_batch_update_response()
   end
 
+  @doc "Calls the Google Slides `get_page_thumbnail` operation with `presentation_id`, `page_object_id`."
+  @spec get_page_thumbnail(map(), String.t()) ::
+          {:ok, Jido.Connect.Google.Slides.Thumbnail.t()} | {:error, term()}
   def get_page_thumbnail(
         %{presentation_id: presentation_id, page_object_id: page_object_id} = params,
         access_token

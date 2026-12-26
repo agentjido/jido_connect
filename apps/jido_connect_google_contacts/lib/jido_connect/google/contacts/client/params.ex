@@ -57,28 +57,36 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   ]
 
   @doc "Default People API person fields used by Contacts read actions."
+  @spec default_person_fields() :: String.t()
   def default_person_fields, do: Enum.join(@default_person_fields, ",")
 
   @doc "Default People API update mask for Contacts mutation actions."
+  @spec default_update_person_fields() :: String.t()
   def default_update_person_fields, do: Enum.join(@default_update_person_fields, ",")
 
   @doc "Default People API contact group fields used by Contacts group actions."
+  @spec default_group_fields() :: String.t()
   def default_group_fields, do: Enum.join(@default_group_fields, ",")
 
   @doc "Default People API directory source types for directory actions."
+  @spec default_directory_sources() :: [String.t()]
   def default_directory_sources, do: @default_directory_sources
 
   @doc "Default People API other-contact read fields."
+  @spec default_other_contact_fields() :: String.t()
   def default_other_contact_fields, do: Enum.join(@default_other_contact_fields, ",")
 
   @doc "Default People API other-contact search fields."
+  @spec default_other_contact_search_fields() :: String.t()
   def default_other_contact_search_fields,
     do: Enum.join(@default_other_contact_search_fields, ",")
 
   @doc "Default People API other-contact copy fields."
+  @spec default_other_contact_copy_fields() :: String.t()
   def default_other_contact_copy_fields, do: Enum.join(@default_other_contact_copy_fields, ",")
 
   @doc "Builds query params for `people.connections.list`."
+  @spec list_people_params(map()) :: keyword()
   def list_people_params(params) do
     %{
       pageSize: Data.get(params, :page_size, 100),
@@ -94,6 +102,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds query params for `people.get`."
+  @spec get_person_params(map()) :: keyword()
   def get_person_params(params) do
     %{
       personFields: Data.get(params, :person_fields, default_person_fields()),
@@ -104,6 +113,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds query params for `people.getBatchGet`."
+  @spec batch_get_people_params(map()) :: keyword()
   def batch_get_people_params(params) do
     %{
       resourceNames: Data.get(params, :resource_names, []),
@@ -115,6 +125,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds query params for `people.searchContacts`."
+  @spec search_people_params(map()) :: keyword()
   def search_people_params(params) do
     %{
       query: Data.get(params, :query),
@@ -127,6 +138,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds query params for `people.listDirectoryPeople`."
+  @spec list_directory_people_params(map()) :: keyword()
   def list_directory_people_params(params) do
     %{
       readMask: Data.get(params, :read_mask, default_person_fields()),
@@ -142,6 +154,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds query params for `people.searchDirectoryPeople`."
+  @spec search_directory_people_params(map()) :: keyword()
   def search_directory_people_params(params) do
     %{
       query: Data.get(params, :query),
@@ -156,6 +169,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds query params for `otherContacts.list`."
+  @spec list_other_contacts_params(map()) :: keyword()
   def list_other_contacts_params(params) do
     %{
       readMask: Data.get(params, :read_mask, default_other_contact_fields()),
@@ -170,6 +184,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds query params for `otherContacts.search`."
+  @spec search_other_contacts_params(map()) :: keyword()
   def search_other_contacts_params(params) do
     %{
       query: Data.get(params, :query),
@@ -181,6 +196,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds a copy request body for `otherContacts.copyOtherContactToMyContactsGroup`."
+  @spec copy_other_contact_body(map()) :: map()
   def copy_other_contact_body(params) do
     %{
       copyMask: Data.get(params, :copy_mask, default_other_contact_copy_fields()),
@@ -191,6 +207,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds query params for `people.createContact`."
+  @spec create_contact_params(map()) :: keyword()
   def create_contact_params(params) do
     %{
       personFields: Data.get(params, :person_fields, default_person_fields()),
@@ -200,6 +217,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds a Google People API batch contact create body."
+  @spec batch_create_contacts_body(map()) :: map()
   def batch_create_contacts_body(params) do
     %{
       contacts: batch_contacts_to_create(Data.get(params, :contacts, [])),
@@ -210,6 +228,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds a Google People API batch contact update body."
+  @spec batch_update_contacts_body(map()) :: map()
   def batch_update_contacts_body(params) do
     %{
       contacts: batch_contacts_to_update(Data.get(params, :contacts, [])),
@@ -221,6 +240,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds a Google People API batch contact delete body."
+  @spec batch_delete_contacts_body(map()) :: map()
   def batch_delete_contacts_body(params) do
     %{
       resourceNames: Data.get(params, :resource_names, [])
@@ -229,6 +249,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds query params for `people.updateContact`."
+  @spec update_contact_params(map()) :: keyword()
   def update_contact_params(params) do
     %{
       updatePersonFields: Data.get(params, :update_person_fields, default_update_person_fields()),
@@ -239,6 +260,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds a Google People API contact mutation body."
+  @spec contact_body(map()) :: map()
   def contact_body(params) do
     %{
       resourceName: Data.get(params, :resource_name),
@@ -252,6 +274,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds query params for `contactGroups.list`."
+  @spec list_contact_groups_params(map()) :: keyword()
   def list_contact_groups_params(params) do
     %{
       pageSize: Data.get(params, :page_size, 30),
@@ -264,6 +287,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds query params for `contactGroups.get`."
+  @spec get_contact_group_params(map()) :: keyword()
   def get_contact_group_params(params) do
     %{
       maxMembers: Data.get(params, :max_members),
@@ -274,6 +298,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds query params for `contactGroups.batchGet`."
+  @spec batch_get_contact_groups_params(map()) :: keyword()
   def batch_get_contact_groups_params(params) do
     %{
       resourceNames: Data.get(params, :resource_names, []),
@@ -285,6 +310,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds query params for `contactGroups.create`."
+  @spec create_contact_group_params(map()) :: keyword()
   def create_contact_group_params(params) do
     %{
       fields: Data.get(params, :fields, contact_group_response_fields())
@@ -293,6 +319,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds query params for `contactGroups.update`."
+  @spec update_contact_group_params(map()) :: keyword()
   def update_contact_group_params(params) do
     %{
       updateGroupFields: Data.get(params, :update_group_fields, "name"),
@@ -302,6 +329,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds query params for `contactGroups.delete`."
+  @spec delete_contact_group_params(map()) :: keyword()
   def delete_contact_group_params(params) do
     %{
       deleteContacts: Data.get(params, :delete_contacts, false)
@@ -310,6 +338,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds a Google People API contact group membership mutation body."
+  @spec modify_contact_group_members_body(map()) :: map()
   def modify_contact_group_members_body(params) do
     %{
       resourceNamesToAdd: Data.get(params, :resource_names_to_add, []),
@@ -319,6 +348,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Params do
   end
 
   @doc "Builds a Google People API contact group mutation body."
+  @spec contact_group_body(map()) :: map()
   def contact_group_body(params) do
     %{
       contactGroup:

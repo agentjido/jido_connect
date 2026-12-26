@@ -24,23 +24,30 @@ defmodule JidoConnectGoogleSlides.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Slides.Client.Presentations do
-    @function batch_update: 2
-    @function create_presentation: 2
-    @function get_page_thumbnail: 2
-    @function get_presentation: 2
+    @spec batch_update(map(), String.t()) ::
+            {:error, term()} | {:ok, Jido.Connect.Google.Slides.BatchUpdateResult.t()}
+    @spec create_presentation(map(), String.t()) ::
+            {:error, term()} | {:ok, Jido.Connect.Google.Slides.Presentation.t()}
+    @spec get_page_thumbnail(map(), String.t()) ::
+            {:error, term()} | {:ok, Jido.Connect.Google.Slides.Thumbnail.t()}
+    @spec get_presentation(map(), String.t()) ::
+            {:error, term()} | {:ok, Jido.Connect.Google.Slides.Presentation.t()}
   end
 
   public_api Jido.Connect.Google.Slides.Client.Response do
-    @function handle_batch_update_response: 1
-    @function handle_presentation_response: 1
-    @function handle_thumbnail_response: 1
+    @spec handle_batch_update_response(term()) ::
+            {:error, term()} | {:ok, Jido.Connect.Google.Slides.BatchUpdateResult.t()}
+    @spec handle_presentation_response(term()) ::
+            {:error, term()} | {:ok, Jido.Connect.Google.Slides.Presentation.t()}
+    @spec handle_thumbnail_response(term()) ::
+            {:error, term()} | {:ok, Jido.Connect.Google.Slides.Thumbnail.t()}
   end
 
   public_api Jido.Connect.Google.Slides.Client.Transport do
     @function handle_error_response: 1
     @function invalid_success_response: 2
-    @function slides_base_url: 0
-    @function slides_request: 1
+    @spec slides_base_url() :: String.t()
+    @spec slides_request(String.t()) :: Req.Request.t()
   end
 
   public_api Jido.Connect.Google.Slides.Client do
@@ -127,7 +134,7 @@ defmodule JidoConnectGoogleSlides.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Slides.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Google.Slides.Slide do

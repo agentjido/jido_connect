@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Calcom.Handlers.Actions.CreateWebhook do
   @moduledoc false
 
-  alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Calcom.Handlers.Actions.ResourceHelpers
+  alias Jido.Connect.{Data, Error}
 
   @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do

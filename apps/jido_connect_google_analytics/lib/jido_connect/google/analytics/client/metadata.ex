@@ -3,6 +3,8 @@ defmodule Jido.Connect.Google.Analytics.Client.Metadata do
 
   alias Jido.Connect.Google.Analytics.Client.{Response, Transport}
 
+  @doc "Calls the Google Analytics `get_metadata` operation with `property`."
+  @spec get_metadata(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_metadata(%{property: property} = params, access_token)
       when is_binary(property) and is_binary(access_token) do
     access_token
@@ -24,7 +26,6 @@ defmodule Jido.Connect.Google.Analytics.Client.Metadata do
   defp encode_resource_name(name) do
     name
     |> String.split("/")
-    |> Enum.map(fn segment -> URI.encode(segment, &URI.char_unreserved?/1) end)
-    |> Enum.join("/")
+    |> Enum.map_join("/", fn segment -> URI.encode(segment, &URI.char_unreserved?/1) end)
   end
 end

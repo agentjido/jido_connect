@@ -3,6 +3,8 @@ defmodule Jido.Connect.Google.Meet do
   Google Meet integration authored with the `Jido.Connect` Spark DSL.
   """
 
+  alias Jido.Connect.Google.Scopes
+
   use Jido.Connect,
     fragments: [
       Jido.Connect.Google.Meet.Actions.Spaces,
@@ -53,12 +55,12 @@ defmodule Jido.Connect.Google.Meet do
       lease_fields([:access_token])
 
       scopes(
-        Jido.Connect.Google.Scopes.user_default() ++
-          Jido.Connect.Google.Scopes.product(:meet)
+        Scopes.user_default() ++
+          Scopes.product(:meet)
       )
 
-      default_scopes(Jido.Connect.Google.Scopes.user_default())
-      optional_scopes(Jido.Connect.Google.Scopes.product(:meet))
+      default_scopes(Scopes.user_default())
+      optional_scopes(Scopes.product(:meet))
       pkce?(true)
       refresh?(true)
       revoke?(true)

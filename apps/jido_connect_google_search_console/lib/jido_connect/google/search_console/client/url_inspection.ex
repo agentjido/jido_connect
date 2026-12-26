@@ -3,6 +3,8 @@ defmodule Jido.Connect.Google.SearchConsole.Client.URLInspection do
 
   alias Jido.Connect.Google.SearchConsole.Client.{Response, Transport}
 
+  @doc "Calls the Search Console `inspect_url` operation with `site_url`, `inspection_url`."
+  @spec inspect_url(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def inspect_url(%{site_url: site_url, inspection_url: inspection_url} = params, access_token)
       when is_binary(site_url) and is_binary(inspection_url) and is_binary(access_token) do
     body =

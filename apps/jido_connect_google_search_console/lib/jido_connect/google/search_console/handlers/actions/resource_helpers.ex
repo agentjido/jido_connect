@@ -4,11 +4,13 @@ defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.ResourceHelpers do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Google.SearchConsole.Client
 
+  @spec fetch_client(map()) :: {:ok, module()}
   def fetch_client(%{google_search_console_client: client}) when is_atom(client),
     do: {:ok, client}
 
   def fetch_client(_credentials), do: {:ok, Client.Sites}
 
+  @spec public_map(term()) :: term()
   def public_map(struct) when is_struct(struct), do: struct |> Map.from_struct() |> public_map()
   def public_map(map) when is_map(map), do: map
   def public_map(value), do: value
