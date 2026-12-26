@@ -162,16 +162,29 @@ safe preview. Commit requires the input and current runtime state again. It
 rejects changes to the action, input, connection, lease, host binding,
 execution ID, or idempotency key.
 
-The lease check hashes `CredentialLease.to_public_map/1`. The hash covers the
-connection binding, scopes, `issued_at`, `expires_at`, field key names, and
-`metadata`. It does not hash raw values in `CredentialLease.fields`. Pass the
-same lease to `commit/4` that you passed to `prepare/4`. A newly minted lease
-has new timestamps, so commit rejects it with `:prepared_action_stale`, even
-when its metadata is unchanged. When the host rotates or replaces a
-credential, it must mint a lease with a new, non-secret revision in
-`metadata`, such as `credential_version: 2`. A prepared action bound to the
-prior lease then fails the stale-state check, and the host must prepare again.
-Do not place tokens or other secrets in the revision or lease metadata.
+Pass the same lease to `prepare/4` and `commit/4`. The default check hashes
+`CredentialLease.to_public_map/1`. This includes the connection binding, scopes,
+timestamps, field names and metadata. If only field values change, this check
+cannot detect the change. Without a key, advance a non-secret revision such as
+`metadata: %{credential_version: 2}` each time you rotate credentials.
+Keep secrets out of metadata.
+
+To detect changes to field values even when metadata stays the same, set a
+dedicated secret in the host's `config/runtime.exs`. Use at least 32 random
+bytes, stored as Base64 in your secret manager.
+
+```elixir
+config :jido_connect, :lease_hmac_key,
+  System.fetch_env!("JIDO_CONNECT_LEASE_HMAC_KEY") |> Base.decode64!()
+```
+
+With this key, `lease_hash` contains an HMAC-SHA256 of the public map and
+the credential fields. The snapshot stores neither the key nor the field
+values. An invalid key causes prepare and commit to fail with
+`:invalid_lease_hmac_key`. Use the same key on all nodes. Adding, removing
+or changing the key invalidates pending actions. If commit returns
+`:prepared_action_stale`, prepare the action again and obtain fresh approval.
+Omit the setting to use the default check.
 
 ```elixir
 {:ok, prepared} =

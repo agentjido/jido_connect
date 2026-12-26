@@ -101,13 +101,13 @@ defmodule Jido.Connect.Runtime do
       result =
         with {:ok, ttl_ms} <- prepare_ttl_ms(opts),
              {:ok, preview} <-
-               ExecutionSnapshot.preview(action, parsed_input, context.connection) do
+               ExecutionSnapshot.preview(action, parsed_input, context.connection),
+             {:ok, current} <- snapshot(integration, action, parsed_input, context, lease, opts) do
           now = get_option(opts, :now) || DateTime.utc_now()
           expires_at = earliest_expiry(DateTime.add(now, ttl_ms, :millisecond), lease.expires_at)
 
           fields =
-            integration
-            |> snapshot(action, parsed_input, context, lease, opts)
+            current
             |> Map.new()
             |> Map.merge(%{
               id: prepared_id(),
@@ -141,12 +141,8 @@ defmodule Jido.Connect.Runtime do
              commit_auth_opts(opts, now, started_at)
            ) do
       result =
-        with :ok <-
-               require_matching_snapshot(
-                 snapshot(integration, action, parsed_input, context, lease, opts),
-                 prepared,
-                 context
-               ),
+        with {:ok, current} <- snapshot(integration, action, parsed_input, context, lease, opts),
+             :ok <- require_matching_snapshot(current, prepared, context),
              :ok <- ExecutionAuthorization.validate(prepared, action, context, opts),
              :ok <- require_unexpired_prepared(prepared, now: commit_now(now, started_at)),
              :ok <- CredentialLease.require_unexpired(lease, commit_now(now, started_at)),
@@ -485,22 +481,25 @@ defmodule Jido.Connect.Runtime do
   # The single source of the fields a prepared action pins. Prepare stores
   # them and commit recomputes and compares them, in this order.
   defp snapshot(integration, action, input, context, lease, opts) do
-    [
-      integration_id: to_string(integration.id),
-      action_id: action.id,
-      connection_id: context.connection.id,
-      actor_hash: ExecutionSnapshot.hash(context.actor),
-      input_hash: ExecutionSnapshot.hash(input),
-      action_hash: ExecutionSnapshot.action_hash(action),
-      connection_hash: ExecutionSnapshot.connection_hash(context.connection),
-      lease_hash: ExecutionSnapshot.lease_hash(lease),
-      binding_hash: ExecutionSnapshot.hash(get_option(opts, :binding_ref)),
-      risk: action.risk,
-      confirmation: action.confirmation,
-      confirmation_required?: ExecutionAuthorization.confirmation_required?(action, context),
-      execution_id: get_option(opts, :execution_id),
-      idempotency_key: get_option(opts, :idempotency_key)
-    ]
+    with {:ok, lease_hash} <- ExecutionSnapshot.lease_hash(lease) do
+      {:ok,
+       [
+         integration_id: to_string(integration.id),
+         action_id: action.id,
+         connection_id: context.connection.id,
+         actor_hash: ExecutionSnapshot.hash(context.actor),
+         input_hash: ExecutionSnapshot.hash(input),
+         action_hash: ExecutionSnapshot.action_hash(action),
+         connection_hash: ExecutionSnapshot.connection_hash(context.connection),
+         lease_hash: lease_hash,
+         binding_hash: ExecutionSnapshot.hash(get_option(opts, :binding_ref)),
+         risk: action.risk,
+         confirmation: action.confirmation,
+         confirmation_required?: ExecutionAuthorization.confirmation_required?(action, context),
+         execution_id: get_option(opts, :execution_id),
+         idempotency_key: get_option(opts, :idempotency_key)
+       ]}
+    end
   end
 
   defp require_matching_snapshot(current, prepared, context) do
