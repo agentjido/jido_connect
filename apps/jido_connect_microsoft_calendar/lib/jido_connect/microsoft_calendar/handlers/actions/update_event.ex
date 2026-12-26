@@ -10,6 +10,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.UpdateEvent do
   PATCH /me/events/{event_id} or PATCH /me/calendars/{calendar_id}/events/{event_id}
   with a JSON body containing only the fields to update.
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     case Map.get(input, :event_id) do

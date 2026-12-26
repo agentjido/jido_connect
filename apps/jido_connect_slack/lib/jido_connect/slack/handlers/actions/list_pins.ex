@@ -5,6 +5,7 @@ defmodule Jido.Connect.Slack.Handlers.Actions.ListPins do
 
   @channel_pattern ~r/^[CGD][A-Z0-9]+$/
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_channel(Data.get(input, :channel)),
          {:ok, client} <- fetch_client(credentials),

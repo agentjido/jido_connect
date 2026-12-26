@@ -5,6 +5,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.CreatePullRequestReviewComment do
 
   @sides ["LEFT", "RIGHT"]
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_location(input),
          {:ok, client} <- fetch_client(credentials),

@@ -9,9 +9,11 @@ defmodule Jido.Connect.Calendly.CatalogPacks do
   alias Jido.Connect.Catalog.Pack
 
   @doc "Returns all built-in Calendly catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), webhook(), full()]
 
   @doc "Read-only Calendly discovery pack."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :calendly_reader,
@@ -32,6 +34,7 @@ defmodule Jido.Connect.Calendly.CatalogPacks do
   end
 
   @doc "Webhook lifecycle pack."
+  @spec webhook() :: Pack.t()
   def webhook do
     Pack.new!(%{
       id: :calendly_webhook,
@@ -48,6 +51,7 @@ defmodule Jido.Connect.Calendly.CatalogPacks do
   end
 
   @doc "Full Calendly surface pack (read, cancellation, and webhooks)."
+  @spec full() :: Pack.t()
   def full do
     Pack.new!(%{
       id: :calendly_full,

@@ -12,8 +12,29 @@ Run the umbrella quality gate before opening a PR:
 mix quality
 ```
 
-The current gate runs formatting, warnings-as-errors compilation, and package
-coverage. The release workflow is intentionally not defined yet.
+The gate checks compilation with warnings as errors, formatting, and tests.
+
+### Plumbline
+
+Use Elixir 1.20 and OTP 29. Run Plumbline in the package directory. For
+example, to check Airtable, run these commands from the umbrella root.
+
+```sh
+mix deps.get --check-locked
+cd apps/jido_connect_airtable
+mix plumbline
+```
+
+Each package uses the Jido standard. CI runs the full assessment for core
+and checks the public API of each provider with
+`mix plumbline --only public_api`. Issue #175 tracks the remaining checks.
+The Elixir 1.19 job still runs the regular tests without Plumbline.
+
+Review changes to exported functions, types and structs before you edit
+`test/plumbline/api_test.exs`. To inspect a module, run
+`mix run --no-start -e 'IO.inspect(Plumbline.API.read(Jido.Connect.Airtable.Base))'`
+in the Airtable package. Update only declarations that you intend to change.
+Run the API check and the package tests again.
 
 For the demo harness:
 

@@ -32,6 +32,7 @@ defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.QuerySearchAnalytic
   @min_start_row 0
   @max_dimensions 3
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, site_url} <- validate_site_url(input),
          {:ok, start_date} <- validate_date(input, :start_date),

@@ -4,6 +4,7 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.MoveNode do
   alias Jido.Connect.Nextcloud.Client.WebDAV
   alias Jido.Connect.Nextcloud.Handlers.Actions.Helpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     from_path = Map.fetch!(input, :from_path)
     to_path = Map.fetch!(input, :to_path)

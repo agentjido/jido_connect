@@ -58,6 +58,8 @@ defmodule Jido.Connect.Google.Sheets do
     end
   end
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Google.Sheets.CatalogPacks, as: :all
   defdelegate readonly_pack, to: Jido.Connect.Google.Sheets.CatalogPacks, as: :readonly
   defdelegate writer_pack, to: Jido.Connect.Google.Sheets.CatalogPacks, as: :writer

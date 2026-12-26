@@ -5,6 +5,7 @@ defmodule Jido.Connect.Google.Sheets.Handlers.Actions.BatchUpdateValuesByDataFil
 
   @max_ranges 100
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_data(input),
          {:ok, client} <- fetch_client(credentials),

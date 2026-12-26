@@ -3,6 +3,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.RequestPullRequestReviewers do
 
   alias Jido.Connect.Error
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, reviewers} <- validate_logins(Map.get(input, :reviewers, []), :reviewers),
          {:ok, team_reviewers} <-

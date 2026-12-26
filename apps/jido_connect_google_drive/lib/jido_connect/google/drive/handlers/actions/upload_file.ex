@@ -5,6 +5,7 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.UploadFile do
   alias Jido.Connect.Google.Drive.Client.Params
   alias Jido.Connect.Google.Drive.Handlers.Actions.FileMutation
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     mime_type = Map.get(input, :mime_type) || "application/octet-stream"
 

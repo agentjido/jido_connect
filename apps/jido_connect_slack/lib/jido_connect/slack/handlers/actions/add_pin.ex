@@ -6,6 +6,7 @@ defmodule Jido.Connect.Slack.Handlers.Actions.AddPin do
   @channel_pattern ~r/^[CGD][A-Z0-9]+$/
   @timestamp_pattern ~r/^\d+\.\d{6}$/
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_input(input),
          {:ok, client} <- fetch_client(credentials),

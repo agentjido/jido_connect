@@ -27,6 +27,8 @@ defmodule Jido.Connect.Google.Meet do
     tags([:google, :workspace, :meetings, :collaboration])
   end
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Google.Meet.CatalogPacks, as: :all
   defdelegate reader_pack, to: Jido.Connect.Google.Meet.CatalogPacks, as: :reader
   defdelegate scheduler_pack, to: Jido.Connect.Google.Meet.CatalogPacks, as: :scheduler

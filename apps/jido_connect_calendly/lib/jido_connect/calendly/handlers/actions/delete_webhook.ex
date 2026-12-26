@@ -4,6 +4,7 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.DeleteWebhook do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Calendly.Handlers.Actions.ResourceHelpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, uri} <- require_uri(input),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),

@@ -51,9 +51,11 @@ defmodule Jido.Connect.Airtable.CatalogPacks do
                        @record_delete_tools
 
   @doc "Returns all built-in Airtable catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), editor(), destructive()]
 
   @doc "Read-only Airtable pack for base schema and record queries."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :airtable_reader,
@@ -66,6 +68,7 @@ defmodule Jido.Connect.Airtable.CatalogPacks do
   end
 
   @doc "Airtable editor pack for read, record create, and update."
+  @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
       id: :airtable_editor,
@@ -78,6 +81,7 @@ defmodule Jido.Connect.Airtable.CatalogPacks do
   end
 
   @doc "Airtable destructive pack for record deletion."
+  @spec destructive() :: Pack.t()
   def destructive do
     Pack.new!(%{
       id: :airtable_destructive,

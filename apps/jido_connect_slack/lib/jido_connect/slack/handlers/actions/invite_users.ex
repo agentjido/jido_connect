@@ -7,6 +7,7 @@ defmodule Jido.Connect.Slack.Handlers.Actions.InviteUsers do
   @user_pattern ~r/^[UW][A-Z0-9]+$/
   @max_users 1000
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_input(input),
          {:ok, client} <- fetch_client(credentials),

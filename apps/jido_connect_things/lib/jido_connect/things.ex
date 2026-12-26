@@ -57,6 +57,8 @@ defmodule Jido.Connect.Things do
   @doc "Invokes the read action with optional ephemeral test or host adapters."
   defdelegate invoke(action_id, input, opts), to: Jido.Connect.Things.Runtime
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Things.CatalogPacks, as: :all
   defdelegate inbox_reader_pack, to: Jido.Connect.Things.CatalogPacks, as: :reader
   defdelegate inbox_editor_pack, to: Jido.Connect.Things.CatalogPacks, as: :editor

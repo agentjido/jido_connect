@@ -5,6 +5,7 @@ defmodule Jido.Connect.Gmail.Handlers.Actions.ListHistory do
 
   @max_page_size 500
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_input(input),
          {:ok, client} <- fetch_client(credentials),

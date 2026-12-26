@@ -9,6 +9,7 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.UpdateDraft do
 
   PATCH /me/messages/{draft_id} with a JSON body containing updated fields.
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     case Map.get(input, :draft_id) do

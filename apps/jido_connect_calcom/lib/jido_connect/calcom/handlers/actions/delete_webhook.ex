@@ -4,6 +4,7 @@ defmodule Jido.Connect.Calcom.Handlers.Actions.DeleteWebhook do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Calcom.Handlers.Actions.ResourceHelpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, webhook_id} <- require_webhook_id(input),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),

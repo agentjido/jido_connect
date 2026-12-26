@@ -4,6 +4,7 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.ListFiles do
   alias Jido.Connect.Nextcloud.Client.WebDAV
   alias Jido.Connect.Nextcloud.Handlers.Actions.Helpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     with {:ok, credentials} <- Helpers.credentials(runtime),
          response <-

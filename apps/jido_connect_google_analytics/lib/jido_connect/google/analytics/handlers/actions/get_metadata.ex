@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Analytics.Handlers.Actions.GetMetadata do
 
   alias Jido.Connect.Google.Analytics.Handlers.Actions.ResourceHelpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, params} <- ResourceHelpers.metadata_input(input),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),

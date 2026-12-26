@@ -5,6 +5,7 @@ defmodule Jido.Connect.Google.Contacts.Handlers.Actions.BatchCreateContacts do
 
   @reason :invalid_contacts_batch_request
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- Helpers.validate_contacts(input, @reason),
          {:ok, client} <- Helpers.fetch_client(credentials),

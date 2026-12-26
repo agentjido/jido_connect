@@ -4,6 +4,7 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.UntagContact do
   alias Jido.Connect.Error
   alias Jido.Connect.Intercom.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, tag_id} <- validate_tag_id(Map.get(input, :tag_id)),
          {:ok, contact_ids} <- validate_contact_ids(Map.get(input, :contact_ids)),

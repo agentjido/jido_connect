@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Contacts.Handlers.Actions.ListOtherContacts do
 
   alias Jido.Connect.Google.Contacts.Handlers.Actions.Helpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     input =
       input

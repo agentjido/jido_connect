@@ -5,6 +5,7 @@ defmodule Jido.Connect.Slack.Handlers.Actions.CreateChannel do
 
   @channel_name_pattern ~r/^[a-z0-9_-]{1,80}$/
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_name(Data.get(input, :name)),
          {:ok, client} <- fetch_client(credentials),

@@ -3,6 +3,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.SearchSites do
 
   alias Jido.Connect.MicrosoftSharepoint.Client.Sites
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: token}}) when is_binary(token),
     do: Sites.search(token, input)
 

@@ -7,6 +7,7 @@ defmodule Jido.Connect.Slack.Handlers.Actions.RemoveReaction do
   @timestamp_pattern ~r/^\d+\.\d{6}$/
   @reaction_name_pattern ~r/^[a-z0-9_+-]+$/
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_input(input),
          {:ok, client} <- fetch_client(credentials),

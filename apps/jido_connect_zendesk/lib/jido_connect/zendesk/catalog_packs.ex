@@ -38,9 +38,11 @@ defmodule Jido.Connect.Zendesk.CatalogPacks do
   @editor_tools @reader_tools ++ @write_tools
 
   @doc "Returns all built-in Zendesk catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), editor()]
 
   @doc "Read-only Zendesk pack."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :zendesk_reader,
@@ -53,6 +55,7 @@ defmodule Jido.Connect.Zendesk.CatalogPacks do
   end
 
   @doc "Zendesk editor pack for read and write tools."
+  @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
       id: :zendesk_editor,

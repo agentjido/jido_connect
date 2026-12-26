@@ -5,6 +5,7 @@ defmodule Jido.Connect.Google.Forms.Handlers.Actions.CreateWatch do
 
   @event_types Jido.Connect.Google.Forms.Client.Watches.event_types()
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_input(input),
          {:ok, client} <- fetch_client(credentials),

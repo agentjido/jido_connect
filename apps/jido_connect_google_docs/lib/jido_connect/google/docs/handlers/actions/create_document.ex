@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Docs.Handlers.Actions.CreateDocument do
 
   alias Jido.Connect.Google.Docs.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, document} <-

@@ -5,6 +5,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.MergePullRequest do
 
   @merge_fields [:merge_method, :commit_title, :commit_message, :sha]
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, result} <-

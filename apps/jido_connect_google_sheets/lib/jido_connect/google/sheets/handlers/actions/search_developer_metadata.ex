@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Sheets.Handlers.Actions.SearchDeveloperMetadata do
 
   alias Jido.Connect.{Error, Google.Sheets.Client, Google.Sheets.DataFilter}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_data_filters(input),
          {:ok, client} <- fetch_client(credentials),

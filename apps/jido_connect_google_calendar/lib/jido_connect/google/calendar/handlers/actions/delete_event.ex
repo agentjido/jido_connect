@@ -4,6 +4,7 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.DeleteEvent do
   alias Jido.Connect.Google.Calendar.Client
   alias Jido.Connect.Google.Calendar.Handlers.Actions.EventMutation
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- EventMutation.validate_update(input),
          {:ok, client} <- fetch_client(credentials),

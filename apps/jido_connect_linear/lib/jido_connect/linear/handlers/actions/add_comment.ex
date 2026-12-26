@@ -5,6 +5,7 @@ defmodule Jido.Connect.Linear.Handlers.Actions.AddComment do
   alias Jido.Connect.Linear.Client
 
   @doc "Adds a comment to a Linear issue. Returns `{:ok, comment}` with confirmation metadata."
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, _} <- validate_comment_input(input),
          {:ok, client} <- fetch_client(credentials),

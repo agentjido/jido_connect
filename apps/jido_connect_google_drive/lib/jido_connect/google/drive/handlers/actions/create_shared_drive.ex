@@ -4,6 +4,7 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.CreateSharedDrive do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Google.Drive.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <-
            require_present(

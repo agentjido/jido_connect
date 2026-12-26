@@ -6,6 +6,7 @@ defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.InspectURL do
 
   @reason :invalid_url_inspection_request
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, site_url} <- validate_url(input, :site_url),
          {:ok, inspection_url} <- validate_url(input, :inspection_url),

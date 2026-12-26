@@ -5,6 +5,7 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.CreateRecords do
 
   @max_batch_size 10
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, input} <- validate_batch_records(input),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),

@@ -3,6 +3,7 @@ defmodule Jido.Connect.Confluence.Handlers.Actions.ListPages do
 
   alias Jido.Connect.Confluence.Handlers.Actions.Support
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     Support.call(runtime, & &1.list_pages(input, &2))
   end

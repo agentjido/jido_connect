@@ -12,9 +12,11 @@ defmodule Jido.Connect.Google.Slides.CatalogPacks do
                   ["google.slides.presentation.create", "google.slides.presentation.batch_update"]
 
   @doc "Returns all built-in Google Slides catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [readonly(), editor()]
 
   @doc "Read-only Slides metadata and content pack."
+  @spec readonly() :: Pack.t()
   def readonly do
     Pack.new!(%{
       id: :google_slides_readonly,
@@ -27,6 +29,7 @@ defmodule Jido.Connect.Google.Slides.CatalogPacks do
   end
 
   @doc "Slides editor pack for presentation creation and updates."
+  @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
       id: :google_slides_editor,

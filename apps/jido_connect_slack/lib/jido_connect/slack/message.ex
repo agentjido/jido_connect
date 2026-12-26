@@ -64,7 +64,15 @@ defmodule Jido.Connect.Slack.Message do
   @spec conversation_types() :: [String.t()]
   def conversation_types, do: @conversation_types
 
+  @doc "Returns the schema for this struct."
+  @spec schema() :: Zoi.schema()
   def schema, do: @schema
+
+  @doc "Builds the struct and raises if validation fails."
+  @spec new!(map()) :: t()
   def new!(attrs), do: Zoi.parse!(@schema, attrs)
+
+  @doc "Validates the fields and returns the struct or validation errors."
+  @spec new(map()) :: {:ok, t()} | {:error, [Zoi.Error.t()]}
   def new(attrs), do: Zoi.parse(@schema, attrs)
 end

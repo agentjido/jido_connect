@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.StopChannel do
 
   alias Jido.Connect.Google.Drive.Handlers.Actions.ChannelLifecycle
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- ChannelLifecycle.validate_stop_input(input),
          {:ok, client} <- ChannelLifecycle.fetch_client(credentials),

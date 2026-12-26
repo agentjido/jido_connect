@@ -11,6 +11,8 @@ defmodule Jido.Connect.Bitbucket do
       Jido.Connect.Bitbucket.Actions.PullRequests
     ]
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Bitbucket.CatalogPacks, as: :all
 
   integration do

@@ -3,6 +3,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.GetGitTree do
 
   alias Jido.Connect.GitHub.Handlers.Actions.Support
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     with {:ok, client, token} <- Support.client_and_token(runtime) do
       client.get_tree(

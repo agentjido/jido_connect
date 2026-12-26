@@ -3,6 +3,7 @@ defmodule Jido.Connect.Jira.Handlers.Actions.CreateIssue do
 
   alias Jido.Connect.Jira.Handlers.Actions.Support
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     attrs = build_issue_fields(input)
     Support.call(runtime, & &1.create_issue(attrs, &2))

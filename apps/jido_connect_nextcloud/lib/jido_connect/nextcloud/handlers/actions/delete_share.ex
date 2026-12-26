@@ -4,6 +4,7 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.DeleteShare do
   alias Jido.Connect.Nextcloud.Client.{OCS, Transport}
   alias Jido.Connect.Nextcloud.Handlers.Actions.Helpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     share_id = Map.fetch!(input, :share_id)
 

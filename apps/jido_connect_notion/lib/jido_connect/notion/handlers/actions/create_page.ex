@@ -3,6 +3,7 @@ defmodule Jido.Connect.Notion.Handlers.Actions.CreatePage do
 
   alias Jido.Connect.Notion.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, page} <-

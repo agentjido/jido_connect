@@ -3,6 +3,7 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.ListAdmins do
 
   alias Jido.Connect.Intercom.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          token <- Client.credential_token(credentials),

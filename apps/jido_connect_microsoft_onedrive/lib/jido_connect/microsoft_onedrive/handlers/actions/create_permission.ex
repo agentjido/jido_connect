@@ -16,6 +16,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreatePermission do
   - `require_sign_in` (optional, default true)
   - `expiration_date_time` (optional) - ISO 8601 expiration
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     item_id = Map.get(input, :item_id)

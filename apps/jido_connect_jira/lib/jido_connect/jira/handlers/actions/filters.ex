@@ -2,6 +2,7 @@ defmodule Jido.Connect.Jira.Handlers.Actions.ListFilters do
   @moduledoc false
   alias Jido.Connect.Jira.Handlers.Actions.Support
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     opts =
       [

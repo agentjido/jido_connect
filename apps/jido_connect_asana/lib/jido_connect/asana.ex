@@ -36,6 +36,8 @@ defmodule Jido.Connect.Asana do
       Jido.Connect.Asana.Triggers.Projects
     ]
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Asana.CatalogPacks, as: :all
 
   integration do

@@ -3,6 +3,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.AddIssueLabels do
 
   alias Jido.Connect.Error
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, labels} <- validate_labels(Map.fetch!(input, :labels)),
          {:ok, client} <- fetch_client(credentials),

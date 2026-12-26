@@ -8,6 +8,7 @@ defmodule Jido.Connect.Slack.Handlers.Actions.GetConversationHistory do
 
   # Messages leave as plain maps with every `Message` field, so the action
   # output stays JSON-encodable and no field is compacted away.
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials} = context) do
     with {:ok, client} <- ClientResolver.fetch(context, credentials),
          {:ok, page} <-

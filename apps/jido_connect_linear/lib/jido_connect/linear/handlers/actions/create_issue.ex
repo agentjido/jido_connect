@@ -5,6 +5,7 @@ defmodule Jido.Connect.Linear.Handlers.Actions.CreateIssue do
   alias Jido.Connect.Linear.Client
 
   @doc "Creates a new Linear issue. Returns `{:ok, issue}` with confirmation metadata."
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, _} <- validate_create_input(input),
          attrs <- build_issue_attrs(input),

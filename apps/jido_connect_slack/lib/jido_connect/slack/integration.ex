@@ -187,5 +187,7 @@ defmodule Jido.Connect.Slack do
     end
   end
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Slack.CatalogPacks, as: :all
 end

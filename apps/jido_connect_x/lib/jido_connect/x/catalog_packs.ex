@@ -6,8 +6,10 @@ defmodule Jido.Connect.X.CatalogPacks do
 
   @reader_tools Enum.map(Contract.actions(), & &1.id)
 
+  @spec all() :: [Pack.t()]
   def all, do: [reader()]
 
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :x_reader,

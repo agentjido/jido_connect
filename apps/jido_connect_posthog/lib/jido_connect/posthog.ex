@@ -44,6 +44,8 @@ defmodule Jido.Connect.PostHog do
       Jido.Connect.PostHog.Actions.FeatureFlags
     ]
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.PostHog.CatalogPacks, as: :all
 
   integration do

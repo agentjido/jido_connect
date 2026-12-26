@@ -58,9 +58,11 @@ defmodule Jido.Connect.Salesforce.CatalogPacks do
   @editor_tools @reader_tools ++ @write_tools
 
   @doc "Returns all built-in Salesforce catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), editor()]
 
   @doc "Read-only Salesforce CRM pack for contact queries and generic reads."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :salesforce_reader,
@@ -74,6 +76,7 @@ defmodule Jido.Connect.Salesforce.CatalogPacks do
   end
 
   @doc "Salesforce editor pack for CRM read and contact mutations."
+  @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
       id: :salesforce_editor,

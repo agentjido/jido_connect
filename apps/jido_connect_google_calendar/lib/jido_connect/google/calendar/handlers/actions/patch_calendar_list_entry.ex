@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.PatchCalendarListEntry d
 
   alias Jido.Connect.Google.Calendar.Handlers.Actions.{CalendarResource, ResourceHelpers}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- CalendarResource.validate_required(input, [:calendar_id]),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),

@@ -9,6 +9,7 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.ReplyMessage do
   POST /me/messages/{message_id}/reply with a JSON body containing the comment.
   Returns 202 Accepted with no body on success.
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     case Map.get(input, :message_id) do

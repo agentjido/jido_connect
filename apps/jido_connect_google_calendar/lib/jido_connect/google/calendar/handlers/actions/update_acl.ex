@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.UpdateAcl do
 
   alias Jido.Connect.Google.Calendar.Handlers.Actions.{AclResource, ResourceHelpers}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <-
            AclResource.validate_mutation(input, [:calendar_id, :acl_rule_id, :role, :scope_type]),

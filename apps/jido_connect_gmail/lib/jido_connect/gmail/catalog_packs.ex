@@ -66,9 +66,11 @@ defmodule Jido.Connect.Gmail.CatalogPacks do
                    ]
 
   @doc "Returns all built-in Gmail catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [metadata(), triage(), send(), destructive(), content()]
 
   @doc "Read-only Gmail metadata pack."
+  @spec metadata() :: Pack.t()
   def metadata do
     Pack.new!(%{
       id: :google_gmail_metadata,
@@ -81,6 +83,7 @@ defmodule Jido.Connect.Gmail.CatalogPacks do
   end
 
   @doc "Gmail triage pack for reading and label management."
+  @spec triage() :: Pack.t()
   def triage do
     Pack.new!(%{
       id: :google_gmail_triage,
@@ -110,6 +113,7 @@ defmodule Jido.Connect.Gmail.CatalogPacks do
   end
 
   @doc "Gmail send pack for compose, draft, and send workflows."
+  @spec send() :: Pack.t()
   def send do
     Pack.new!(%{
       id: :google_gmail_send,
@@ -140,6 +144,7 @@ defmodule Jido.Connect.Gmail.CatalogPacks do
   end
 
   @doc "Gmail destructive pack for explicit delete and trash workflows."
+  @spec destructive() :: Pack.t()
   def destructive do
     Pack.new!(%{
       id: :google_gmail_destructive,
@@ -159,6 +164,7 @@ defmodule Jido.Connect.Gmail.CatalogPacks do
   metadata tools: message and thread content reads and attachment reads.
   Excludes send, draft, label mutation, watch, trash, and delete tools.
   """
+  @spec content() :: Pack.t()
   def content do
     Pack.new!(%{
       id: :google_gmail_content,

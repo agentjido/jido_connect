@@ -33,9 +33,11 @@ defmodule Jido.Connect.MicrosoftCalendar.CatalogPacks do
                        ]
 
   @doc "Returns all built-in Microsoft Calendar catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [metadata(), triage(), write(), destructive()]
 
   @doc "Read-only Microsoft Calendar metadata pack."
+  @spec metadata() :: Pack.t()
   def metadata do
     Pack.new!(%{
       id: :microsoft_calendar_metadata,
@@ -49,6 +51,7 @@ defmodule Jido.Connect.MicrosoftCalendar.CatalogPacks do
   end
 
   @doc "Microsoft Calendar triage pack for reading calendar and event details."
+  @spec triage() :: Pack.t()
   def triage do
     Pack.new!(%{
       id: :microsoft_calendar_triage,
@@ -74,6 +77,7 @@ defmodule Jido.Connect.MicrosoftCalendar.CatalogPacks do
   end
 
   @doc "Microsoft Calendar write pack for event create, update, and RSVP workflows."
+  @spec write() :: Pack.t()
   def write do
     Pack.new!(%{
       id: :microsoft_calendar_write,
@@ -94,6 +98,7 @@ defmodule Jido.Connect.MicrosoftCalendar.CatalogPacks do
   end
 
   @doc "Microsoft Calendar destructive pack for explicit event delete and cancel workflows."
+  @spec destructive() :: Pack.t()
   def destructive do
     Pack.new!(%{
       id: :microsoft_calendar_destructive,

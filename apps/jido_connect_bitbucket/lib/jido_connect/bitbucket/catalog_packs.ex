@@ -6,9 +6,11 @@ defmodule Jido.Connect.Bitbucket.CatalogPacks do
   @reader_tools ["bitbucket.pull_request.list"]
 
   @doc "Returns all built-in Bitbucket catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader()]
 
   @doc "Read-only pack for the reviewed Bitbucket pull-request action."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :bitbucket_reader,

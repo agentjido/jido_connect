@@ -51,9 +51,11 @@ defmodule Jido.Connect.Google.Calendar.CatalogPacks do
                    ]
 
   @doc "Returns all built-in Google Calendar catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), scheduler(), watch(), manager()]
 
   @doc "Read-only Calendar pack for calendar and event reads, freebusy, and availability."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :google_calendar_reader,
@@ -66,6 +68,7 @@ defmodule Jido.Connect.Google.Calendar.CatalogPacks do
   end
 
   @doc "Calendar scheduling pack with read, availability, and non-destructive event tools."
+  @spec scheduler() :: Pack.t()
   def scheduler do
     Pack.new!(%{
       id: :google_calendar_scheduler,
@@ -79,6 +82,7 @@ defmodule Jido.Connect.Google.Calendar.CatalogPacks do
   end
 
   @doc "Calendar watch channel lifecycle pack for push notification setup."
+  @spec watch() :: Pack.t()
   def watch do
     Pack.new!(%{
       id: :google_calendar_watch,
@@ -91,6 +95,7 @@ defmodule Jido.Connect.Google.Calendar.CatalogPacks do
   end
 
   @doc "Calendar management pack with event, calendar, calendar-list, and ACL mutation tools."
+  @spec manager() :: Pack.t()
   def manager do
     Pack.new!(%{
       id: :google_calendar_manager,

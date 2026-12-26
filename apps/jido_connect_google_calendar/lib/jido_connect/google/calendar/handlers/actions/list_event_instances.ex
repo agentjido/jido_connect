@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.ListEventInstances do
 
   alias Jido.Connect.Google.Calendar.Handlers.Actions.{EventUtilities, ResourceHelpers}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- EventUtilities.validate_instances(input),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),

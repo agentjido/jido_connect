@@ -120,3 +120,11 @@ jobs:
       - name: Assess the core package with Plumbline
         working-directory: apps/jido_connect
         run: mix plumbline
+
+      - name: Check provider API contracts with Plumbline
+        run: |
+          for app in apps/jido_connect_*; do
+            echo "::group::${app##*/}"
+            (cd "$app" && mix plumbline --only public_api)
+            echo "::endgroup::"
+          done

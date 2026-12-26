@@ -10,6 +10,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DeletePermission do
   - `item_id` (required) - the drive item id
   - `permission_id` (required) - the permission id to remove
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     item_id = Map.get(input, :item_id)

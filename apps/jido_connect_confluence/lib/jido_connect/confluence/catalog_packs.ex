@@ -12,8 +12,10 @@ defmodule Jido.Connect.Confluence.CatalogPacks do
   @editor_tools @reader_tools ++ ["confluence.page.create", "confluence.page.update"]
   @destructive_tools ["confluence.page.delete"]
 
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), editor(), destructive()]
 
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :confluence_reader,
@@ -25,6 +27,7 @@ defmodule Jido.Connect.Confluence.CatalogPacks do
     })
   end
 
+  @spec editor() :: Pack.t()
   def editor do
     Pack.new!(%{
       id: :confluence_editor,
@@ -36,6 +39,7 @@ defmodule Jido.Connect.Confluence.CatalogPacks do
     })
   end
 
+  @spec destructive() :: Pack.t()
   def destructive do
     Pack.new!(%{
       id: :confluence_destructive,

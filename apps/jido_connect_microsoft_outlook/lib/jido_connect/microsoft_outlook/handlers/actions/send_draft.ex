@@ -8,6 +8,7 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.SendDraft do
 
   POST /me/messages/{draft_id}/send returns 202 Accepted with no body on success.
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     case Map.get(input, :draft_id) do

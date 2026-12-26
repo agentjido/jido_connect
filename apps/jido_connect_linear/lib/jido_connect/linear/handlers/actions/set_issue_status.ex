@@ -5,6 +5,7 @@ defmodule Jido.Connect.Linear.Handlers.Actions.SetIssueStatus do
   alias Jido.Connect.Linear.Client
 
   @doc "Changes the status of a Linear issue. Returns `{:ok, result}` with confirmation metadata."
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, _} <- validate_status_input(input),
          fields <- %{status: input.status},

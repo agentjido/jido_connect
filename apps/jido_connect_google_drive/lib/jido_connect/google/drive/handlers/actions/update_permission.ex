@@ -7,6 +7,7 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.UpdatePermission do
   @permission_roles ["owner", "organizer", "fileOrganizer", "writer", "commenter", "reader"]
   @mutable_fields [:role, :allow_file_discovery, :expiration_time, :remove_expiration]
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_input(input),
          {:ok, client} <- fetch_client(credentials),

@@ -45,6 +45,8 @@ defmodule Jido.Connect.Salesforce do
       Jido.Connect.Salesforce.Actions.Write
     ]
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Salesforce.CatalogPacks, as: :all
 
   integration do

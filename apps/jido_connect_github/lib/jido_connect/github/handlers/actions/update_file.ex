@@ -5,6 +5,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.UpdateFile do
 
   @attrs [:content, :message, :branch, :sha, :committer]
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, result} <-

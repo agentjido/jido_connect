@@ -35,6 +35,8 @@ defmodule Jido.Connect.HubSpot do
       Jido.Connect.HubSpot.Triggers.Deals
     ]
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.HubSpot.CatalogPacks, as: :all
 
   integration do

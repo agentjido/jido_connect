@@ -54,9 +54,11 @@ defmodule Jido.Connect.PostHog.CatalogPacks do
                   @feature_flag_read_tools
 
   @doc "Returns all built-in PostHog catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), writer()]
 
   @doc "Read-only PostHog pack for event, person, insight, and feature flag queries."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :posthog_reader,
@@ -69,6 +71,7 @@ defmodule Jido.Connect.PostHog.CatalogPacks do
   end
 
   @doc "Write pack for PostHog event capture operations."
+  @spec writer() :: Pack.t()
   def writer do
     Pack.new!(%{
       id: :posthog_writer,

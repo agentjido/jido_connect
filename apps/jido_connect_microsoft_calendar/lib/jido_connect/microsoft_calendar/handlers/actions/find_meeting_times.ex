@@ -16,6 +16,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.FindMeetingTimes do
   - `return_suggestion_reasons` (default: true)
   - `minimum_attendee_percentage` (optional)
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     request = Transport.request(access_token)

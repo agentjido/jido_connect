@@ -9,6 +9,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.DeclineEvent do
   POST /me/events/{event_id}/decline with an optional comment.
   Returns 202 Accepted on success.
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     case Map.get(input, :event_id) do

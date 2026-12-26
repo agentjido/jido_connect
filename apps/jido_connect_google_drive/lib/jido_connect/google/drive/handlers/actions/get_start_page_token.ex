@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.GetStartPageToken do
 
   alias Jido.Connect.Google.Drive.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, %{start_page_token: start_page_token}} <-

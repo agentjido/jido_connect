@@ -4,6 +4,7 @@ defmodule Jido.Connect.Slack.Handlers.Actions.SetStatus do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Slack.Handlers.ClientResolver
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials} = context) do
     with :ok <- validate_text(input, :text),
          :ok <- validate_text(input, :emoji),

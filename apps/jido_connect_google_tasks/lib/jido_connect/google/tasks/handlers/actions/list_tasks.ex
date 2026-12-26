@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Tasks.Handlers.Actions.ListTasks do
 
   alias Jido.Connect.Google.Tasks.Handlers.Actions.Helpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     input = Helpers.normalize_strings(input, [:task_list_id])
 

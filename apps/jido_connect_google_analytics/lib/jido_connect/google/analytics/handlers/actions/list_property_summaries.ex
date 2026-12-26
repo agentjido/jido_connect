@@ -6,6 +6,7 @@ defmodule Jido.Connect.Google.Analytics.Handlers.Actions.ListPropertySummaries d
 
   @max_page_size 200
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, params} <- list_input(input),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),

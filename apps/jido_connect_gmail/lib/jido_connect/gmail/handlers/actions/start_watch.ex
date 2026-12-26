@@ -3,6 +3,7 @@ defmodule Jido.Connect.Gmail.Handlers.Actions.StartWatch do
 
   alias Jido.Connect.{Error, Gmail.Client}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_input(input),
          {:ok, client} <- fetch_client(credentials),

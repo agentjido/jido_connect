@@ -6,6 +6,7 @@ defmodule Jido.Connect.Slack.Handlers.Actions.PostEphemeral do
   @channel_pattern ~r/^[CGD][A-Z0-9]+$/
   @user_pattern ~r/^[UW][A-Z0-9]+$/
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_input(input),
          {:ok, client} <- fetch_client(credentials),

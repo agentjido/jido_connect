@@ -37,9 +37,11 @@ defmodule Jido.Connect.Google.Sheets.CatalogPacks do
                        ]
 
   @doc "Returns all built-in Google Sheets catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [readonly(), writer(), destructive()]
 
   @doc "Read-only spreadsheet metadata and values pack."
+  @spec readonly() :: Pack.t()
   def readonly do
     Pack.new!(%{
       id: :google_sheets_readonly,
@@ -52,6 +54,7 @@ defmodule Jido.Connect.Google.Sheets.CatalogPacks do
   end
 
   @doc "Common Google Sheets writer pack, excluding raw batchUpdate."
+  @spec writer() :: Pack.t()
   def writer do
     Pack.new!(%{
       id: :google_sheets_writer,
@@ -74,6 +77,7 @@ defmodule Jido.Connect.Google.Sheets.CatalogPacks do
   end
 
   @doc "Google Sheets destructive pack for value clearing and sheet deletion."
+  @spec destructive() :: Pack.t()
   def destructive do
     Pack.new!(%{
       id: :google_sheets_destructive,

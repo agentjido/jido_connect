@@ -4,6 +4,7 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.WatchCollection do
   alias Jido.Connect.Google.Drive.{Client, CollectionChanges}
   alias Jido.Connect.Google.Drive.Handlers.Actions.ChannelLifecycle
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     input = ChannelLifecycle.normalize_input(input, %{channel_type: "web_hook"})
 

@@ -4,6 +4,7 @@ defmodule Jido.Connect.Intercom.Handlers.Actions.CreateContact do
   alias Jido.Connect.Error
   alias Jido.Connect.Intercom.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, _} <- validate_contact_attrs(input),
          {:ok, client} <- fetch_client(credentials),

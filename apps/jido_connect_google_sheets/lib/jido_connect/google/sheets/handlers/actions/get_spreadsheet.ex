@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Sheets.Handlers.Actions.GetSpreadsheet do
 
   alias Jido.Connect.Google.Sheets.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, spreadsheet} <-

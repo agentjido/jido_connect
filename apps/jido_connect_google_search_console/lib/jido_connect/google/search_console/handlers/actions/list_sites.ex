@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.ListSites do
 
   alias Jido.Connect.Google.SearchConsole.Handlers.Actions.ResourceHelpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- ResourceHelpers.fetch_client(credentials),
          {:ok, result} <-

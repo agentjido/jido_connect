@@ -3,6 +3,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.ListInstallationRepositories do
 
   alias Jido.Connect.Error
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials} = runtime) do
     with :ok <- require_installation_profile(runtime),
          {:ok, client} <- fetch_client(credentials),

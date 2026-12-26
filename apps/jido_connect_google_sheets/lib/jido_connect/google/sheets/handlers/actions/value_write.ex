@@ -7,6 +7,7 @@ defmodule Jido.Connect.Google.Sheets.Handlers.Actions.ValueWrite do
 
       @operation operation
 
+      @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
       def run(input, %{credentials: credentials}) do
         with {:ok, client} <- fetch_client(credentials),
              {:ok, update} <-

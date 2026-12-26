@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Forms.Handlers.Actions.DeleteWatch do
 
   alias Jido.Connect.{Error, Google.Forms.Client}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_input(input),
          {:ok, client} <- fetch_client(credentials),

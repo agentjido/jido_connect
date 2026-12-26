@@ -10,6 +10,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.ListDrives do
   Supports:
   - `page_size` (default: 25) - maps to `$top`
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     request = Transport.request(access_token)

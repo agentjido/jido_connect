@@ -16,9 +16,11 @@ defmodule Jido.Connect.Google.Analytics.CatalogPacks do
                     ]
 
   @doc "Returns all built-in Google Analytics catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [reader(), reporter()]
 
   @doc "Read-only Analytics discovery pack for metadata and property summaries."
+  @spec reader() :: Pack.t()
   def reader do
     Pack.new!(%{
       id: :google_analytics_reader,
@@ -32,6 +34,7 @@ defmodule Jido.Connect.Google.Analytics.CatalogPacks do
   end
 
   @doc "Analytics reporting pack for metadata, property discovery, and GA4 reports."
+  @spec reporter() :: Pack.t()
   def reporter do
     Pack.new!(%{
       id: :google_analytics_reporter,

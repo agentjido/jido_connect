@@ -3,6 +3,7 @@ defmodule Jido.Connect.Gmail.Handlers.Actions.CreateDraft do
 
   alias Jido.Connect.Gmail.{Client, MIME}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, raw} <- MIME.build_raw(input),
          {:ok, client} <- fetch_client(credentials),

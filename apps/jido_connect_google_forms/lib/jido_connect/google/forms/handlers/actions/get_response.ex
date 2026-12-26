@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Forms.Handlers.Actions.GetResponse do
 
   alias Jido.Connect.Google.Forms.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, response} <-

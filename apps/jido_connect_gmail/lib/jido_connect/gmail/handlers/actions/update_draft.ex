@@ -3,6 +3,7 @@ defmodule Jido.Connect.Gmail.Handlers.Actions.UpdateDraft do
 
   alias Jido.Connect.Gmail.{Handlers.Actions.Mutation, MIME}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, input} <- Mutation.normalize_required_id(input, :draft_id),
          {:ok, raw} <- MIME.build_raw(input) do

@@ -37,9 +37,11 @@ defmodule Jido.Connect.Google.Contacts.CatalogPacks do
                        ]
 
   @doc "Returns all built-in Google Contacts catalog packs."
+  @spec all() :: [Pack.t()]
   def all, do: [readonly(), manager(), destructive()]
 
   @doc "Read-only Contacts pack for person and contact group reads."
+  @spec readonly() :: Pack.t()
   def readonly do
     Pack.new!(%{
       id: :google_contacts_readonly,
@@ -52,6 +54,7 @@ defmodule Jido.Connect.Google.Contacts.CatalogPacks do
   end
 
   @doc "Contacts manager pack with read and non-destructive person and group tools."
+  @spec manager() :: Pack.t()
   def manager do
     Pack.new!(%{
       id: :google_contacts_manager,
@@ -64,6 +67,7 @@ defmodule Jido.Connect.Google.Contacts.CatalogPacks do
   end
 
   @doc "Contacts destructive pack with person and group deletion tools."
+  @spec destructive() :: Pack.t()
   def destructive do
     Pack.new!(%{
       id: :google_contacts_destructive,

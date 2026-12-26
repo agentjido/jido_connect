@@ -5,6 +5,7 @@ defmodule Jido.Connect.Slack.Handlers.Actions.ScheduleMessage do
 
   @max_schedule_seconds 120 * 24 * 60 * 60
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_post_at(Data.get(input, :post_at)),
          {:ok, client} <- fetch_client(credentials),

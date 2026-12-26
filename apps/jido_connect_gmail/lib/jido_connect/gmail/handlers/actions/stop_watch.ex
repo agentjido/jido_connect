@@ -3,6 +3,7 @@ defmodule Jido.Connect.Gmail.Handlers.Actions.StopWatch do
 
   alias Jido.Connect.Gmail.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, result} <- client.stop_watch(input, Map.get(credentials, :access_token)) do

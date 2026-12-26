@@ -3,6 +3,7 @@ defmodule Jido.Connect.GitHub.Handlers.Actions.ListWorkflowRunJobs do
 
   alias Jido.Connect.Error
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, %{jobs: jobs, total_count: total_count, ci_status: ci_status}} <-

@@ -5,6 +5,7 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.SearchSharees do
   alias Jido.Connect.Nextcloud.Handlers.Actions.Helpers
   alias Jido.Connect.Nextcloud.Normalizer
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, runtime) do
     with {:ok, credentials} <- Helpers.credentials(runtime),
          {:ok, sharees} <-

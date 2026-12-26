@@ -12,6 +12,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.CancelEvent do
   Unlike delete (which silently removes the event), cancel sends cancellation
   notifications to all attendees. Only the organizer can cancel an event.
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     case Map.get(input, :event_id) do

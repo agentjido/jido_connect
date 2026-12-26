@@ -57,6 +57,8 @@ defmodule Jido.Connect.Google.Tasks do
     end
   end
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Google.Tasks.CatalogPacks, as: :all
   defdelegate readonly_pack, to: Jido.Connect.Google.Tasks.CatalogPacks, as: :readonly
   defdelegate editor_pack, to: Jido.Connect.Google.Tasks.CatalogPacks, as: :editor

@@ -6,6 +6,7 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.CreateReply do
 
   @mutable_fields [:content, :action]
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_has_payload(input),
          {:ok, client} <- fetch_client(credentials),

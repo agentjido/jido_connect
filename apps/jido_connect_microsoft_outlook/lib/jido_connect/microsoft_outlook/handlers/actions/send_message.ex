@@ -10,6 +10,7 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.SendMessage do
   Returns 202 Accepted with no body on success.
   To retrieve the sent message, we return a confirmation without the full message.
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     body = build_send_body(input)

@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Docs.Handlers.Actions.BatchUpdateDocument do
 
   alias Jido.Connect.{Error, Google.Docs.BatchUpdateRequest, Google.Docs.Client}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- validate_requests(input),
          {:ok, client} <- fetch_client(credentials),

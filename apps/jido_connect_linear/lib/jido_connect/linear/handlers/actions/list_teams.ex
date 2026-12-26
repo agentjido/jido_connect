@@ -3,6 +3,7 @@ defmodule Jido.Connect.Linear.Handlers.Actions.ListTeams do
 
   alias Jido.Connect.Linear.Client
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, client} <- fetch_client(credentials),
          token <- Client.credential_token(credentials),

@@ -15,6 +15,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.GetSchedule do
   - `time_zone` (default: "UTC") - timezone for the query window
   - `availability_view_interval` (default: 30) - minutes per slot
   """
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     case {Map.get(input, :schedules), Map.get(input, :start_date_time),

@@ -59,6 +59,8 @@ defmodule Jido.Connect.MicrosoftOutlook do
     end
   end
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.MicrosoftOutlook.CatalogPacks, as: :all
   defdelegate metadata_pack, to: Jido.Connect.MicrosoftOutlook.CatalogPacks, as: :metadata
   defdelegate triage_pack, to: Jido.Connect.MicrosoftOutlook.CatalogPacks, as: :triage

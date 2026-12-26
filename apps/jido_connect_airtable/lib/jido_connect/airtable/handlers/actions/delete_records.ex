@@ -5,6 +5,7 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.DeleteRecords do
 
   @max_batch_size 10
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, input} <- validate_batch_ids(input),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),

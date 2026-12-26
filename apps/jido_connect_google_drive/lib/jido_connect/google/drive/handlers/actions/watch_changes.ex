@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.WatchChanges do
 
   alias Jido.Connect.Google.Drive.Handlers.Actions.ChannelLifecycle
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- ChannelLifecycle.validate_watch_input(input, [:page_token]),
          {:ok, client} <- ChannelLifecycle.fetch_client(credentials),

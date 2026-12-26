@@ -4,6 +4,7 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.GetFolder do
   alias Jido.Connect.Microsoft.Transport
   alias Jido.Connect.MicrosoftOutlook.Normalizer
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: %{access_token: access_token}})
       when is_binary(access_token) do
     case Map.get(input, :folder_id) do

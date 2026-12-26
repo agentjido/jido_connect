@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Drive.Handlers.Actions.FileMutation do
 
   alias Jido.Connect.Google.Drive.Client
 
+  @spec run(map(), map(), atom()) :: {:ok, map()} | {:error, term()}
   def run(input, credentials, operation) when is_map(input) and is_map(credentials) do
     with {:ok, client} <- fetch_client(credentials),
          {:ok, file} <-

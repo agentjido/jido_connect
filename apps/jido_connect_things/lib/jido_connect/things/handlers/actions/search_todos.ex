@@ -3,6 +3,7 @@ defmodule Jido.Connect.Things.Handlers.Actions.SearchTodos do
 
   alias Jido.Connect.Things.{Query, ReadBoundary, Runtime}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{context: context, credential_lease: lease}) when is_map(input) do
     runtime = Runtime.runtime_context(context)
 

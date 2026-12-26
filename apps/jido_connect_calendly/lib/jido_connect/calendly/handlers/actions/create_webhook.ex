@@ -4,6 +4,7 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.CreateWebhook do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Calendly.Handlers.Actions.ResourceHelpers
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with {:ok, callback_url} <- require_callback_url(input),
          {:ok, events} <- require_events(input),

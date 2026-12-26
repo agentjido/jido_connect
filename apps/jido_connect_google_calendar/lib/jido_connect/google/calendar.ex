@@ -59,6 +59,8 @@ defmodule Jido.Connect.Google.Calendar do
     end
   end
 
+  @doc "Lists the catalog packs for this integration."
+  @spec catalog_packs() :: [Jido.Connect.Catalog.Pack.t()]
   defdelegate catalog_packs, to: Jido.Connect.Google.Calendar.CatalogPacks, as: :all
   defdelegate reader_pack, to: Jido.Connect.Google.Calendar.CatalogPacks, as: :reader
   defdelegate scheduler_pack, to: Jido.Connect.Google.Calendar.CatalogPacks, as: :scheduler

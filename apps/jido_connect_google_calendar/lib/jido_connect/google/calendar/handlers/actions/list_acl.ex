@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.Calendar.Handlers.Actions.ListAcl do
 
   alias Jido.Connect.Google.Calendar.Handlers.Actions.{AclResource, ResourceHelpers}
 
+  @spec run(map(), map()) :: {:ok, map()} | {:error, term()}
   def run(input, %{credentials: credentials}) do
     with :ok <- AclResource.validate_read(input, [:calendar_id]),
          {:ok, client} <- ResourceHelpers.fetch_client(credentials),
