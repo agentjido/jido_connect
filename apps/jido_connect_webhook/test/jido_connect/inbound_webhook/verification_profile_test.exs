@@ -119,7 +119,7 @@ defmodule Jido.Connect.InboundWebhook.VerificationProfileTest do
   describe "schema/0" do
     test "returns the Zoi schema" do
       schema = VerificationProfile.schema()
-      refute is_nil(schema)
+      assert {:ok, %VerificationProfile{mode: :hmac}} = Zoi.parse(schema, %{})
     end
   end
 end
