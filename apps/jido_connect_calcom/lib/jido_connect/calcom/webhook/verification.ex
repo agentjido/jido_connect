@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Calcom.Webhook.Verification do
   @moduledoc false
 
-  alias Jido.Connect.{Data, Error, WebhookDelivery}
   alias Jido.Connect.Calcom.Webhook.Normalizer
+  alias Jido.Connect.{Data, Error, WebhookDelivery}
   alias Jido.Connect.Webhook, as: CoreWebhook
 
   @spec verify_signature(String.t(), map(), String.t()) ::

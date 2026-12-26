@@ -1,8 +1,10 @@
 defmodule Jido.Connect.Google.Sheets.Client.DeveloperMetadata do
   @moduledoc "Google Sheets developer metadata API boundary."
 
-  alias Jido.Connect.Google.Sheets.{DataFilter, Client.Response, Client.Transport}
+  alias Jido.Connect.Google.Sheets.{Client.Response, Client.Transport, DataFilter}
 
+  @doc "Calls the Google Sheets `get_developer_metadata` operation with `spreadsheet_id`, `metadata_id`."
+  @spec get_developer_metadata(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_developer_metadata(
         %{spreadsheet_id: spreadsheet_id, metadata_id: metadata_id},
         access_token
@@ -14,6 +16,8 @@ defmodule Jido.Connect.Google.Sheets.Client.DeveloperMetadata do
     |> Response.handle_developer_metadata_response()
   end
 
+  @doc "Calls the Google Sheets `search_developer_metadata` operation with `spreadsheet_id`, `data_filters`."
+  @spec search_developer_metadata(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def search_developer_metadata(
         %{spreadsheet_id: spreadsheet_id, data_filters: data_filters},
         access_token

@@ -3,6 +3,8 @@ defmodule Jido.Connect.Calcom.Client.EventTypes do
 
   alias Jido.Connect.Calcom.Client.{Response, Transport}
 
+  @doc "Calls the Cal.com `list_event_types` operation using the supplied request parameters."
+  @spec list_event_types(map(), String.t()) :: {:ok, [map()] | map()} | {:error, term()}
   def list_event_types(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token

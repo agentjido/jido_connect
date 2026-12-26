@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.AddSiteTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Google.SearchConsole.Site
   alias Jido.Connect.Google.SearchConsole.Handlers.Actions.AddSite
+  alias Jido.Connect.Google.SearchConsole.Site
 
   defmodule FakeSitesClient do
     def add_site(%{site_url: "https://example.com/"}, "token") do
@@ -45,7 +45,7 @@ defmodule Jido.Connect.Google.SearchConsole.Handlers.Actions.AddSiteTest do
 
     test "returns error when site_url is an integer" do
       assert {:error, %{reason: :invalid_site_add_request}} =
-               AddSite.run(%{site_url: 12345}, %{credentials: %{access_token: "token"}})
+               AddSite.run(%{site_url: 12_345}, %{credentials: %{access_token: "token"}})
     end
   end
 

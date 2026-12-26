@@ -44,25 +44,25 @@ defmodule JidoConnectCalcom.PublicAPITest do
   end
 
   public_api Jido.Connect.Calcom.Client.Bookings do
-    @function cancel_booking: 2
-    @function get_booking: 2
-    @function list_bookings: 2
-    @function reschedule_booking: 2
+    @spec cancel_booking(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_booking(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_bookings(map(), String.t()) :: {:error, term()} | {:ok, [map()] | map()}
+    @spec reschedule_booking(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Calcom.Client.EventTypes do
-    @function list_event_types: 2
+    @spec list_event_types(map(), String.t()) :: {:error, term()} | {:ok, [map()] | map()}
   end
 
   public_api Jido.Connect.Calcom.Client.Response do
-    @function handle_cancel_booking_response: 1
-    @function handle_create_webhook_response: 1
-    @function handle_delete_webhook_response: 1
-    @function handle_event_types_response: 1
-    @function handle_get_booking_response: 1
-    @function handle_list_bookings_response: 1
-    @function handle_list_webhooks_response: 1
-    @function handle_reschedule_booking_response: 1
+    @spec handle_cancel_booking_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_create_webhook_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_delete_webhook_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_event_types_response(term()) :: {:error, term()} | {:ok, [map()] | map()}
+    @spec handle_get_booking_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_list_bookings_response(term()) :: {:error, term()} | {:ok, [map()] | map()}
+    @spec handle_list_webhooks_response(term()) :: {:error, term()} | {:ok, [map()] | map()}
+    @spec handle_reschedule_booking_response(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Calcom.Client.Transport do
@@ -78,9 +78,9 @@ defmodule JidoConnectCalcom.PublicAPITest do
   end
 
   public_api Jido.Connect.Calcom.Client.Webhooks do
-    @function create_webhook: 2
-    @function delete_webhook: 2
-    @function list_webhooks: 2
+    @spec create_webhook(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_webhook(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_webhooks(map(), String.t()) :: {:error, term()} | {:ok, [map()] | map()}
   end
 
   public_api Jido.Connect.Calcom.Client do
@@ -127,16 +127,16 @@ defmodule JidoConnectCalcom.PublicAPITest do
   end
 
   public_api Jido.Connect.Calcom.Normalizer do
-    @function booking: 1
-    @function bookings: 1
-    @function event_type: 1
-    @function event_types: 1
-    @function webhook: 1
-    @function webhooks: 1
+    @spec booking(term()) :: {:error, term()} | {:ok, map()}
+    @spec bookings(term()) :: {:error, term()} | {:ok, map()}
+    @spec event_type(term()) :: {:error, term()} | {:ok, map()}
+    @spec event_types(term()) :: {:error, term()} | {:ok, [map()]}
+    @spec webhook(term()) :: {:error, term()} | {:ok, map()}
+    @spec webhooks(term()) :: {:error, term()} | {:ok, [map()]}
   end
 
   public_api Jido.Connect.Calcom.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Calcom.Webhook do

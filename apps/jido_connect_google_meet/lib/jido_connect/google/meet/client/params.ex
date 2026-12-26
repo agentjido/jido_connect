@@ -4,6 +4,7 @@ defmodule Jido.Connect.Google.Meet.Client.Params do
   alias Jido.Connect.Data
 
   @doc "Builds query params for Meet requests that support partial response fields."
+  @spec fields_params(map()) :: map()
   def fields_params(params) do
     %{
       fields: Data.get(params, :fields)
@@ -12,6 +13,7 @@ defmodule Jido.Connect.Google.Meet.Client.Params do
   end
 
   @doc "Builds query params for conference record list requests."
+  @spec conference_record_list_params(map()) :: map()
   def conference_record_list_params(params) do
     %{
       pageSize: Data.get(params, :page_size),
@@ -23,6 +25,7 @@ defmodule Jido.Connect.Google.Meet.Client.Params do
   end
 
   @doc "Builds query params for Meet artifact list requests."
+  @spec artifact_list_params(map()) :: map()
   def artifact_list_params(params) do
     %{
       pageSize: Data.get(params, :page_size),
@@ -33,6 +36,7 @@ defmodule Jido.Connect.Google.Meet.Client.Params do
   end
 
   @doc "Builds a Google Meet Space request body."
+  @spec space_body(map()) :: map()
   def space_body(params) do
     %{
       config: config_body(params)

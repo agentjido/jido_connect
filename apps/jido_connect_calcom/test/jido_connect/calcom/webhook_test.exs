@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Calcom.WebhookTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.{Error, WebhookDelivery}
   alias Jido.Connect.Calcom.Webhook
+  alias Jido.Connect.{Error, WebhookDelivery}
 
   # ---------------------------------------------------------------------------
   # Signature verification

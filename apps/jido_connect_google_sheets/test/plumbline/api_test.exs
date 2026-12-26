@@ -9,8 +9,8 @@ defmodule JidoConnectGoogleSheets.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Sheets.Client.DeveloperMetadata do
-    @function get_developer_metadata: 2
-    @function search_developer_metadata: 2
+    @spec get_developer_metadata(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec search_developer_metadata(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Sheets.Client.Params do
@@ -22,50 +22,51 @@ defmodule JidoConnectGoogleSheets.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Sheets.Client.Response do
-    @function handle_add_sheet_response: 1
-    @function handle_batch_clear_values_response: 1
-    @function handle_batch_update_response: 1
-    @function handle_batch_update_values_by_data_filter_response: 1
-    @function handle_batch_update_values_response: 1
-    @function handle_delete_sheet_response: 2
-    @function handle_developer_metadata_response: 1
-    @function handle_developer_metadata_search_response: 1
-    @function handle_matched_value_ranges_response: 1
-    @function handle_rename_sheet_response: 1
-    @function handle_spreadsheet_response: 1
-    @function handle_update_result_response: 1
-    @function handle_value_range_response: 1
-    @function handle_value_ranges_response: 1
+    @spec handle_add_sheet_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_batch_clear_values_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_batch_update_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_batch_update_values_by_data_filter_response(term()) ::
+            {:error, term()} | {:ok, map()}
+    @spec handle_batch_update_values_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_delete_sheet_response(term(), map()) :: {:error, term()} | {:ok, map()}
+    @spec handle_developer_metadata_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_developer_metadata_search_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_matched_value_ranges_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_rename_sheet_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_spreadsheet_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_update_result_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_value_range_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_value_ranges_response(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Sheets.Client.Spreadsheets do
-    @function add_sheet: 2
-    @function batch_update: 2
-    @function create_spreadsheet: 2
-    @function delete_sheet: 2
-    @function get_spreadsheet: 2
-    @function get_spreadsheet_by_data_filter: 2
-    @function rename_sheet: 2
+    @spec add_sheet(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec batch_update(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec create_spreadsheet(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_sheet(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_spreadsheet(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_spreadsheet_by_data_filter(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec rename_sheet(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Sheets.Client.Transport do
-    @function base_url: 0
     @function handle_error_response: 1
     @function invalid_success_response: 2
-    @function request: 1
+    @spec base_url() :: String.t()
+    @spec request(String.t()) :: Req.Request.t()
   end
 
   public_api Jido.Connect.Google.Sheets.Client.Values do
-    @function append_values: 2
-    @function batch_clear_values: 2
-    @function batch_clear_values_by_data_filter: 2
-    @function batch_get_values: 2
-    @function batch_get_values_by_data_filter: 2
-    @function batch_update_values: 2
-    @function batch_update_values_by_data_filter: 2
-    @function clear_values: 2
-    @function get_values: 2
-    @function update_values: 2
+    @spec append_values(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec batch_clear_values(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec batch_clear_values_by_data_filter(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec batch_get_values(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec batch_get_values_by_data_filter(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec batch_update_values(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec batch_update_values_by_data_filter(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec clear_values(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_values(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec update_values(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Sheets.Client do
@@ -91,12 +92,12 @@ defmodule JidoConnectGoogleSheets.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Sheets.DataFilter do
-    @function to_google_filter: 1
-    @function to_google_filters: 1
-    @function to_google_value_range: 1
-    @function valid_filter?: 1
-    @function valid_filters?: 1
-    @function valid_value_range?: 1
+    @spec to_google_filter(map()) :: map()
+    @spec to_google_filters([map()]) :: [map()]
+    @spec to_google_value_range(map()) :: map()
+    @spec valid_filter?(term()) :: boolean()
+    @spec valid_filters?(term()) :: boolean()
+    @spec valid_value_range?(term()) :: boolean()
   end
 
   public_api Jido.Connect.Google.Sheets.DeveloperMetadata do
@@ -156,7 +157,7 @@ defmodule JidoConnectGoogleSheets.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Sheets.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Google.Sheets.Sheet do

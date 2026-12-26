@@ -42,7 +42,7 @@ defmodule Jido.Connect.Google.Tasks.Handlers.Triggers.TaskChangedPoller do
   end
 
   defp initialize_checkpoint(client, config, access_token) do
-    fetch_task_pages(client, config, access_token, [], nil, MapSet.new(), emit?: false)
+    fetch_task_pages(client, config, access_token, [], nil, %{}, emit?: false)
   end
 
   defp poll_changes(client, config, checkpoint, access_token) do
@@ -51,7 +51,7 @@ defmodule Jido.Connect.Google.Tasks.Handlers.Triggers.TaskChangedPoller do
       |> Map.put(:updated_min, checkpoint)
       |> Map.put(:show_deleted, true)
 
-    fetch_task_pages(client, params, access_token, [], nil, MapSet.new(), emit?: true)
+    fetch_task_pages(client, params, access_token, [], nil, %{}, emit?: true)
   end
 
   defp fetch_task_pages(client, params, access_token, signals, latest_updated, seen, opts) do
@@ -68,31 +68,16 @@ defmodule Jido.Connect.Google.Tasks.Handlers.Triggers.TaskChangedPoller do
 
       latest_updated = latest_updated_from_tasks(tasks) || latest_updated
 
-      case Map.get(result, :next_page_token) do
-        nil ->
-          checkpoint = latest_updated || Map.get(params, :updated_min)
-
-          if checkpoint in [nil, ""] do
-            invalid_missing_checkpoint()
-          else
-            {:ok, %{signals: dedupe_signals(signals), checkpoint: checkpoint}}
-          end
-
-        page_token ->
-          if MapSet.member?(seen, page_token) do
-            invalid_repeated_page_token(page_token)
-          else
-            fetch_task_pages(
-              client,
-              Map.put(params, :page_token, page_token),
-              access_token,
-              signals,
-              latest_updated,
-              MapSet.put(seen, page_token),
-              opts
-            )
-          end
-      end
+      next_page(
+        Map.get(result, :next_page_token),
+        client,
+        params,
+        access_token,
+        signals,
+        latest_updated,
+        seen,
+        opts
+      )
     end
   end
 
@@ -164,8 +149,44 @@ defmodule Jido.Connect.Google.Tasks.Handlers.Triggers.TaskChangedPoller do
 
   defp public_map(struct) when is_struct(struct), do: struct |> Map.from_struct() |> public_map()
   defp public_map(map) when is_map(map), do: map
-  defp public_map(value), do: value
 
   defp fetch_client(%{google_tasks_client: client}) when is_atom(client), do: {:ok, client}
   defp fetch_client(_credentials), do: {:ok, Client}
+
+  defp next_page(
+         next_page_token,
+         client,
+         params,
+         access_token,
+         signals,
+         latest_updated,
+         seen,
+         opts
+       ) do
+    case next_page_token do
+      nil ->
+        checkpoint = latest_updated || Map.get(params, :updated_min)
+
+        if checkpoint in [nil, ""] do
+          invalid_missing_checkpoint()
+        else
+          {:ok, %{signals: dedupe_signals(signals), checkpoint: checkpoint}}
+        end
+
+      page_token ->
+        if Map.has_key?(seen, page_token) do
+          invalid_repeated_page_token(page_token)
+        else
+          fetch_task_pages(
+            client,
+            Map.put(params, :page_token, page_token),
+            access_token,
+            signals,
+            latest_updated,
+            Map.put(seen, page_token, true),
+            opts
+          )
+        end
+    end
+  end
 end

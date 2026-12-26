@@ -4,13 +4,16 @@ defmodule Jido.Connect.Google.Meet.Handlers.Actions.ResourceHelpers do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Google.Meet.Client
 
+  @spec fetch_client(map()) :: {:ok, module()}
   def fetch_client(%{google_meet_client: client}) when is_atom(client), do: {:ok, client}
   def fetch_client(_credentials), do: {:ok, Client}
 
+  @spec public_map(term()) :: term()
   def public_map(struct) when is_struct(struct), do: struct |> Map.from_struct() |> public_map()
   def public_map(map) when is_map(map), do: map
   def public_map(value), do: value
 
+  @spec require_present(map(), atom(), atom()) :: :ok | {:error, term()}
   def require_present(input, field, reason) do
     case Data.get(input, field) do
       value when is_binary(value) ->
@@ -25,10 +28,12 @@ defmodule Jido.Connect.Google.Meet.Handlers.Actions.ResourceHelpers do
     end
   end
 
+  @spec normalize_input(map(), map(), [atom()]) :: map()
   def normalize_input(input, defaults, trim_fields) do
     Enum.reduce(trim_fields, Map.merge(defaults, input), &trim_string(&2, &1))
   end
 
+  @spec validation_error(String.t(), keyword()) :: {:error, term()}
   def validation_error(message, opts) do
     {:error,
      Error.validation(message,

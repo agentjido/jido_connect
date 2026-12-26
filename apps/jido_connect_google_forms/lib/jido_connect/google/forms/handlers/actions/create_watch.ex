@@ -16,9 +16,8 @@ defmodule Jido.Connect.Google.Forms.Handlers.Actions.CreateWatch do
   end
 
   defp validate_input(input) do
-    with :ok <- require_present(input, :form_id),
-         :ok <- validate_event_type(input) do
-      :ok
+    with :ok <- require_present(input, :form_id) do
+      validate_event_type(input)
     end
   end
 

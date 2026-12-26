@@ -4,9 +4,11 @@ defmodule Jido.Connect.Google.Tasks.Handlers.Actions.Helpers do
   alias Jido.Connect.{Data, Error}
   alias Jido.Connect.Google.Tasks.Client
 
+  @spec fetch_client(map()) :: {:ok, module()}
   def fetch_client(%{google_tasks_client: client}) when is_atom(client), do: {:ok, client}
   def fetch_client(_credentials), do: {:ok, Client}
 
+  @spec public_map(term()) :: term()
   def public_map(struct) when is_struct(struct), do: struct |> Map.from_struct() |> public_map()
 
   def public_map(map) when is_map(map),

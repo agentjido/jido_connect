@@ -165,9 +165,9 @@ defmodule Jido.Connect.Google.Forms.Normalizer do
     question_details =
       question
       |> Map.drop(["questionId"])
-      |> (fn details ->
-            if map_size(details) > 0, do: details, else: nil
-          end).()
+      |> then(fn details ->
+        if map_size(details) > 0, do: details, else: nil
+      end)
 
     {question_type, question_id, question_details}
   end

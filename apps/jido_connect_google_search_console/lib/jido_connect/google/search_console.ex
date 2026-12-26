@@ -6,6 +6,8 @@ defmodule Jido.Connect.Google.SearchConsole do
   Search Console surface is implemented.
   """
 
+  alias Jido.Connect.Google.Scopes
+
   use Jido.Connect,
     fragments: [
       Jido.Connect.Google.SearchConsole.Actions.Sites,
@@ -52,12 +54,12 @@ defmodule Jido.Connect.Google.SearchConsole do
       lease_fields([:access_token])
 
       scopes(
-        Jido.Connect.Google.Scopes.user_default() ++
-          Jido.Connect.Google.Scopes.product(:search_console)
+        Scopes.user_default() ++
+          Scopes.product(:search_console)
       )
 
-      default_scopes(Jido.Connect.Google.Scopes.user_default())
-      optional_scopes(Jido.Connect.Google.Scopes.product(:search_console))
+      default_scopes(Scopes.user_default())
+      optional_scopes(Scopes.product(:search_console))
       pkce?(true)
       refresh?(true)
       revoke?(true)

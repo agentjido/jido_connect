@@ -1,10 +1,11 @@
 defmodule Jido.Connect.Calcom.Normalizer do
   @moduledoc "Normalizes Cal.com API payloads into stable package structs."
 
-  alias Jido.Connect.Data
   alias Jido.Connect.Calcom.{Booking, EventType, Webhook}
+  alias Jido.Connect.Data
 
   @doc "Normalizes a Cal.com event type payload."
+  @spec event_type(term()) :: {:ok, map()} | {:error, term()}
   def event_type(payload) when is_map(payload) do
     %{
       id: Data.get(payload, "id"),
@@ -38,6 +39,7 @@ defmodule Jido.Connect.Calcom.Normalizer do
   def event_type(_payload), do: {:error, :invalid_event_type_payload}
 
   @doc "Normalizes a Cal.com booking payload."
+  @spec booking(term()) :: {:ok, map()} | {:error, term()}
   def booking(payload) when is_map(payload) do
     %{
       id: Data.get(payload, "id"),
@@ -72,6 +74,7 @@ defmodule Jido.Connect.Calcom.Normalizer do
   def booking(_payload), do: {:error, :invalid_booking_payload}
 
   @doc "Normalizes a Cal.com webhook payload."
+  @spec webhook(term()) :: {:ok, map()} | {:error, term()}
   def webhook(payload) when is_map(payload) do
     %{
       id: Data.get(payload, "id"),
@@ -93,6 +96,7 @@ defmodule Jido.Connect.Calcom.Normalizer do
   def webhook(_payload), do: {:error, :invalid_webhook_payload}
 
   @doc "Normalizes a list event types response."
+  @spec event_types(term()) :: {:ok, [map()]} | {:error, term()}
   def event_types(payload) when is_map(payload) do
     normalize_items(Data.get(payload, "data", []), &event_type/1, :invalid_event_type_collection)
   end
@@ -100,6 +104,7 @@ defmodule Jido.Connect.Calcom.Normalizer do
   def event_types(_payload), do: {:error, :invalid_event_type_payload}
 
   @doc "Normalizes a list bookings response."
+  @spec bookings(term()) :: {:ok, map()} | {:error, term()}
   def bookings(payload) when is_map(payload) do
     with {:ok, bookings} <-
            normalize_items(Data.get(payload, "data", []), &booking/1, :invalid_booking_collection) do
@@ -116,6 +121,7 @@ defmodule Jido.Connect.Calcom.Normalizer do
   def bookings(_payload), do: {:error, :invalid_booking_payload}
 
   @doc "Normalizes a list webhooks response."
+  @spec webhooks(term()) :: {:ok, [map()]} | {:error, term()}
   def webhooks(payload) when is_map(payload) do
     normalize_items(Data.get(payload, "data", []), &webhook/1, :invalid_webhook_collection)
   end

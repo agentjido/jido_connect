@@ -128,7 +128,7 @@ defmodule Jido.Connect.Google.Meet.Handlers.Triggers.TranscriptPoller do
   # Follows every page within the list's page and item bounds. A later page
   # can repeat an item under a fresh page token; the first occurrence counts.
   defp drain(fetch, list) do
-    drain(fetch, list, nil, 1, [], MapSet.new(), MapSet.new())
+    drain(fetch, list, nil, 1, [], MapSet.new(), %{})
   end
 
   defp drain(fetch, list, page_token, page, items, names, page_tokens) do
@@ -150,7 +150,7 @@ defmodule Jido.Connect.Google.Meet.Handlers.Triggers.TranscriptPoller do
         is_nil(next_page_token) ->
           {:ok, items}
 
-        MapSet.member?(page_tokens, next_page_token) ->
+        Map.has_key?(page_tokens, next_page_token) ->
           Checkpoint.invalid_response("Google Meet #{list.label} repeated nextPageToken", %{
             next_page_token: next_page_token
           })
@@ -159,7 +159,7 @@ defmodule Jido.Connect.Google.Meet.Handlers.Triggers.TranscriptPoller do
           bound_exceeded(list, :pages, list.max_pages)
 
         true ->
-          page_tokens = MapSet.put(page_tokens, next_page_token)
+          page_tokens = Map.put(page_tokens, next_page_token, true)
           drain(fetch, list, next_page_token, page + 1, items, names, page_tokens)
       end
     end

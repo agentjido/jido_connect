@@ -3,6 +3,8 @@ defmodule Jido.Connect.Calcom.Client.Bookings do
 
   alias Jido.Connect.Calcom.Client.{Response, Transport}
 
+  @doc "Calls the Cal.com `list_bookings` operation using the supplied request parameters."
+  @spec list_bookings(map(), String.t()) :: {:ok, [map()] | map()} | {:error, term()}
   def list_bookings(params, access_token)
       when is_map(params) and is_binary(access_token) do
     access_token
@@ -14,6 +16,8 @@ defmodule Jido.Connect.Calcom.Client.Bookings do
     |> Response.handle_list_bookings_response()
   end
 
+  @doc "Calls the Cal.com `get_booking` operation with `booking_uid`."
+  @spec get_booking(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_booking(%{booking_uid: booking_uid}, access_token)
       when is_binary(booking_uid) and is_binary(access_token) do
     access_token
@@ -22,6 +26,8 @@ defmodule Jido.Connect.Calcom.Client.Bookings do
     |> Response.handle_get_booking_response()
   end
 
+  @doc "Calls the Cal.com `cancel_booking` operation with `booking_uid`, `body`."
+  @spec cancel_booking(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def cancel_booking(%{booking_uid: booking_uid, body: body}, access_token)
       when is_binary(booking_uid) and is_map(body) and is_binary(access_token) do
     access_token
@@ -33,6 +39,8 @@ defmodule Jido.Connect.Calcom.Client.Bookings do
     |> Response.handle_cancel_booking_response()
   end
 
+  @doc "Calls the Cal.com `reschedule_booking` operation with `booking_uid`, `body`."
+  @spec reschedule_booking(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def reschedule_booking(%{booking_uid: booking_uid, body: body}, access_token)
       when is_binary(booking_uid) and is_map(body) and is_binary(access_token) do
     access_token

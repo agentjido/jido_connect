@@ -4,6 +4,8 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
   alias Jido.Connect.Data
   alias Jido.Connect.Google.Contacts.{Client.Transport, Normalizer}
 
+  @doc "Normalizes the person list response and reports Google Contacts API errors."
+  @spec handle_person_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_person_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, people} <-
@@ -31,6 +33,8 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
 
   def handle_person_list_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the person response and reports Google Contacts API errors."
+  @spec handle_person_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_person_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.person/1, "Google Contacts person response was invalid")
@@ -43,6 +47,8 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
 
   def handle_person_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the person batch get response and reports Google Contacts API errors."
+  @spec handle_person_batch_get_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_person_batch_get_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     handle_person_response_items(
@@ -62,6 +68,8 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
 
   def handle_person_batch_get_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the person search response and reports Google Contacts API errors."
+  @spec handle_person_search_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_person_search_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, people} <-
@@ -82,6 +90,8 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
 
   def handle_person_search_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the directory people list response and reports Google Contacts API errors."
+  @spec handle_directory_people_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_directory_people_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, people} <-
@@ -112,6 +122,8 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
   def handle_directory_people_list_response(response),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the directory people search response and reports Google Contacts API errors."
+  @spec handle_directory_people_search_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_directory_people_search_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, people} <-
@@ -142,6 +154,8 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
   def handle_directory_people_search_response(response),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the other contacts list response and reports Google Contacts API errors."
+  @spec handle_other_contacts_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_other_contacts_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, people} <-
@@ -172,6 +186,8 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
 
   def handle_other_contacts_list_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the person batch create response and reports Google Contacts API errors."
+  @spec handle_person_batch_create_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_person_batch_create_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     handle_person_response_items(
@@ -191,25 +207,13 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
 
   def handle_person_batch_create_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the person batch update response and reports Google Contacts API errors."
+  @spec handle_person_batch_update_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_person_batch_update_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     case Data.get(body, "updateResult", %{}) do
       update_result when is_map(update_result) ->
-        update_result
-        |> Enum.reduce_while({:ok, %{}}, fn {resource_name, payload}, {:ok, acc} ->
-          case normalize_person_response(payload) do
-            {:ok, response} -> {:cont, {:ok, Map.put(acc, resource_name, response)}}
-            {:error, _error} -> {:halt, invalid_batch_update_response(body)}
-          end
-        end)
-        |> case do
-          {:ok, responses} ->
-            people = Enum.map(responses, fn {_key, response} -> response.person end)
-            {:ok, %{people: people, responses: responses}}
-
-          {:error, error} ->
-            {:error, error}
-        end
+        normalize_updates(update_result, body)
 
       _invalid ->
         invalid_batch_update_response(body)
@@ -223,6 +227,8 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
 
   def handle_person_batch_update_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the person batch delete response and reports Google Contacts API errors."
+  @spec handle_person_batch_delete_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_person_batch_delete_response({:ok, %{status: status}}, params)
       when status in 200..299 do
     {:ok, %{resource_names: Data.get(params, :resource_names, []), deleted?: true}}
@@ -231,6 +237,8 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
   def handle_person_batch_delete_response(response, _params),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the contact delete response and reports Google Contacts API errors."
+  @spec handle_contact_delete_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_contact_delete_response({:ok, %{status: status}}, params) when status in 200..299 do
     {:ok,
      %{
@@ -242,6 +250,8 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
   def handle_contact_delete_response(response, _params),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the contact group list response and reports Google Contacts API errors."
+  @spec handle_contact_group_list_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_contact_group_list_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, groups} <-
@@ -271,6 +281,8 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
 
   def handle_contact_group_list_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the contact group response and reports Google Contacts API errors."
+  @spec handle_contact_group_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_contact_group_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     normalize_one(body, &Normalizer.group/1, "Google Contacts contact group response was invalid")
@@ -283,6 +295,8 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
 
   def handle_contact_group_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the contact group batch get response and reports Google Contacts API errors."
+  @spec handle_contact_group_batch_get_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_contact_group_batch_get_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, responses} <- normalize_contact_group_response_items(body) do
@@ -298,6 +312,8 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
   def handle_contact_group_batch_get_response(response),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the contact group delete response and reports Google Contacts API errors."
+  @spec handle_contact_group_delete_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_contact_group_delete_response({:ok, %{status: status}}, params)
       when status in 200..299 do
     {:ok,
@@ -311,6 +327,9 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
   def handle_contact_group_delete_response(response, _params),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the contact group members modify response and reports Google Contacts API errors."
+  @spec handle_contact_group_members_modify_response(term(), map()) ::
+          {:ok, map()} | {:error, term()}
   def handle_contact_group_members_modify_response({:ok, %{status: status, body: body}}, params)
       when status in 200..299 and is_map(body) do
     {:ok,
@@ -353,17 +372,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
   defp normalize_person_response_items(body, key, message) do
     case Data.get(body, key, []) do
       items when is_list(items) ->
-        items
-        |> Enum.reduce_while({:ok, []}, fn payload, {:ok, acc} ->
-          case normalize_person_response(payload) do
-            {:ok, response} -> {:cont, {:ok, [response | acc]}}
-            {:error, _error} -> {:halt, Transport.invalid_success_response(message, body)}
-          end
-        end)
-        |> case do
-          {:ok, responses} -> {:ok, Enum.reverse(responses)}
-          {:error, error} -> {:error, error}
-        end
+        normalize_people(items, message, body)
 
       _invalid ->
         Transport.invalid_success_response(message, body)
@@ -391,17 +400,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
   defp normalize_contact_group_response_items(body) do
     case Data.get(body, "responses", []) do
       items when is_list(items) ->
-        items
-        |> Enum.reduce_while({:ok, []}, fn payload, {:ok, acc} ->
-          case normalize_contact_group_response(payload) do
-            {:ok, response} -> {:cont, {:ok, [response | acc]}}
-            {:error, _error} -> {:halt, invalid_contact_group_batch_get_response(body)}
-          end
-        end)
-        |> case do
-          {:ok, responses} -> {:ok, Enum.reverse(responses)}
-          {:error, error} -> {:error, error}
-        end
+        normalize_groups(items, body)
 
       _invalid ->
         invalid_contact_group_batch_get_response(body)
@@ -434,17 +433,7 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
   defp normalize_items(body, key, normalizer, message) do
     case Data.get(body, key, []) do
       items when is_list(items) ->
-        items
-        |> Enum.reduce_while({:ok, []}, fn payload, {:ok, acc} ->
-          case normalizer.(payload) do
-            {:ok, item} -> {:cont, {:ok, [item | acc]}}
-            {:error, _error} -> {:halt, Transport.invalid_success_response(message, body)}
-          end
-        end)
-        |> case do
-          {:ok, items} -> {:ok, Enum.reverse(items)}
-          {:error, error} -> {:error, error}
-        end
+        normalize_list_items(items, normalizer, message, body)
 
       _invalid ->
         Transport.invalid_success_response(message, body)
@@ -455,6 +444,66 @@ defmodule Jido.Connect.Google.Contacts.Client.Response do
     case Data.get(result, "person") do
       person when is_map(person) -> Normalizer.person(person)
       _missing -> {:error, :missing_person}
+    end
+  end
+
+  defp normalize_list_items(items, normalizer, message, body) do
+    items
+    |> Enum.reduce_while({:ok, []}, fn payload, {:ok, acc} ->
+      case normalizer.(payload) do
+        {:ok, item} -> {:cont, {:ok, [item | acc]}}
+        {:error, _error} -> {:halt, Transport.invalid_success_response(message, body)}
+      end
+    end)
+    |> case do
+      {:ok, items} -> {:ok, Enum.reverse(items)}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  defp normalize_updates(update_result, body) do
+    update_result
+    |> Enum.reduce_while({:ok, %{}}, fn {resource_name, payload}, {:ok, acc} ->
+      case normalize_person_response(payload) do
+        {:ok, response} -> {:cont, {:ok, Map.put(acc, resource_name, response)}}
+        {:error, _error} -> {:halt, invalid_batch_update_response(body)}
+      end
+    end)
+    |> case do
+      {:ok, responses} ->
+        people = Enum.map(responses, fn {_key, response} -> response.person end)
+        {:ok, %{people: people, responses: responses}}
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
+  defp normalize_people(items, message, body) do
+    items
+    |> Enum.reduce_while({:ok, []}, fn payload, {:ok, acc} ->
+      case normalize_person_response(payload) do
+        {:ok, response} -> {:cont, {:ok, [response | acc]}}
+        {:error, _error} -> {:halt, Transport.invalid_success_response(message, body)}
+      end
+    end)
+    |> case do
+      {:ok, responses} -> {:ok, Enum.reverse(responses)}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  defp normalize_groups(items, body) do
+    items
+    |> Enum.reduce_while({:ok, []}, fn payload, {:ok, acc} ->
+      case normalize_contact_group_response(payload) do
+        {:ok, response} -> {:cont, {:ok, [response | acc]}}
+        {:error, _error} -> {:halt, invalid_contact_group_batch_get_response(body)}
+      end
+    end)
+    |> case do
+      {:ok, responses} -> {:ok, Enum.reverse(responses)}
+      {:error, error} -> {:error, error}
     end
   end
 end

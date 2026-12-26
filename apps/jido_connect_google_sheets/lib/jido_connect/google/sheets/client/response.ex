@@ -4,6 +4,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Response do
   alias Jido.Connect.Data
   alias Jido.Connect.Google.Sheets.{Client.Transport, Normalizer}
 
+  @doc "Normalizes the spreadsheet response and reports Google Sheets API errors."
+  @spec handle_spreadsheet_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_spreadsheet_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     Normalizer.spreadsheet(body)
@@ -16,6 +18,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Response do
 
   def handle_spreadsheet_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the value range response and reports Google Sheets API errors."
+  @spec handle_value_range_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_value_range_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     Normalizer.value_range(body)
@@ -28,6 +32,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Response do
 
   def handle_value_range_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the value ranges response and reports Google Sheets API errors."
+  @spec handle_value_ranges_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_value_ranges_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, value_ranges} <- normalize_value_ranges(Data.get(body, "valueRanges", [])) do
@@ -50,6 +56,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Response do
 
   def handle_value_ranges_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the matched value ranges response and reports Google Sheets API errors."
+  @spec handle_matched_value_ranges_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_matched_value_ranges_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, value_ranges} <- normalize_matched_value_ranges(Data.get(body, "valueRanges", [])) do
@@ -73,6 +81,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Response do
   def handle_matched_value_ranges_response(response),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the update result response and reports Google Sheets API errors."
+  @spec handle_update_result_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_update_result_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     Normalizer.update_result(body)
@@ -85,6 +95,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Response do
 
   def handle_update_result_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the batch update values response and reports Google Sheets API errors."
+  @spec handle_batch_update_values_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_batch_update_values_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, responses} <- normalize_update_responses(Data.get(body, "responses", [])) do
@@ -111,6 +123,9 @@ defmodule Jido.Connect.Google.Sheets.Client.Response do
 
   def handle_batch_update_values_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the batch update values by data filter response and reports Google Sheets API errors."
+  @spec handle_batch_update_values_by_data_filter_response(term()) ::
+          {:ok, map()} | {:error, term()}
   def handle_batch_update_values_by_data_filter_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, responses} <-
@@ -139,6 +154,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Response do
   def handle_batch_update_values_by_data_filter_response(response),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the batch clear values response and reports Google Sheets API errors."
+  @spec handle_batch_clear_values_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_batch_clear_values_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     {:ok,
@@ -159,6 +176,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Response do
 
   def handle_batch_clear_values_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the developer metadata response and reports Google Sheets API errors."
+  @spec handle_developer_metadata_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_developer_metadata_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     Normalizer.developer_metadata(body)
@@ -174,6 +193,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Response do
 
   def handle_developer_metadata_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the developer metadata search response and reports Google Sheets API errors."
+  @spec handle_developer_metadata_search_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_developer_metadata_search_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, matched} <-
@@ -193,6 +214,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Response do
   def handle_developer_metadata_search_response(response),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the add sheet response and reports Google Sheets API errors."
+  @spec handle_add_sheet_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_add_sheet_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, properties} <- reply_properties(body, "addSheet") do
@@ -207,6 +230,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Response do
 
   def handle_add_sheet_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the rename sheet response and reports Google Sheets API errors."
+  @spec handle_rename_sheet_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_rename_sheet_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     with {:ok, properties} <- reply_properties(body, "updateSheetProperties") do
@@ -221,6 +246,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Response do
 
   def handle_rename_sheet_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the delete sheet response and reports Google Sheets API errors."
+  @spec handle_delete_sheet_response(term(), map()) :: {:ok, map()} | {:error, term()}
   def handle_delete_sheet_response({:ok, %{status: status}}, params) when status in 200..299 do
     {:ok,
      %{spreadsheet_id: Map.get(params, :spreadsheet_id), sheet_id: Map.get(params, :sheet_id)}}
@@ -229,6 +256,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Response do
   def handle_delete_sheet_response(response, _params),
     do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the batch update response and reports Google Sheets API errors."
+  @spec handle_batch_update_response(term()) :: {:ok, map()} | {:error, term()}
   def handle_batch_update_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     {:ok,
@@ -396,11 +425,16 @@ defmodule Jido.Connect.Google.Sheets.Client.Response do
   end
 
   defp normalize_many(values, normalizer) do
-    Enum.reduce_while(values, {:ok, []}, fn value, {:ok, acc} ->
-      case normalizer.(value) do
-        {:ok, normalized} -> {:cont, {:ok, [normalized | acc]}}
-        {:error, error} -> {:halt, {:error, error}}
-      end
+    Enum.reduce_while(values, {:ok, []}, fn
+      value, {:ok, acc} when is_map(value) ->
+        case normalizer.(value) do
+          {:ok, normalized} -> {:cont, {:ok, [normalized | acc]}}
+          {:error, error} -> {:halt, {:error, error}}
+        end
+
+      value, _acc ->
+        {:halt,
+         Transport.invalid_success_response("Google Sheets batch entry was invalid", value)}
     end)
     |> case do
       {:ok, normalized} -> {:ok, Enum.reverse(normalized)}

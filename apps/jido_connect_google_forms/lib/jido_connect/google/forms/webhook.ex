@@ -38,7 +38,8 @@ defmodule Jido.Connect.Google.Forms.Webhook do
   end
 
   @doc "Normalizes a webhook delivery into a response submitted signal."
-  @spec normalize_signal(WebhookDelivery.t()) :: {:ok, map()} | {:error, Error.ProviderError.t()}
+  @spec normalize_signal(WebhookDelivery.t() | map()) ::
+          {:ok, map()} | {:error, Error.ProviderError.t()}
   def normalize_signal(%WebhookDelivery{payload: payload} = delivery) do
     with {:ok, signal} <- normalize_pubsub_push(payload) do
       {:ok, Map.put(signal, :delivery, delivery_metadata(delivery))}

@@ -107,7 +107,7 @@ defmodule Jido.Connect.Google.Meet.TestSupport.LiveMeet do
   """
   defmacro prepared!(items) do
     quote do
-      Jido.Connect.Google.Meet.TestSupport.LiveMeet.prepared_tags(unquote(items), __ENV__)
+      unquote(__MODULE__).prepared_tags(unquote(items), __ENV__)
     end
   end
 
@@ -169,14 +169,7 @@ defmodule Jido.Connect.Google.Meet.TestSupport.LiveMeet do
 
     if live_run?() and not blank?(access_token) do
       Enum.find_value(items, fn item ->
-        {variable, value} = subject(item)
-
-        with false <- blank?(value),
-             {:expired, answer} <- cached(variable, value, access_token) do
-          {item, answer}
-        else
-          _not_expired -> nil
-        end
+        expired_answer(item, access_token)
       end)
     end
   end
@@ -263,4 +256,15 @@ defmodule Jido.Connect.Google.Meet.TestSupport.LiveMeet do
   end
 
   defp blank?(value), do: value in [nil, ""]
+
+  defp expired_answer(item, access_token) do
+    {variable, value} = subject(item)
+
+    with false <- blank?(value),
+         {:expired, answer} <- cached(variable, value, access_token) do
+      {item, answer}
+    else
+      _not_expired -> nil
+    end
+  end
 end

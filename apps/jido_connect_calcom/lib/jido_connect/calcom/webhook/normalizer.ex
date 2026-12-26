@@ -1,8 +1,8 @@
 defmodule Jido.Connect.Calcom.Webhook.Normalizer do
   @moduledoc false
 
-  alias Jido.Connect.{Data, Error, WebhookDelivery}
   alias Jido.Connect.Calcom.Normalizer, as: CalcomNormalizer
+  alias Jido.Connect.{Data, Error, WebhookDelivery}
 
   @booking_events ~w(BOOKING_CREATED BOOKING_UPDATED BOOKING_CANCELLED BOOKING_RESCHEDULED)
 

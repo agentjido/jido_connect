@@ -126,9 +126,11 @@ jobs:
           for app in apps/jido_connect_*; do
             echo "::group::${app##*/}"
             case "${app#apps/jido_connect_}" in
-              airtable|atlassian|bitbucket|gitlab|google|\
-              google_docs|microsoft|microsoft_calendar|microsoft_onedrive|microsoft_outlook|\
-              microsoft_sharepoint|webhook)
+              airtable|atlassian|bitbucket|calcom|gitlab|\
+              google|google_analytics|google_contacts|google_docs|google_forms|\
+              google_meet|google_search_console|google_sheets|google_slides|google_tasks|\
+              microsoft|microsoft_calendar|microsoft_onedrive|microsoft_outlook|microsoft_sharepoint|\
+              webhook)
                 (cd "$app" && mix plumbline)
                 ;;
               *)

@@ -33,6 +33,8 @@ defmodule Jido.Connect.Google.Meet.ScopeResolver do
     "google.meet.transcript.available"
   ]
 
+  @doc "Returns the Google Meet scopes required for this operation."
+  @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   def required_scopes(operation, _input, connection) do
     operation
     |> operation_id()

@@ -3,6 +3,7 @@ defmodule Jido.Connect.Google.MeetTest do
 
   alias Jido.Connect
   alias Jido.Connect.Google.Meet
+  alias Jido.Connect.Google.Meet.Client.Response
   alias Jido.Connect.Google.TestSupport.ConnectorContracts
   alias Jido.Connect.TestSupport.LiveSmoke
 
@@ -85,13 +86,13 @@ defmodule Jido.Connect.Google.MeetTest do
           %{conference_record_name: "conferenceRecords/abc", page_size: 10},
           "token"
         ) do
-      Meet.Client.Response.handle_participant_list_response(
+      Response.handle_participant_list_response(
         {:ok, %{status: 200, body: LiveSmoke.fixture!(:google_meet, "participants")}}
       )
     end
 
     def get_participant(%{participant_name: "conferenceRecords/abc/participants/p"}, "token") do
-      Meet.Client.Response.handle_participant_response(
+      Response.handle_participant_response(
         {:ok, %{status: 200, body: LiveSmoke.fixture!(:google_meet, "participant_get")}}
       )
     end
@@ -154,7 +155,7 @@ defmodule Jido.Connect.Google.MeetTest do
           %{transcript_name: "conferenceRecords/abc/transcripts/def", page_size: 10},
           "token"
         ) do
-      Meet.Client.Response.handle_transcript_entry_list_response(
+      Response.handle_transcript_entry_list_response(
         {:ok, %{status: 200, body: LiveSmoke.fixture!(:google_meet, "transcript_entries")}}
       )
     end

@@ -3,6 +3,8 @@ defmodule Jido.Connect.Google.Forms.Client.Forms do
 
   alias Jido.Connect.Google.Forms.Client.{Response, Transport}
 
+  @doc "Calls the Google Forms `get_form` operation with `form_id`."
+  @spec get_form(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_form(%{form_id: form_id} = params, access_token)
       when is_binary(form_id) and is_binary(access_token) do
     query_params = get_form_query(params)
@@ -16,6 +18,8 @@ defmodule Jido.Connect.Google.Forms.Client.Forms do
     |> Response.handle_form_response()
   end
 
+  @doc "Calls the Google Forms `create_form` operation with `title`."
+  @spec create_form(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_form(%{title: title} = params, access_token)
       when is_binary(title) and is_binary(access_token) do
     body = create_form_body(params)
@@ -26,6 +30,8 @@ defmodule Jido.Connect.Google.Forms.Client.Forms do
     |> Response.handle_form_response()
   end
 
+  @doc "Calls the Google Forms `batch_update` operation with `form_id`, `requests`."
+  @spec batch_update(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def batch_update(%{form_id: form_id, requests: requests} = params, access_token)
       when is_binary(form_id) and is_list(requests) and is_binary(access_token) do
     body = batch_update_body(params)

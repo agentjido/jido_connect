@@ -5,6 +5,8 @@ defmodule Jido.Connect.Google.Forms.Client.Watches do
 
   @event_types ~w(SCHEMA_RESPONSES)
 
+  @doc "Calls the Google Forms `create_watch` operation with `form_id`, `event_type`."
+  @spec create_watch(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def create_watch(%{form_id: form_id, event_type: event_type} = params, access_token)
       when is_binary(form_id) and is_binary(event_type) and is_binary(access_token) do
     body = create_watch_body(params)
@@ -18,6 +20,8 @@ defmodule Jido.Connect.Google.Forms.Client.Watches do
     |> Response.handle_watch_response()
   end
 
+  @doc "Calls the Google Forms `renew_watch` operation with `form_id`, `watch_id`."
+  @spec renew_watch(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def renew_watch(%{form_id: form_id, watch_id: watch_id} = params, access_token)
       when is_binary(form_id) and is_binary(watch_id) and is_binary(access_token) do
     body = renew_watch_body(params)
@@ -32,6 +36,8 @@ defmodule Jido.Connect.Google.Forms.Client.Watches do
     |> Response.handle_watch_response()
   end
 
+  @doc "Calls the Google Forms `delete_watch` operation with `form_id`, `watch_id`."
+  @spec delete_watch(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def delete_watch(%{form_id: form_id, watch_id: watch_id}, access_token)
       when is_binary(form_id) and is_binary(watch_id) and is_binary(access_token) do
     access_token
@@ -43,6 +49,8 @@ defmodule Jido.Connect.Google.Forms.Client.Watches do
     |> Response.handle_watch_delete_response()
   end
 
+  @doc "Lists the supported watch event types."
+  @spec event_types() :: [String.t()]
   def event_types, do: @event_types
 
   defp create_watch_body(params) do

@@ -28,6 +28,8 @@ defmodule Jido.Connect.Google.Sheets.ScopeResolver do
     "google.sheets.batch_update"
   ]
 
+  @doc "Returns the Google Sheets scopes required for this operation."
+  @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   def required_scopes(operation, _input, connection) do
     operation
     |> operation_id()

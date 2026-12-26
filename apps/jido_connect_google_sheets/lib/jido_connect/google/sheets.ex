@@ -6,6 +6,8 @@ defmodule Jido.Connect.Google.Sheets do
   Sheets surface is implemented.
   """
 
+  alias Jido.Connect.Google.Scopes
+
   use Jido.Connect,
     fragments: [
       Jido.Connect.Google.Sheets.Actions.Read,
@@ -47,11 +49,11 @@ defmodule Jido.Connect.Google.Sheets do
       credential_fields [:access_token, :refresh_token]
       lease_fields [:access_token]
 
-      scopes Jido.Connect.Google.Scopes.user_default() ++
-               Jido.Connect.Google.Scopes.product(:sheets)
+      scopes Scopes.user_default() ++
+               Scopes.product(:sheets)
 
-      default_scopes Jido.Connect.Google.Scopes.user_default()
-      optional_scopes Jido.Connect.Google.Scopes.product(:sheets)
+      default_scopes Scopes.user_default()
+      optional_scopes Scopes.product(:sheets)
       pkce? true
       refresh? true
       revoke? true

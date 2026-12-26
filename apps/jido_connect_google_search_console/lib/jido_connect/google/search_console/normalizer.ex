@@ -2,7 +2,7 @@ defmodule Jido.Connect.Google.SearchConsole.Normalizer do
   @moduledoc "Normalizes Google Search Console API payloads into stable package structs."
 
   alias Jido.Connect.Data
-  alias Jido.Connect.Google.SearchConsole.{Row, SearchReport, Sitemap, Site, URLInspection}
+  alias Jido.Connect.Google.SearchConsole.{Row, SearchReport, Site, Sitemap, URLInspection}
 
   @doc "Normalizes a Search Console site entry payload."
   @spec site(map()) :: {:ok, Site.t()} | {:error, term()}

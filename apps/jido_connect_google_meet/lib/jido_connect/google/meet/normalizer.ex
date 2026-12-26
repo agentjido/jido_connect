@@ -68,9 +68,7 @@ defmodule Jido.Connect.Google.Meet.Normalizer do
   @spec participant(map()) :: {:ok, Participant.t()} | {:error, term()}
   def participant(payload) when is_map(payload) do
     with :ok <- participant_name(Data.get(payload, "name")) do
-      case Enum.filter(@participant_user_kinds, fn {key, _type, _field} ->
-             Data.get(payload, key) != nil
-           end) do
+      case participant_kinds(payload) do
         [] -> build_participant(payload, %{})
         [kind] -> build_participant(payload, participant_user(payload, kind))
         _several -> {:error, :ambiguous_participant_user}
@@ -166,4 +164,10 @@ defmodule Jido.Connect.Google.Meet.Normalizer do
   end
 
   def transcript_entry(_payload), do: {:error, :invalid_transcript_entry_payload}
+
+  defp participant_kinds(payload) do
+    Enum.filter(@participant_user_kinds, fn {key, _type, _field} ->
+      Data.get(payload, key) != nil
+    end)
+  end
 end

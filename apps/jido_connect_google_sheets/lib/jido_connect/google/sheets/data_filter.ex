@@ -59,6 +59,7 @@ defmodule Jido.Connect.Google.Sheets.DataFilter do
   }
 
   @doc "Returns true when a list contains one or more valid Google DataFilter maps."
+  @spec valid_filters?(term()) :: boolean()
   def valid_filters?(filters) when is_list(filters) and filters != [] do
     Enum.all?(filters, &valid_filter?/1)
   end
@@ -66,6 +67,7 @@ defmodule Jido.Connect.Google.Sheets.DataFilter do
   def valid_filters?(_filters), do: false
 
   @doc "Returns true when a map is a valid Google DataFilter union."
+  @spec valid_filter?(term()) :: boolean()
   def valid_filter?(filter) when is_map(filter) do
     filter
     |> to_google_filter()
@@ -75,12 +77,15 @@ defmodule Jido.Connect.Google.Sheets.DataFilter do
   def valid_filter?(_filter), do: false
 
   @doc "Normalizes a list of Google DataFilter maps to Google JSON field names."
+  @spec to_google_filters([map()]) :: [map()]
   def to_google_filters(filters) when is_list(filters), do: Enum.map(filters, &to_google_filter/1)
 
   @doc "Normalizes one Google DataFilter map to Google JSON field names."
+  @spec to_google_filter(map()) :: map()
   def to_google_filter(filter) when is_map(filter), do: normalize_map(filter)
 
   @doc "Normalizes one DataFilterValueRange input map for values APIs."
+  @spec to_google_value_range(map()) :: map()
   def to_google_value_range(entry) when is_map(entry) do
     %{
       dataFilter: entry |> data_filter_from_entry() |> to_google_filter(),
@@ -90,6 +95,7 @@ defmodule Jido.Connect.Google.Sheets.DataFilter do
   end
 
   @doc "Returns true when a DataFilterValueRange input has the provider-required shape."
+  @spec valid_value_range?(term()) :: boolean()
   def valid_value_range?(entry) when is_map(entry) do
     data_filter = data_filter_from_entry(entry)
     values = get_value(entry, :values)

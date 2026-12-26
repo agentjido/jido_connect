@@ -1,9 +1,11 @@
 defmodule Jido.Connect.Google.Sheets.Client.Values do
   @moduledoc "Google Sheets values API boundary."
 
+  alias Jido.Connect.Google.Sheets.{Client.Params, Client.Response, Client.Transport, DataFilter}
   alias Jido.Connect.Http
-  alias Jido.Connect.Google.Sheets.{DataFilter, Client.Params, Client.Response, Client.Transport}
 
+  @doc "Calls the Google Sheets `get_values` operation with `spreadsheet_id`, `range`."
+  @spec get_values(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_values(%{spreadsheet_id: spreadsheet_id, range: range} = params, access_token)
       when is_binary(spreadsheet_id) and is_binary(range) and is_binary(access_token) do
     access_token
@@ -18,6 +20,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Values do
     |> Response.handle_value_range_response()
   end
 
+  @doc "Calls the Google Sheets `batch_get_values` operation with `spreadsheet_id`, `ranges`."
+  @spec batch_get_values(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def batch_get_values(%{spreadsheet_id: spreadsheet_id, ranges: ranges} = params, access_token)
       when is_binary(spreadsheet_id) and is_list(ranges) and is_binary(access_token) do
     access_token
@@ -32,6 +36,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Values do
     |> Response.handle_value_ranges_response()
   end
 
+  @doc "Calls the Google Sheets `batch_get_values_by_data_filter` operation with `spreadsheet_id`, `data_filters`."
+  @spec batch_get_values_by_data_filter(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def batch_get_values_by_data_filter(
         %{spreadsheet_id: spreadsheet_id, data_filters: data_filters} = params,
         access_token
@@ -46,6 +52,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Values do
     |> Response.handle_matched_value_ranges_response()
   end
 
+  @doc "Calls the Google Sheets `update_values` operation with `spreadsheet_id`, `range`."
+  @spec update_values(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def update_values(%{spreadsheet_id: spreadsheet_id, range: range} = params, access_token)
       when is_binary(spreadsheet_id) and is_binary(range) and is_binary(access_token) do
     access_token
@@ -58,6 +66,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Values do
     |> Response.handle_update_result_response()
   end
 
+  @doc "Calls the Google Sheets `append_values` operation with `spreadsheet_id`, `range`."
+  @spec append_values(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def append_values(%{spreadsheet_id: spreadsheet_id, range: range} = params, access_token)
       when is_binary(spreadsheet_id) and is_binary(range) and is_binary(access_token) do
     access_token
@@ -70,6 +80,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Values do
     |> Response.handle_update_result_response()
   end
 
+  @doc "Calls the Google Sheets `clear_values` operation with `spreadsheet_id`, `range`."
+  @spec clear_values(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def clear_values(%{spreadsheet_id: spreadsheet_id, range: range}, access_token)
       when is_binary(spreadsheet_id) and is_binary(range) and is_binary(access_token) do
     access_token
@@ -78,6 +90,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Values do
     |> Response.handle_update_result_response()
   end
 
+  @doc "Calls the Google Sheets `batch_update_values` operation with `spreadsheet_id`, `data`."
+  @spec batch_update_values(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def batch_update_values(%{spreadsheet_id: spreadsheet_id, data: data} = params, access_token)
       when is_binary(spreadsheet_id) and is_list(data) and is_binary(access_token) do
     access_token
@@ -89,6 +103,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Values do
     |> Response.handle_batch_update_values_response()
   end
 
+  @doc "Calls the Google Sheets `batch_update_values_by_data_filter` operation with `spreadsheet_id`, `data`."
+  @spec batch_update_values_by_data_filter(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def batch_update_values_by_data_filter(
         %{spreadsheet_id: spreadsheet_id, data: data} = params,
         access_token
@@ -104,6 +120,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Values do
     |> Response.handle_batch_update_values_by_data_filter_response()
   end
 
+  @doc "Calls the Google Sheets `batch_clear_values` operation with `spreadsheet_id`, `ranges`."
+  @spec batch_clear_values(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def batch_clear_values(%{spreadsheet_id: spreadsheet_id, ranges: ranges}, access_token)
       when is_binary(spreadsheet_id) and is_list(ranges) and is_binary(access_token) do
     access_token
@@ -115,6 +133,8 @@ defmodule Jido.Connect.Google.Sheets.Client.Values do
     |> Response.handle_batch_clear_values_response()
   end
 
+  @doc "Calls the Google Sheets `batch_clear_values_by_data_filter` operation with `spreadsheet_id`, `data_filters`."
+  @spec batch_clear_values_by_data_filter(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def batch_clear_values_by_data_filter(
         %{spreadsheet_id: spreadsheet_id, data_filters: data_filters},
         access_token

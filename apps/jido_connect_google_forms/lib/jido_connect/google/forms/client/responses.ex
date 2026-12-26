@@ -3,6 +3,8 @@ defmodule Jido.Connect.Google.Forms.Client.Responses do
 
   alias Jido.Connect.Google.Forms.Client.{Response, Transport}
 
+  @doc "Calls the Google Forms `list_responses` operation with `form_id`."
+  @spec list_responses(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def list_responses(%{form_id: form_id} = params, access_token)
       when is_binary(form_id) and is_binary(access_token) do
     query_params = list_responses_query(params)
@@ -16,6 +18,8 @@ defmodule Jido.Connect.Google.Forms.Client.Responses do
     |> Response.handle_response_list_response()
   end
 
+  @doc "Calls the Google Forms `get_response` operation with `form_id`, `response_id`."
+  @spec get_response(map(), String.t()) :: {:ok, map()} | {:error, term()}
   def get_response(%{form_id: form_id, response_id: response_id} = params, access_token)
       when is_binary(form_id) and is_binary(response_id) and is_binary(access_token) do
     query_params = get_response_query(params)

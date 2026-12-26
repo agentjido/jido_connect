@@ -4,6 +4,9 @@ defmodule Jido.Connect.Google.Slides.Client.Response do
   alias Jido.Connect.Google.Slides.Client.Transport
   alias Jido.Connect.Google.Slides.Normalizer
 
+  @doc "Normalizes the presentation response and reports Google Slides API errors."
+  @spec handle_presentation_response(term()) ::
+          {:ok, Jido.Connect.Google.Slides.Presentation.t()} | {:error, term()}
   def handle_presentation_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     Normalizer.presentation(body)
@@ -16,6 +19,9 @@ defmodule Jido.Connect.Google.Slides.Client.Response do
 
   def handle_presentation_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the batch update response and reports Google Slides API errors."
+  @spec handle_batch_update_response(term()) ::
+          {:ok, Jido.Connect.Google.Slides.BatchUpdateResult.t()} | {:error, term()}
   def handle_batch_update_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     Normalizer.batch_update_result(body)
@@ -28,6 +34,9 @@ defmodule Jido.Connect.Google.Slides.Client.Response do
 
   def handle_batch_update_response(response), do: Transport.handle_error_response(response)
 
+  @doc "Normalizes the thumbnail response and reports Google Slides API errors."
+  @spec handle_thumbnail_response(term()) ::
+          {:ok, Jido.Connect.Google.Slides.Thumbnail.t()} | {:error, term()}
   def handle_thumbnail_response({:ok, %{status: status, body: body}})
       when status in 200..299 and is_map(body) do
     Normalizer.thumbnail(body)

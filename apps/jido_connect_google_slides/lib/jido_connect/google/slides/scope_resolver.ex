@@ -15,6 +15,8 @@ defmodule Jido.Connect.Google.Slides.ScopeResolver do
                       "google.slides.presentation.batch_update"
                     ])
 
+  @doc "Returns the Google Slides scopes required for this operation."
+  @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   def required_scopes(operation, _input, _connection) do
     operation
     |> operation_id()

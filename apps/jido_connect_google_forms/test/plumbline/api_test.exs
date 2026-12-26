@@ -38,37 +38,37 @@ defmodule JidoConnectGoogleForms.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Forms.Client.Forms do
-    @function batch_update: 2
-    @function create_form: 2
-    @function get_form: 2
+    @spec batch_update(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec create_form(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec get_form(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Forms.Client.Response do
-    @function handle_batch_update_response: 1
-    @function handle_form_response: 1
-    @function handle_response_get_response: 1
-    @function handle_response_list_response: 1
-    @function handle_watch_delete_response: 1
-    @function handle_watch_response: 1
+    @spec handle_batch_update_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_form_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_response_get_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_response_list_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_watch_delete_response(term()) :: {:error, term()} | {:ok, map()}
+    @spec handle_watch_response(term()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Forms.Client.Responses do
-    @function get_response: 2
-    @function list_responses: 2
+    @spec get_response(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec list_responses(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Forms.Client.Transport do
-    @function forms_base_url: 0
-    @function forms_request: 1
     @function handle_error_response: 1
     @function invalid_success_response: 2
+    @spec forms_base_url() :: String.t()
+    @spec forms_request(String.t()) :: Req.Request.t()
   end
 
   public_api Jido.Connect.Google.Forms.Client.Watches do
-    @function create_watch: 2
-    @function delete_watch: 2
-    @function event_types: 0
-    @function renew_watch: 2
+    @spec create_watch(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec delete_watch(map(), String.t()) :: {:error, term()} | {:ok, map()}
+    @spec event_types() :: [String.t()]
+    @spec renew_watch(map(), String.t()) :: {:error, term()} | {:ok, map()}
   end
 
   public_api Jido.Connect.Google.Forms.Client do
@@ -187,7 +187,7 @@ defmodule JidoConnectGoogleForms.PublicAPITest do
   end
 
   public_api Jido.Connect.Google.Forms.ScopeResolver do
-    @function required_scopes: 3
+    @spec required_scopes(map(), map(), map() | nil) :: [String.t()]
   end
 
   public_api Jido.Connect.Google.Forms.Watch do
@@ -217,7 +217,7 @@ defmodule JidoConnectGoogleForms.PublicAPITest do
   public_api Jido.Connect.Google.Forms.Webhook do
     @spec normalize_pubsub_push(map()) ::
             {:error, Jido.Connect.Error.ProviderError.t()} | {:ok, map()}
-    @spec normalize_signal(Jido.Connect.WebhookDelivery.t()) ::
+    @spec normalize_signal(Jido.Connect.WebhookDelivery.t() | map()) ::
             {:error, Jido.Connect.Error.ProviderError.t()} | {:ok, map()}
   end
 

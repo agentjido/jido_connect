@@ -6,6 +6,8 @@ defmodule Jido.Connect.Google.Slides do
   Slides surface is implemented.
   """
 
+  alias Jido.Connect.Google.Scopes
+
   use Jido.Connect,
     fragments: [
       Jido.Connect.Google.Slides.Actions.Presentations
@@ -43,12 +45,12 @@ defmodule Jido.Connect.Google.Slides do
       lease_fields([:access_token])
 
       scopes(
-        Jido.Connect.Google.Scopes.user_default() ++
-          Jido.Connect.Google.Scopes.product(:slides)
+        Scopes.user_default() ++
+          Scopes.product(:slides)
       )
 
-      default_scopes(Jido.Connect.Google.Scopes.user_default())
-      optional_scopes(Jido.Connect.Google.Scopes.product(:slides))
+      default_scopes(Scopes.user_default())
+      optional_scopes(Scopes.product(:slides))
       pkce?(true)
       refresh?(true)
       revoke?(true)
