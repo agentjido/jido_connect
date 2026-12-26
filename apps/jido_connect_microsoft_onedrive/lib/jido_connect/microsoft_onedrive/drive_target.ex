@@ -8,19 +8,24 @@ defmodule Jido.Connect.MicrosoftOnedrive.DriveTarget do
 
   alias Jido.Connect.Error
 
+  @doc "Builds the Graph path for the drive root."
   @spec root(map()) :: {:ok, String.t()} | {:error, Error.ConfigError.t()}
   def root(input), do: append(input, ["root"])
 
+  @doc "Builds the Graph path for children of a folder or the root."
   @spec children(map(), term()) :: {:ok, String.t()} | {:error, Error.ConfigError.t()}
   def children(input, nil), do: append(input, ["root", "children"])
   def children(input, parent_id), do: append(input, ["items", parent_id, "children"])
 
+  @doc "Builds the Graph path for an item by ID."
   @spec item(map(), term()) :: {:ok, String.t()} | {:error, Error.ConfigError.t()}
   def item(input, item_id), do: append(input, ["items", item_id])
 
+  @doc "Builds the Graph path for the content of an item."
   @spec content(map(), term()) :: {:ok, String.t()} | {:error, Error.ConfigError.t()}
   def content(input, item_id), do: append(input, ["items", item_id, "content"])
 
+  @doc "Builds the Graph path for a search within the drive."
   @spec search(map(), String.t()) :: {:ok, String.t()} | {:error, Error.ConfigError.t()}
   def search(input, query) do
     with {:ok, root} <- root(input) do
@@ -28,6 +33,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.DriveTarget do
     end
   end
 
+  @doc "Builds the Graph path for an upload to a parent folder."
   @spec upload(map(), term(), String.t()) ::
           {:ok, String.t()} | {:error, Error.ConfigError.t()}
   def upload(input, nil, name) do
@@ -45,6 +51,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.DriveTarget do
     end
   end
 
+  @doc "Builds the Graph path for a change query."
   @spec delta(map(), term()) :: {:ok, String.t()} | {:error, Error.ConfigError.t()}
   def delta(input, nil), do: append(input, ["root", "delta"])
 

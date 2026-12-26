@@ -281,4 +281,27 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.FindMeetingTimesTest d
                FindMeetingTimes.run(%{}, context)
     end
   end
+
+  test "preserves false options and handles incomplete suggestions" do
+    Req.Test.stub(__MODULE__, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+
+      assert %{"isOrganizerOptional" => false, "attendees" => [%{"type" => "optional"}]} =
+               Jason.decode!(body)
+
+      Req.Test.json(conn, %{"meetingTimeSuggestions" => [nil]})
+    end)
+
+    runtime = %{credentials: %{access_token: "fixture"}}
+
+    input = %{
+      attendees: [%{address: "dev@example.test", type: "optional"}],
+      is_org_app_required: false,
+      start_date_time: "2026-01-01T09:00:00"
+    }
+
+    assert {:ok, %{suggestions: [%{}]}} = FindMeetingTimes.run(input, runtime)
+    Req.Test.stub(__MODULE__, &Req.Test.json(&1, %{}))
+    assert {:ok, %{suggestions: []}} = FindMeetingTimes.run(%{}, runtime)
+  end
 end

@@ -44,23 +44,8 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreatePermission do
         request = Transport.request(access_token)
         url = "/me/drive/items/#{item_id}/invite"
 
-        case Transport.request(request, :post, url: url, json: body) do
-          {:ok, %{status: 200, body: resp_body}} when is_map(resp_body) ->
-            case normalize_invite_response(resp_body) do
-              {:ok, permissions} -> {:ok, %{permission: hd(permissions)}}
-              {:error, _reason} = error -> error
-            end
-
-          {:ok, response} ->
-            Transport.handle_error_response({:ok, response},
-              message: "Failed to create Microsoft OneDrive item permission"
-            )
-
-          {:error, _reason} = error ->
-            Transport.handle_error_response(error,
-              message: "Failed to create Microsoft OneDrive item permission"
-            )
-        end
+        result = Transport.request(request, :post, url: url, json: body)
+        handle_response(result)
     end
   end
 
@@ -90,6 +75,26 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreatePermission do
     |> case do
       {:ok, perm} -> {:ok, [perm]}
       error -> error
+    end
+  end
+
+  defp handle_response(result) do
+    case result do
+      {:ok, %{status: 200, body: resp_body}} when is_map(resp_body) ->
+        case normalize_invite_response(resp_body) do
+          {:ok, permissions} -> {:ok, %{permission: hd(permissions)}}
+          {:error, _reason} = error -> error
+        end
+
+      {:ok, response} ->
+        Transport.handle_error_response({:ok, response},
+          message: "Failed to create Microsoft OneDrive item permission"
+        )
+
+      {:error, _reason} = error ->
+        Transport.handle_error_response(error,
+          message: "Failed to create Microsoft OneDrive item permission"
+        )
     end
   end
 end

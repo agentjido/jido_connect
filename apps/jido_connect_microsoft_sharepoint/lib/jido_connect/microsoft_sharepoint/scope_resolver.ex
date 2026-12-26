@@ -40,6 +40,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.ScopeResolver do
     "microsoft.sharepoint.library.item.delete"
   ]
 
+  @doc "Selects the smallest available scope for a SharePoint operation."
   @spec required_scopes(map(), map(), map()) :: [String.t()]
   def required_scopes(operation, _input, connection) do
     operation_id = operation_id(operation)
@@ -49,6 +50,12 @@ defmodule Jido.Connect.MicrosoftSharepoint.ScopeResolver do
       operation_id in @library_write_actions -> library_write_scope(scopes)
       operation_id in @library_read_actions -> library_read_scope(scopes)
       operation_id in @library_site_actions -> library_site_scope(scopes)
+      true -> list_or_site_scope(operation_id, scopes)
+    end
+  end
+
+  defp list_or_site_scope(operation_id, scopes) do
+    cond do
       operation_id in @write_actions -> write_scope(operation_id, scopes)
       operation_id in @delta_actions -> tenant_read_scope(scopes)
       operation_id in @search_actions -> tenant_read_scope(scopes)
@@ -118,24 +125,15 @@ defmodule Jido.Connect.MicrosoftSharepoint.ScopeResolver do
   end
 
   defp site_read_scope(scopes) do
-    cond do
-      @sites_selected in scopes -> [@sites_selected]
-      true -> tenant_read_scope(scopes)
-    end
+    if @sites_selected in scopes, do: [@sites_selected], else: tenant_read_scope(scopes)
   end
 
   defp list_read_scope(scopes) do
-    cond do
-      @lists_selected in scopes -> [@lists_selected]
-      true -> site_read_scope(scopes)
-    end
+    if @lists_selected in scopes, do: [@lists_selected], else: site_read_scope(scopes)
   end
 
   defp item_read_scope(scopes) do
-    cond do
-      @list_items_selected in scopes -> [@list_items_selected]
-      true -> list_read_scope(scopes)
-    end
+    if @list_items_selected in scopes, do: [@list_items_selected], else: list_read_scope(scopes)
   end
 
   defp operation_id(%{id: id}), do: id

@@ -28,29 +28,8 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreateItem do
           body = build_body(name, type)
           request = Transport.request(access_token)
 
-          case Transport.request(request, :post, url: url, json: body) do
-            {:ok, %{status: 201, body: resp_body}} when is_map(resp_body) ->
-              case Normalizer.drive_item(resp_body) do
-                {:ok, item} -> {:ok, %{item: item}}
-                {:error, _reason} = error -> error
-              end
-
-            {:ok, %{status: 200, body: resp_body}} when is_map(resp_body) ->
-              case Normalizer.drive_item(resp_body) do
-                {:ok, item} -> {:ok, %{item: item}}
-                {:error, _reason} = error -> error
-              end
-
-            {:ok, response} ->
-              Transport.handle_error_response({:ok, response},
-                message: "Failed to create Microsoft OneDrive item"
-              )
-
-            {:error, _reason} = error ->
-              Transport.handle_error_response(error,
-                message: "Failed to create Microsoft OneDrive item"
-              )
-          end
+          result = Transport.request(request, :post, url: url, json: body)
+          handle_response(result)
         end
     end
   end
@@ -63,5 +42,31 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreateItem do
 
   defp build_body(name, type) do
     %{"name" => name, type => %{}}
+  end
+
+  defp handle_response(result) do
+    case result do
+      {:ok, %{status: 201, body: resp_body}} when is_map(resp_body) ->
+        case Normalizer.drive_item(resp_body) do
+          {:ok, item} -> {:ok, %{item: item}}
+          {:error, _reason} = error -> error
+        end
+
+      {:ok, %{status: 200, body: resp_body}} when is_map(resp_body) ->
+        case Normalizer.drive_item(resp_body) do
+          {:ok, item} -> {:ok, %{item: item}}
+          {:error, _reason} = error -> error
+        end
+
+      {:ok, response} ->
+        Transport.handle_error_response({:ok, response},
+          message: "Failed to create Microsoft OneDrive item"
+        )
+
+      {:error, _reason} = error ->
+        Transport.handle_error_response(error,
+          message: "Failed to create Microsoft OneDrive item"
+        )
+    end
   end
 end

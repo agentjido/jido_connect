@@ -2,8 +2,8 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListItemDeltaTest do
   use ExUnit.Case, async: false
 
   alias Jido.Connect.Error
-  alias Jido.Connect.MicrosoftSharepoint.Handlers.Actions.DeltaListItems
   alias Jido.Connect.MicrosoftSharepoint.DeltaCursor
+  alias Jido.Connect.MicrosoftSharepoint.Handlers.Actions.DeltaListItems
 
   setup do
     Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")

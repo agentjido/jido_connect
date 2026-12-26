@@ -27,32 +27,37 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.UploadItem do
         with {:ok, url} <- DriveTarget.upload(input, parent_id, name) do
           request = Transport.request(access_token)
 
-          case Transport.request(request, :put, url: url, body: content) do
-            {:ok, %{status: 201, body: resp_body}} when is_map(resp_body) ->
-              case Normalizer.drive_item(resp_body) do
-                {:ok, item} -> {:ok, %{item: item}}
-                {:error, _reason} = error -> error
-              end
-
-            {:ok, %{status: 200, body: resp_body}} when is_map(resp_body) ->
-              case Normalizer.drive_item(resp_body) do
-                {:ok, item} -> {:ok, %{item: item}}
-                {:error, _reason} = error -> error
-              end
-
-            {:ok, response} ->
-              Transport.handle_error_response({:ok, response},
-                message: "Failed to upload Microsoft OneDrive file"
-              )
-
-            {:error, _reason} = error ->
-              Transport.handle_error_response(error,
-                message: "Failed to upload Microsoft OneDrive file"
-              )
-          end
+          result = Transport.request(request, :put, url: url, body: content)
+          handle_response(result)
         end
     end
   end
 
   def run(_input, _context), do: {:error, :missing_access_token}
+
+  defp handle_response(result) do
+    case result do
+      {:ok, %{status: 201, body: resp_body}} when is_map(resp_body) ->
+        case Normalizer.drive_item(resp_body) do
+          {:ok, item} -> {:ok, %{item: item}}
+          {:error, _reason} = error -> error
+        end
+
+      {:ok, %{status: 200, body: resp_body}} when is_map(resp_body) ->
+        case Normalizer.drive_item(resp_body) do
+          {:ok, item} -> {:ok, %{item: item}}
+          {:error, _reason} = error -> error
+        end
+
+      {:ok, response} ->
+        Transport.handle_error_response({:ok, response},
+          message: "Failed to upload Microsoft OneDrive file"
+        )
+
+      {:error, _reason} = error ->
+        Transport.handle_error_response(error,
+          message: "Failed to upload Microsoft OneDrive file"
+        )
+    end
+  end
 end

@@ -18,28 +18,33 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.ListItems do
       request = Transport.request(access_token)
       params = Pagination.query(%{}, page_size: Map.get(input, :page_size, 25))
 
-      case Transport.request(request, :get, url: url, params: params) do
-        {:ok, %{status: 200, body: body}} when is_map(body) ->
-          case Normalizer.page(body, &Normalizer.drive_item/1) do
-            {:ok, %{items: items, next_link: next_link}} ->
-              {:ok, %{items: items, next_link: next_link}}
-
-            {:error, _reason} = error ->
-              error
-          end
-
-        {:ok, response} ->
-          Transport.handle_error_response({:ok, response},
-            message: "Failed to list Microsoft OneDrive items"
-          )
-
-        {:error, _reason} = error ->
-          Transport.handle_error_response(error,
-            message: "Failed to list Microsoft OneDrive items"
-          )
-      end
+      result = Transport.request(request, :get, url: url, params: params)
+      handle_response(result)
     end
   end
 
   def run(_input, _context), do: {:error, :missing_access_token}
+
+  defp handle_response(result) do
+    case result do
+      {:ok, %{status: 200, body: body}} when is_map(body) ->
+        case Normalizer.page(body, &Normalizer.drive_item/1) do
+          {:ok, %{items: items, next_link: next_link}} ->
+            {:ok, %{items: items, next_link: next_link}}
+
+          {:error, _reason} = error ->
+            error
+        end
+
+      {:ok, response} ->
+        Transport.handle_error_response({:ok, response},
+          message: "Failed to list Microsoft OneDrive items"
+        )
+
+      {:error, _reason} = error ->
+        Transport.handle_error_response(error,
+          message: "Failed to list Microsoft OneDrive items"
+        )
+    end
+  end
 end

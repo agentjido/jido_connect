@@ -21,20 +21,8 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DeleteItem do
         with {:ok, url} <- DriveTarget.item(input, item_id) do
           request = Transport.request(access_token)
 
-          case Transport.request(request, :delete, url: url, headers: etag_headers(input)) do
-            {:ok, %{status: 204}} ->
-              {:ok, %{deleted: true, item_id: item_id}}
-
-            {:ok, response} ->
-              Transport.handle_error_response({:ok, response},
-                message: "Failed to delete Microsoft OneDrive item"
-              )
-
-            {:error, _reason} = error ->
-              Transport.handle_error_response(error,
-                message: "Failed to delete Microsoft OneDrive item"
-              )
-          end
+          result = Transport.request(request, :delete, url: url, headers: etag_headers(input))
+          handle_response(result, item_id)
         end
     end
   end
@@ -45,6 +33,23 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DeleteItem do
     case Map.get(input, :etag) do
       etag when is_binary(etag) and etag != "" -> [{"if-match", etag}]
       _other -> []
+    end
+  end
+
+  defp handle_response(result, item_id) do
+    case result do
+      {:ok, %{status: 204}} ->
+        {:ok, %{deleted: true, item_id: item_id}}
+
+      {:ok, response} ->
+        Transport.handle_error_response({:ok, response},
+          message: "Failed to delete Microsoft OneDrive item"
+        )
+
+      {:error, _reason} = error ->
+        Transport.handle_error_response(error,
+          message: "Failed to delete Microsoft OneDrive item"
+        )
     end
   end
 end

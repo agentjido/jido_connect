@@ -103,10 +103,10 @@ defmodule Jido.Connect.MicrosoftSharepoint.Query do
     operator = Map.get(input, :filter_operator)
 
     value_present? =
-      Map.has_key?(input, :filter_value) and not is_nil(Map.get(input, :filter_value))
+      not is_nil(Map.get(input, :filter_value))
 
     cond do
-      is_nil(field) and is_nil(operator) and not value_present? ->
+      {field, operator, value_present?} == {nil, nil, false} ->
         {:ok, nil}
 
       not valid_field?(field) ->

@@ -27,29 +27,8 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreateSharingLink do
         request = Transport.request(access_token)
         url = "/me/drive/items/#{item_id}/createLink"
 
-        case Transport.request(request, :post, url: url, json: body) do
-          {:ok, %{status: 201, body: resp_body}} when is_map(resp_body) ->
-            case Normalizer.permission(resp_body) do
-              {:ok, permission} -> {:ok, %{permission: permission}}
-              {:error, _reason} = error -> error
-            end
-
-          {:ok, %{status: 200, body: resp_body}} when is_map(resp_body) ->
-            case Normalizer.permission(resp_body) do
-              {:ok, permission} -> {:ok, %{permission: permission}}
-              {:error, _reason} = error -> error
-            end
-
-          {:ok, response} ->
-            Transport.handle_error_response({:ok, response},
-              message: "Failed to create Microsoft OneDrive sharing link"
-            )
-
-          {:error, _reason} = error ->
-            Transport.handle_error_response(error,
-              message: "Failed to create Microsoft OneDrive sharing link"
-            )
-        end
+        result = Transport.request(request, :post, url: url, json: body)
+        handle_response(result)
     end
   end
 
@@ -65,4 +44,30 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreateSharingLink do
 
   defp maybe_put(map, _key, nil), do: map
   defp maybe_put(map, key, value), do: Map.put(map, key, value)
+
+  defp handle_response(result) do
+    case result do
+      {:ok, %{status: 201, body: resp_body}} when is_map(resp_body) ->
+        case Normalizer.permission(resp_body) do
+          {:ok, permission} -> {:ok, %{permission: permission}}
+          {:error, _reason} = error -> error
+        end
+
+      {:ok, %{status: 200, body: resp_body}} when is_map(resp_body) ->
+        case Normalizer.permission(resp_body) do
+          {:ok, permission} -> {:ok, %{permission: permission}}
+          {:error, _reason} = error -> error
+        end
+
+      {:ok, response} ->
+        Transport.handle_error_response({:ok, response},
+          message: "Failed to create Microsoft OneDrive sharing link"
+        )
+
+      {:error, _reason} = error ->
+        Transport.handle_error_response(error,
+          message: "Failed to create Microsoft OneDrive sharing link"
+        )
+    end
+  end
 end
