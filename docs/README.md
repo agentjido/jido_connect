@@ -12,13 +12,13 @@ work on V3. The branch name identifies the Jido version.
 
 | Task | Start with | Then read |
 | --- | --- | --- |
-| Run a connector | [Local setup](../README.md#local-setup) | [Demo host](../dev/demo/README.md) |
+| Run a connector | [Installation](../README.md#installation) | [Demo host](../dev/demo/README.md) |
 | Choose a provider | [Connector catalog](reference/connector-catalog.md#all-registered-connectors) | [Differences between V2 and V3](reference/connector-catalog.md#differences-between-releases) |
 | Call a tool from a host | [Find a tool](../README.md#discover-and-search-tools) | [Run it with a credential lease](../README.md#execute-a-tool-safely) |
 | Use an agent on V2 | [Generated actions and sensors](guides/generated_jido_modules.md) | [Host responsibilities](../README.md#host-responsibilities) |
 | Build a provider | [Package layout](../apps/jido_connect/guides/authoring_connector.md) | [Actions, triggers and policies](guides/authoring_integrations.md) |
 | Check access and data ownership | [Authorization flow](reference/architecture.md#authorization-flow) | [Host storage responsibilities](reference/host_owned_storage.md) |
-| Prepare a change | [Contributing](../CONTRIBUTING.md) | [Verification](../README.md#verification) and [release checklist](releases/release_checklist.md) |
+| Prepare a change | [Contributing](../CONTRIBUTING.md) | [Local checks](../CONTRIBUTING.md#local-checks) and [release checklist](releases/release_checklist.md) |
 
 The [architecture](reference/architecture.md) explains how the [core package](../apps/jido_connect/README.md),
 provider packages and host fit together. See the [provider packages](../apps/)
