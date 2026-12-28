@@ -30,6 +30,9 @@ Useful routes:
 - `POST /integrations/slack/interactivity`
 - `POST /integrations/jira/webhook` (capture mode only)
 
+For local credentials, copy `.env.example` in the repository root to `.env`.
+Git ignores `.env`. Never commit provider secrets.
+
 Pair it with ngrok from the repo root:
 
 ```sh

@@ -4,6 +4,28 @@
 the package that owns the behavior, and keep provider business logic out of
 generated Jido modules.
 
+## Local Setup
+
+You need Erlang/OTP 28, Elixir 1.19 or later, and Git. Clone the repository
+and install the umbrella dependencies:
+
+```sh
+git clone https://github.com/agentjido/jido_connect.git
+cd jido_connect
+mix deps.get
+mix quality
+```
+
+The repository is laid out as follows:
+
+```text
+apps/                   Core, foundation, bridge, and connector packages
+config/                 Umbrella configuration
+dev/demo/               Local Phoenix host
+docs/                   Documentation index, guides, examples and plans
+examples/               Runnable Jido v3 Agent lessons
+```
+
 ## Local Checks
 
 Run the umbrella quality gate before opening a PR:
@@ -13,6 +35,9 @@ mix quality
 ```
 
 The gate checks compilation with warnings as errors, formatting, and tests.
+Live tests are opt-in and need provider-specific environment variables. Read
+the connector README and [Live smoke tests](docs/live_smoke_tests.md) before
+you run one.
 
 ### Plumbline
 

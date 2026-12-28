@@ -9,7 +9,7 @@ surfaces are added.
 
 ## Installation
 
-Use path dependencies from [one Connect umbrella checkout](../../README.md#use-a-connector-in-a-host-application).
+Use path dependencies from [one Connect umbrella checkout](../../README.md#installation).
 This example assumes the host is next to the `jido_connect` checkout.
 
 ```elixir
