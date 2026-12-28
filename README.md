@@ -51,7 +51,7 @@ this README was tested against:
 
 ```sh
 git clone https://github.com/agentjido/jido_connect.git
-git -C jido_connect checkout 2ee9ded4e131f39744185679baef47548131d5f8
+git -C jido_connect checkout e1b19e61b89f5314747f1b20603dde184ad22b76
 ```
 
 Add the core package and each connector you need to `deps/0` in your
@@ -197,7 +197,7 @@ describes the full boundary.
 
 ## Connectors and maturity
 
-At revision `2ee9ded`, the umbrella registers 39 connectors with 592 actions
+At revision `e1b19e6`, the umbrella registers 39 connectors with 592 actions
 and 81 triggers. Each connector is its own package, named
 `jido_connect_<service>`, under
 [`apps/`](https://github.com/agentjido/jido_connect/tree/main/apps), with its
