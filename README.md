@@ -618,8 +618,11 @@ Reference:
   security and compatibility fixes for Jido 2 applications, with no end date
   announced. `release/2.0` and `release/3.0` are kept for history only. See
   [Branch support](https://github.com/agentjido/jido_connect/blob/main/docs/releases/branch_support.md).
-- **Security:** the repository has no published security policy, and GitHub
-  private vulnerability reporting is not enabled.
+- **Security:** report vulnerabilities privately through
+  [GitHub private vulnerability reporting](https://github.com/agentjido/jido_connect/security/advisories/new),
+  never in a public issue. The
+  [security policy](https://github.com/agentjido/jido_connect/blob/main/SECURITY.md)
+  says what to include and what to expect.
   [Dependabot](https://github.com/agentjido/jido_connect/blob/main/.github/dependabot.yml)
   opens dependency update pull requests. Release notes are in the
   [changelog](https://github.com/agentjido/jido_connect/blob/main/CHANGELOG.md).
