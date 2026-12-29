@@ -26,6 +26,15 @@ docs/                   Documentation index, guides, examples and plans
 examples/               Runnable Jido v3 Agent lessons
 ```
 
+From the umbrella root, check Slack input validation offline:
+
+```sh
+mix test apps/jido_connect_slack/test/invalid_input_test.exs --seed 0
+```
+
+This runs one test file. For the umbrella-wide `mix quality` gate, see
+[Local Checks](#local-checks).
+
 ## Local Checks
 
 Run the umbrella quality gate before opening a PR:
