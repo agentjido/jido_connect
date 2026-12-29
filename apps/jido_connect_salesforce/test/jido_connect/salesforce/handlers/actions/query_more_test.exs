@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Salesforce.Handlers.Actions.QueryMoreTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Salesforce.MockClient
+
   alias Jido.Connect.Salesforce.Handlers.Actions.QueryMore
 
   describe "run/2" do
@@ -11,12 +13,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.QueryMoreTest do
 
       pagination = %{total_size: 3, done: true}
 
-      Jido.Connect.Salesforce.MockClient.stub(
-        query_more: {:ok, %{items: records, pagination: pagination}}
-      )
+      MockClient.stub(query_more: {:ok, %{items: records, pagination: pagination}})
 
       credentials = %{
-        salesforce_client: Jido.Connect.Salesforce.MockClient,
+        salesforce_client: MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -43,12 +43,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.QueryMoreTest do
         next_records_url: "/services/data/v60.0/query/01g5g00000QRS-4000"
       }
 
-      Jido.Connect.Salesforce.MockClient.stub(
-        query_more: {:ok, %{items: records, pagination: pagination}}
-      )
+      MockClient.stub(query_more: {:ok, %{items: records, pagination: pagination}})
 
       credentials = %{
-        salesforce_client: Jido.Connect.Salesforce.MockClient,
+        salesforce_client: MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -68,10 +66,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.QueryMoreTest do
         {:error,
          %Jido.Connect.Error.ProviderError{provider: :salesforce, message: "Invalid session"}}
 
-      Jido.Connect.Salesforce.MockClient.stub(query_more: error)
+      MockClient.stub(query_more: error)
 
       credentials = %{
-        salesforce_client: Jido.Connect.Salesforce.MockClient,
+        salesforce_client: MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }

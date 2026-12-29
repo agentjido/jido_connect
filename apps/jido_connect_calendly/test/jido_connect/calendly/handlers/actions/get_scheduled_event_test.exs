@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Calendly.Handlers.Actions.GetScheduledEventTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Calendly.MockClient
+
   alias Jido.Connect.Calendly.Handlers.Actions.GetScheduledEvent
   alias Jido.Connect.Calendly.ScheduledEvent
 
@@ -15,8 +17,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.GetScheduledEventTest do
           end_time: "2026-05-20T10:30:00.000000Z"
         })
 
-      Jido.Connect.Calendly.MockClient.stub(get_scheduled_event: {:ok, event})
-      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
+      MockClient.stub(get_scheduled_event: {:ok, event})
+      credentials = %{calendly_client: MockClient, api_key: "test-token"}
 
       assert {:ok, %{scheduled_event: result}} =
                GetScheduledEvent.run(
@@ -33,8 +35,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.GetScheduledEventTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :calendly, message: "Not found"}}
 
-      Jido.Connect.Calendly.MockClient.stub(get_scheduled_event: error)
-      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
+      MockClient.stub(get_scheduled_event: error)
+      credentials = %{calendly_client: MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                GetScheduledEvent.run(

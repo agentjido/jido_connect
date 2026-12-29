@@ -1,6 +1,8 @@
 defmodule Jido.Connect.HubSpot.Handlers.Actions.ListCompaniesTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.HubSpot.MockClient
+
   alias Jido.Connect.HubSpot.Company
   alias Jido.Connect.HubSpot.Handlers.Actions.ListCompanies
   alias Jido.Connect.HubSpot.Pagination
@@ -14,11 +16,9 @@ defmodule Jido.Connect.HubSpot.Handlers.Actions.ListCompaniesTest do
 
       pagination = Pagination.new!(%{after: "202", total: 15})
 
-      Jido.Connect.HubSpot.MockClient.stub(
-        list_companies: {:ok, %{items: companies, pagination: pagination}}
-      )
+      MockClient.stub(list_companies: {:ok, %{items: companies, pagination: pagination}})
 
-      credentials = %{hubspot_client: Jido.Connect.HubSpot.MockClient, api_key: "test-token"}
+      credentials = %{hubspot_client: MockClient, api_key: "test-token"}
 
       assert {:ok, result} = ListCompanies.run(%{}, %{credentials: credentials})
       assert length(result.companies) == 2

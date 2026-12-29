@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Calendly.Handlers.Actions.ResourceHelpersTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Calendly.MockClient
+
   alias Jido.Connect.Calendly.EventType
 
   alias Jido.Connect.Calendly.Client
@@ -8,8 +10,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.ResourceHelpersTest do
 
   describe "fetch_client/1" do
     test "resolves injected client from credentials" do
-      assert {:ok, Jido.Connect.Calendly.MockClient} =
-               ResourceHelpers.fetch_client(%{calendly_client: Jido.Connect.Calendly.MockClient})
+      assert {:ok, MockClient} =
+               ResourceHelpers.fetch_client(%{calendly_client: MockClient})
     end
 
     test "falls back to default Client module" do

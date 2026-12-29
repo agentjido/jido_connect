@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Airtable.Handlers.Actions.UpdateRecordTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Airtable.MockClient
+
   alias Jido.Connect.Airtable.Handlers.Actions.UpdateRecord
   alias Jido.Connect.Airtable.Record
 
@@ -12,8 +14,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.UpdateRecordTest do
           fields: %{"Name" => "Updated Task", "Status" => "Done"}
         })
 
-      Jido.Connect.Airtable.MockClient.stub(update_record: {:ok, record})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
+      MockClient.stub(update_record: {:ok, record})
+      credentials = %{airtable_client: MockClient, api_key: "test-token"}
 
       assert {:ok, %{record: result}} =
                UpdateRecord.run(
@@ -38,8 +40,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.UpdateRecordTest do
           fields: %{"Name" => "Only Name Updated"}
         })
 
-      Jido.Connect.Airtable.MockClient.stub(update_record: {:ok, record})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
+      MockClient.stub(update_record: {:ok, record})
+      credentials = %{airtable_client: MockClient, api_key: "test-token"}
 
       assert {:ok, %{record: result}} =
                UpdateRecord.run(
@@ -62,8 +64,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.UpdateRecordTest do
           fields: %{"Count" => 10}
         })
 
-      Jido.Connect.Airtable.MockClient.stub(update_record: {:ok, record})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
+      MockClient.stub(update_record: {:ok, record})
+      credentials = %{airtable_client: MockClient, api_key: "test-token"}
 
       assert {:ok, %{record: result}} =
                UpdateRecord.run(
@@ -84,8 +86,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.UpdateRecordTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :airtable, message: "Not found"}}
 
-      Jido.Connect.Airtable.MockClient.stub(update_record: error)
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
+      MockClient.stub(update_record: error)
+      credentials = %{airtable_client: MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                UpdateRecord.run(

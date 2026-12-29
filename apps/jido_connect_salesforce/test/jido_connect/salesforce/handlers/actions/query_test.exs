@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Salesforce.Handlers.Actions.QueryTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Salesforce.MockClient
+
   alias Jido.Connect.Salesforce.Handlers.Actions.Query
 
   describe "run/2" do
@@ -12,12 +14,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.QueryTest do
 
       pagination = %{total_size: 2, done: true}
 
-      Jido.Connect.Salesforce.MockClient.stub(
-        query: {:ok, %{items: records, pagination: pagination}}
-      )
+      MockClient.stub(query: {:ok, %{items: records, pagination: pagination}})
 
       credentials = %{
-        salesforce_client: Jido.Connect.Salesforce.MockClient,
+        salesforce_client: MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -36,10 +36,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.QueryTest do
         {:error,
          %Jido.Connect.Error.ProviderError{provider: :salesforce, message: "MALFORMED_QUERY"}}
 
-      Jido.Connect.Salesforce.MockClient.stub(query: error)
+      MockClient.stub(query: error)
 
       credentials = %{
-        salesforce_client: Jido.Connect.Salesforce.MockClient,
+        salesforce_client: MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }

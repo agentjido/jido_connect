@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Salesforce.Handlers.Actions.DescribeObjectTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Salesforce.MockClient
+
   alias Jido.Connect.Salesforce.Handlers.Actions.DescribeObject
 
   describe "run/2" do
@@ -18,10 +20,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.DescribeObjectTest do
         ]
       }
 
-      Jido.Connect.Salesforce.MockClient.stub(describe_object: {:ok, metadata})
+      MockClient.stub(describe_object: {:ok, metadata})
 
       credentials = %{
-        salesforce_client: Jido.Connect.Salesforce.MockClient,
+        salesforce_client: MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -39,10 +41,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.DescribeObjectTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :salesforce, message: "NOT_FOUND"}}
 
-      Jido.Connect.Salesforce.MockClient.stub(describe_object: error)
+      MockClient.stub(describe_object: error)
 
       credentials = %{
-        salesforce_client: Jido.Connect.Salesforce.MockClient,
+        salesforce_client: MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }

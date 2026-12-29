@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Airtable.Handlers.Actions.ListTablesTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Airtable.MockClient
+
   alias Jido.Connect.Airtable.Handlers.Actions.ListTables
   alias Jido.Connect.Airtable.Table
 
@@ -11,8 +13,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.ListTablesTest do
         Table.new!(%{table_id: "tblTest2", name: "People"})
       ]
 
-      Jido.Connect.Airtable.MockClient.stub(list_tables: {:ok, %{tables: tables}})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
+      MockClient.stub(list_tables: {:ok, %{tables: tables}})
+      credentials = %{airtable_client: MockClient, api_key: "test-token"}
 
       assert {:ok, result} =
                ListTables.run(%{base_id: "appTest1"}, %{credentials: credentials})
@@ -25,11 +27,9 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.ListTablesTest do
     test "returns tables with offset for pagination" do
       tables = [Table.new!(%{table_id: "tblTest1", name: "Tasks"})]
 
-      Jido.Connect.Airtable.MockClient.stub(
-        list_tables: {:ok, %{tables: tables, offset: "itrXXXXX/recXXXXX"}}
-      )
+      MockClient.stub(list_tables: {:ok, %{tables: tables, offset: "itrXXXXX/recXXXXX"}})
 
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
+      credentials = %{airtable_client: MockClient, api_key: "test-token"}
 
       assert {:ok, result} =
                ListTables.run(%{base_id: "appTest1"}, %{credentials: credentials})
@@ -41,8 +41,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.ListTablesTest do
     test "returns tables without offset when no more pages" do
       tables = [Table.new!(%{table_id: "tblTest1", name: "Tasks"})]
 
-      Jido.Connect.Airtable.MockClient.stub(list_tables: {:ok, %{tables: tables}})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
+      MockClient.stub(list_tables: {:ok, %{tables: tables}})
+      credentials = %{airtable_client: MockClient, api_key: "test-token"}
 
       assert {:ok, result} =
                ListTables.run(%{base_id: "appTest1"}, %{credentials: credentials})
@@ -56,8 +56,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.ListTablesTest do
         {:error,
          %Jido.Connect.Error.ProviderError{provider: :airtable, message: "Base not found"}}
 
-      Jido.Connect.Airtable.MockClient.stub(list_tables: error)
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
+      MockClient.stub(list_tables: error)
+      credentials = %{airtable_client: MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                ListTables.run(%{base_id: "appInvalid"}, %{credentials: credentials})

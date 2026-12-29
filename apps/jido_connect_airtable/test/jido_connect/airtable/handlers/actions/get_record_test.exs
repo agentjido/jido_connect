@@ -1,14 +1,16 @@
 defmodule Jido.Connect.Airtable.Handlers.Actions.GetRecordTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Airtable.MockClient
+
   alias Jido.Connect.Airtable.Handlers.Actions.GetRecord
   alias Jido.Connect.Airtable.Record
 
   describe "run/2" do
     test "returns record on success" do
       record = Record.new!(%{record_id: "rec1", fields: %{"Name" => "Test Task"}})
-      Jido.Connect.Airtable.MockClient.stub(get_record: {:ok, record})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
+      MockClient.stub(get_record: {:ok, record})
+      credentials = %{airtable_client: MockClient, api_key: "test-token"}
 
       assert {:ok, %{record: result}} =
                GetRecord.run(
@@ -32,8 +34,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.GetRecordTest do
           }
         })
 
-      Jido.Connect.Airtable.MockClient.stub(get_record: {:ok, record})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
+      MockClient.stub(get_record: {:ok, record})
+      credentials = %{airtable_client: MockClient, api_key: "test-token"}
 
       assert {:ok, %{record: result}} =
                GetRecord.run(
@@ -49,8 +51,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.GetRecordTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :airtable, message: "Not found"}}
 
-      Jido.Connect.Airtable.MockClient.stub(get_record: error)
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
+      MockClient.stub(get_record: error)
+      credentials = %{airtable_client: MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                GetRecord.run(

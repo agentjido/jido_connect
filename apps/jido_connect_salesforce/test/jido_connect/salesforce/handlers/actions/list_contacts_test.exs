@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Salesforce.Handlers.Actions.ListContactsTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Salesforce.MockClient
+
   alias Jido.Connect.Salesforce.Handlers.Actions.ListContacts
 
   describe "run/2" do
@@ -12,12 +14,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.ListContactsTest do
 
       pagination = %{total_size: 2, done: true}
 
-      Jido.Connect.Salesforce.MockClient.stub(
-        list_contacts: {:ok, %{items: contacts, pagination: pagination}}
-      )
+      MockClient.stub(list_contacts: {:ok, %{items: contacts, pagination: pagination}})
 
       credentials = %{
-        salesforce_client: Jido.Connect.Salesforce.MockClient,
+        salesforce_client: MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -34,10 +34,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.ListContactsTest do
         {:error,
          %Jido.Connect.Error.ProviderError{provider: :salesforce, message: "Unauthorized"}}
 
-      Jido.Connect.Salesforce.MockClient.stub(list_contacts: error)
+      MockClient.stub(list_contacts: error)
 
       credentials = %{
-        salesforce_client: Jido.Connect.Salesforce.MockClient,
+        salesforce_client: MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }

@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Calendly.Handlers.Actions.GetInviteeTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Calendly.MockClient
+
   alias Jido.Connect.Calendly.Handlers.Actions.GetInvitee
   alias Jido.Connect.Calendly.Invitee
 
@@ -15,8 +17,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.GetInviteeTest do
           timezone: "America/New_York"
         })
 
-      Jido.Connect.Calendly.MockClient.stub(get_invitee: {:ok, invitee})
-      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
+      MockClient.stub(get_invitee: {:ok, invitee})
+      credentials = %{calendly_client: MockClient, api_key: "test-token"}
 
       assert {:ok, %{invitee: result}} =
                GetInvitee.run(
@@ -37,8 +39,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.GetInviteeTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :calendly, message: "Not found"}}
 
-      Jido.Connect.Calendly.MockClient.stub(get_invitee: error)
-      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
+      MockClient.stub(get_invitee: error)
+      credentials = %{calendly_client: MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                GetInvitee.run(

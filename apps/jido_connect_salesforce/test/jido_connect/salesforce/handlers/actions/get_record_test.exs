@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Salesforce.Handlers.Actions.GetRecordTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Salesforce.MockClient
+
   alias Jido.Connect.Salesforce.Handlers.Actions.GetRecord
 
   describe "run/2" do
@@ -11,10 +13,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.GetRecordTest do
         fields: %{"Name" => "Acme Corp", "Industry" => "Technology"}
       }
 
-      Jido.Connect.Salesforce.MockClient.stub(get_record: {:ok, record})
+      MockClient.stub(get_record: {:ok, record})
 
       credentials = %{
-        salesforce_client: Jido.Connect.Salesforce.MockClient,
+        salesforce_client: MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -34,10 +36,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.GetRecordTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :salesforce, message: "Not found"}}
 
-      Jido.Connect.Salesforce.MockClient.stub(get_record: error)
+      MockClient.stub(get_record: error)
 
       credentials = %{
-        salesforce_client: Jido.Connect.Salesforce.MockClient,
+        salesforce_client: MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }

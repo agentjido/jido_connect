@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Salesforce.Handlers.Actions.GetContactTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Salesforce.MockClient
+
   alias Jido.Connect.Salesforce.Handlers.Actions.GetContact
 
   describe "run/2" do
@@ -12,10 +14,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.GetContactTest do
         email: "bella@example.com"
       }
 
-      Jido.Connect.Salesforce.MockClient.stub(get_contact: {:ok, contact})
+      MockClient.stub(get_contact: {:ok, contact})
 
       credentials = %{
-        salesforce_client: Jido.Connect.Salesforce.MockClient,
+        salesforce_client: MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -31,10 +33,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.GetContactTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :salesforce, message: "Not found"}}
 
-      Jido.Connect.Salesforce.MockClient.stub(get_contact: error)
+      MockClient.stub(get_contact: error)
 
       credentials = %{
-        salesforce_client: Jido.Connect.Salesforce.MockClient,
+        salesforce_client: MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }

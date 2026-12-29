@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Airtable.PaginationTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Airtable.MockClient
+
   alias Jido.Connect.Airtable.{Base, Record, Table}
   alias Jido.Connect.Airtable.Client.Response
   alias Jido.Connect.Airtable.Handlers.Actions.{GetRecord, ListBases, ListRecords, ListTables}
@@ -9,8 +11,8 @@ defmodule Jido.Connect.Airtable.PaginationTest do
     test "passes offset through from handler to client" do
       bases = [Base.new!(%{base_id: "app1", name: "Base 1"})]
 
-      Jido.Connect.Airtable.MockClient.stub(list_bases: {:ok, bases})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "token"}
+      MockClient.stub(list_bases: {:ok, bases})
+      credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, result} =
                ListBases.run(%{offset: "itrXXXXX/recXXXXX"}, %{credentials: credentials})
@@ -44,11 +46,9 @@ defmodule Jido.Connect.Airtable.PaginationTest do
     test "handler returns offset for next page" do
       tables = [Table.new!(%{table_id: "tbl1", name: "Table 1"})]
 
-      Jido.Connect.Airtable.MockClient.stub(
-        list_tables: {:ok, %{tables: tables, offset: "itrNext/recNext"}}
-      )
+      MockClient.stub(list_tables: {:ok, %{tables: tables, offset: "itrNext/recNext"}})
 
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "token"}
+      credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, result} =
                ListTables.run(%{base_id: "app1"}, %{credentials: credentials})
@@ -60,8 +60,8 @@ defmodule Jido.Connect.Airtable.PaginationTest do
     test "handler omits offset when no more pages" do
       tables = [Table.new!(%{table_id: "tbl1", name: "Table 1"})]
 
-      Jido.Connect.Airtable.MockClient.stub(list_tables: {:ok, %{tables: tables}})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "token"}
+      MockClient.stub(list_tables: {:ok, %{tables: tables}})
+      credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, result} =
                ListTables.run(%{base_id: "app1"}, %{credentials: credentials})
@@ -95,11 +95,9 @@ defmodule Jido.Connect.Airtable.PaginationTest do
     test "handler returns offset for next page" do
       records = [Record.new!(%{record_id: "rec1", fields: %{"Name" => "A"}})]
 
-      Jido.Connect.Airtable.MockClient.stub(
-        list_records: {:ok, %{records: records, offset: "itrNext/recNext"}}
-      )
+      MockClient.stub(list_records: {:ok, %{records: records, offset: "itrNext/recNext"}})
 
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "token"}
+      credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, result} =
                ListRecords.run(
@@ -114,8 +112,8 @@ defmodule Jido.Connect.Airtable.PaginationTest do
     test "handler omits offset when no more pages" do
       records = [Record.new!(%{record_id: "rec1", fields: %{"Name" => "A"}})]
 
-      Jido.Connect.Airtable.MockClient.stub(list_records: {:ok, %{records: records}})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "token"}
+      MockClient.stub(list_records: {:ok, %{records: records}})
+      credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, result} =
                ListRecords.run(
@@ -174,8 +172,8 @@ defmodule Jido.Connect.Airtable.PaginationTest do
         Record.new!(%{record_id: "rec2", fields: %{"Name" => "Task 2"}})
       ]
 
-      Jido.Connect.Airtable.MockClient.stub(list_records: {:ok, %{records: records}})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "token"}
+      MockClient.stub(list_records: {:ok, %{records: records}})
+      credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, result} =
                ListRecords.run(
@@ -193,8 +191,8 @@ defmodule Jido.Connect.Airtable.PaginationTest do
 
     test "list_bases returns normalized Base structs as maps" do
       bases = [Base.new!(%{base_id: "app1", name: "Test Base"})]
-      Jido.Connect.Airtable.MockClient.stub(list_bases: {:ok, bases})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "token"}
+      MockClient.stub(list_bases: {:ok, bases})
+      credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, result} = ListBases.run(%{}, %{credentials: credentials})
 
@@ -208,8 +206,8 @@ defmodule Jido.Connect.Airtable.PaginationTest do
     test "list_tables returns normalized Table structs as maps" do
       tables = [Table.new!(%{table_id: "tbl1", name: "Tasks"})]
 
-      Jido.Connect.Airtable.MockClient.stub(list_tables: {:ok, %{tables: tables}})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "token"}
+      MockClient.stub(list_tables: {:ok, %{tables: tables}})
+      credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, result} =
                ListTables.run(%{base_id: "app1"}, %{credentials: credentials})
@@ -223,8 +221,8 @@ defmodule Jido.Connect.Airtable.PaginationTest do
 
     test "get_record returns normalized Record struct as map" do
       record = Record.new!(%{record_id: "rec1", fields: %{"Name" => "Test"}})
-      Jido.Connect.Airtable.MockClient.stub(get_record: {:ok, record})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "token"}
+      MockClient.stub(get_record: {:ok, record})
+      credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, %{record: result}} =
                GetRecord.run(

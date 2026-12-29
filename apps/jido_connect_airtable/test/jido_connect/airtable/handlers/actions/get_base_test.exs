@@ -1,14 +1,16 @@
 defmodule Jido.Connect.Airtable.Handlers.Actions.GetBaseTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Airtable.MockClient
+
   alias Jido.Connect.Airtable.Base
   alias Jido.Connect.Airtable.Handlers.Actions.GetBase
 
   describe "run/2" do
     test "returns base on success" do
       base = Base.new!(%{base_id: "appTest1", name: "Test Base"})
-      Jido.Connect.Airtable.MockClient.stub(get_base: {:ok, base})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
+      MockClient.stub(get_base: {:ok, base})
+      credentials = %{airtable_client: MockClient, api_key: "test-token"}
 
       assert {:ok, %{base: result}} =
                GetBase.run(%{base_id: "appTest1"}, %{credentials: credentials})
@@ -30,8 +32,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.GetBaseTest do
           }
         })
 
-      Jido.Connect.Airtable.MockClient.stub(get_base: {:ok, base})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
+      MockClient.stub(get_base: {:ok, base})
+      credentials = %{airtable_client: MockClient, api_key: "test-token"}
 
       assert {:ok, %{base: result}} =
                GetBase.run(%{base_id: "appTest1"}, %{credentials: credentials})
@@ -44,8 +46,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.GetBaseTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :airtable, message: "Not found"}}
 
-      Jido.Connect.Airtable.MockClient.stub(get_base: error)
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
+      MockClient.stub(get_base: error)
+      credentials = %{airtable_client: MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                GetBase.run(%{base_id: "appInvalid"}, %{credentials: credentials})

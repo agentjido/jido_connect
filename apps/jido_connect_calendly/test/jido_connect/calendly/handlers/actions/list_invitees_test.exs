@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Calendly.Handlers.Actions.ListInviteesTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Calendly.MockClient
+
   alias Jido.Connect.Calendly.Handlers.Actions.ListInvitees
   alias Jido.Connect.Calendly.Invitee
   alias Jido.Connect.Calendly.Pagination
@@ -26,11 +28,9 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.ListInviteesTest do
           count: 2
         })
 
-      Jido.Connect.Calendly.MockClient.stub(
-        list_invitees: {:ok, %{items: invitees, pagination: pagination}}
-      )
+      MockClient.stub(list_invitees: {:ok, %{items: invitees, pagination: pagination}})
 
-      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
+      credentials = %{calendly_client: MockClient, api_key: "test-token"}
 
       assert {:ok, result} =
                ListInvitees.run(
@@ -51,8 +51,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.ListInviteesTest do
         })
       ]
 
-      Jido.Connect.Calendly.MockClient.stub(list_invitees: {:ok, %{items: invitees}})
-      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
+      MockClient.stub(list_invitees: {:ok, %{items: invitees}})
+      credentials = %{calendly_client: MockClient, api_key: "test-token"}
 
       assert {:ok, result} =
                ListInvitees.run(
@@ -68,8 +68,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.ListInviteesTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :calendly, message: "Not found"}}
 
-      Jido.Connect.Calendly.MockClient.stub(list_invitees: error)
-      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
+      MockClient.stub(list_invitees: error)
+      credentials = %{calendly_client: MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                ListInvitees.run(

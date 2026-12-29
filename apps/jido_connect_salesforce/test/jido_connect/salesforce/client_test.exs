@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Salesforce.ClientTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Salesforce.MockClient
+
   alias Jido.Connect.Salesforce.Client
 
   setup do
@@ -9,8 +11,8 @@ defmodule Jido.Connect.Salesforce.ClientTest do
   end
 
   test "resolve returns injected client module" do
-    assert Client.resolve(%{salesforce_client: Jido.Connect.Salesforce.MockClient}) ==
-             Jido.Connect.Salesforce.MockClient
+    assert Client.resolve(%{salesforce_client: MockClient}) ==
+             MockClient
   end
 
   test "resolve returns default client module when no injection" do

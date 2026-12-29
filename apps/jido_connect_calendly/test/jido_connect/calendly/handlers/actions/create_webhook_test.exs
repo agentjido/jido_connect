@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Calendly.Handlers.Actions.CreateWebhookTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Calendly.MockClient
+
   alias Jido.Connect.Calendly.Handlers.Actions.CreateWebhook
   alias Jido.Connect.Calendly.WebhookSubscription
 
@@ -16,8 +18,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.CreateWebhookTest do
           state: "active"
         })
 
-      Jido.Connect.Calendly.MockClient.stub(create_webhook: {:ok, webhook})
-      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
+      MockClient.stub(create_webhook: {:ok, webhook})
+      credentials = %{calendly_client: MockClient, api_key: "test-token"}
 
       assert {:ok, %{webhook: result}} =
                CreateWebhook.run(
@@ -41,8 +43,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.CreateWebhookTest do
         {:error,
          %Jido.Connect.Error.ProviderError{provider: :calendly, message: "Invalid request"}}
 
-      Jido.Connect.Calendly.MockClient.stub(create_webhook: error)
-      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
+      MockClient.stub(create_webhook: error)
+      credentials = %{calendly_client: MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                CreateWebhook.run(

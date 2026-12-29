@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Airtable.Client.ParamsTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Airtable.MockClient
+
   alias Jido.Connect.Airtable.Handlers.Actions.ListRecords
   alias Jido.Connect.Airtable.Record
 
@@ -8,8 +10,8 @@ defmodule Jido.Connect.Airtable.Client.ParamsTest do
     test "filter_by_formula is accepted by handler" do
       records = [Record.new!(%{record_id: "rec1", fields: %{"Status" => "Active"}})]
 
-      Jido.Connect.Airtable.MockClient.stub(list_records: {:ok, %{records: records}})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "token"}
+      MockClient.stub(list_records: {:ok, %{records: records}})
+      credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, result} =
                ListRecords.run(
@@ -30,8 +32,8 @@ defmodule Jido.Connect.Airtable.Client.ParamsTest do
         Record.new!(%{record_id: "rec2", fields: %{"Name" => "B"}})
       ]
 
-      Jido.Connect.Airtable.MockClient.stub(list_records: {:ok, %{records: records}})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "token"}
+      MockClient.stub(list_records: {:ok, %{records: records}})
+      credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, result} =
                ListRecords.run(
@@ -49,8 +51,8 @@ defmodule Jido.Connect.Airtable.Client.ParamsTest do
     test "multi-field sort is accepted by handler" do
       records = [Record.new!(%{record_id: "rec1", fields: %{"Name" => "A"}})]
 
-      Jido.Connect.Airtable.MockClient.stub(list_records: {:ok, %{records: records}})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "token"}
+      MockClient.stub(list_records: {:ok, %{records: records}})
+      credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, result} =
                ListRecords.run(
@@ -71,8 +73,8 @@ defmodule Jido.Connect.Airtable.Client.ParamsTest do
     test "fields selection is accepted by handler" do
       records = [Record.new!(%{record_id: "rec1", fields: %{"Name" => "A"}})]
 
-      Jido.Connect.Airtable.MockClient.stub(list_records: {:ok, %{records: records}})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "token"}
+      MockClient.stub(list_records: {:ok, %{records: records}})
+      credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, result} =
                ListRecords.run(
@@ -90,8 +92,8 @@ defmodule Jido.Connect.Airtable.Client.ParamsTest do
     test "view param is accepted by handler" do
       records = [Record.new!(%{record_id: "rec1", fields: %{"Name" => "A"}})]
 
-      Jido.Connect.Airtable.MockClient.stub(list_records: {:ok, %{records: records}})
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "token"}
+      MockClient.stub(list_records: {:ok, %{records: records}})
+      credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, result} =
                ListRecords.run(
@@ -109,11 +111,9 @@ defmodule Jido.Connect.Airtable.Client.ParamsTest do
     test "combined filter, sort, fields, and pagination are accepted" do
       records = [Record.new!(%{record_id: "rec1", fields: %{"Name" => "A"}})]
 
-      Jido.Connect.Airtable.MockClient.stub(
-        list_records: {:ok, %{records: records, offset: "itrNext/recNext"}}
-      )
+      MockClient.stub(list_records: {:ok, %{records: records, offset: "itrNext/recNext"}})
 
-      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "token"}
+      credentials = %{airtable_client: MockClient, api_key: "token"}
 
       assert {:ok, result} =
                ListRecords.run(

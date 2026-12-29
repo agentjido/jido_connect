@@ -1,14 +1,16 @@
 defmodule Jido.Connect.Salesforce.Handlers.Actions.UpdateLeadTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Salesforce.MockClient
+
   alias Jido.Connect.Salesforce.Handlers.Actions.UpdateLead
 
   describe "run/2" do
     test "returns lead_id and success on update" do
-      Jido.Connect.Salesforce.MockClient.stub(update_lead: {:ok, %{success: true}})
+      MockClient.stub(update_lead: {:ok, %{success: true}})
 
       credentials = %{
-        salesforce_client: Jido.Connect.Salesforce.MockClient,
+        salesforce_client: MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -28,10 +30,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.UpdateLeadTest do
            message: "INVALID_FIELD"
          }}
 
-      Jido.Connect.Salesforce.MockClient.stub(update_lead: error)
+      MockClient.stub(update_lead: error)
 
       credentials = %{
-        salesforce_client: Jido.Connect.Salesforce.MockClient,
+        salesforce_client: MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }

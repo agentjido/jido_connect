@@ -1,6 +1,8 @@
 defmodule Jido.Connect.HubSpot.Handlers.Actions.CreateNoteTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.HubSpot.MockClient
+
   alias Jido.Connect.HubSpot.Handlers.Actions.CreateNote
   alias Jido.Connect.HubSpot.Note
 
@@ -14,8 +16,8 @@ defmodule Jido.Connect.HubSpot.Handlers.Actions.CreateNoteTest do
           deal_ids: ["301"]
         })
 
-      Jido.Connect.HubSpot.MockClient.stub(create_note: {:ok, note})
-      credentials = %{hubspot_client: Jido.Connect.HubSpot.MockClient, api_key: "test-token"}
+      MockClient.stub(create_note: {:ok, note})
+      credentials = %{hubspot_client: MockClient, api_key: "test-token"}
 
       assert {:ok, %{note: result}} =
                CreateNote.run(
@@ -31,8 +33,8 @@ defmodule Jido.Connect.HubSpot.Handlers.Actions.CreateNoteTest do
 
     test "returns note without associations" do
       note = Note.new!(%{note_id: "602", body: "Standalone note."})
-      Jido.Connect.HubSpot.MockClient.stub(create_note: {:ok, note})
-      credentials = %{hubspot_client: Jido.Connect.HubSpot.MockClient, api_key: "test-token"}
+      MockClient.stub(create_note: {:ok, note})
+      credentials = %{hubspot_client: MockClient, api_key: "test-token"}
 
       assert {:ok, %{note: result}} =
                CreateNote.run(%{body: "Standalone note."}, %{credentials: credentials})
@@ -46,8 +48,8 @@ defmodule Jido.Connect.HubSpot.Handlers.Actions.CreateNoteTest do
         {:error,
          %Jido.Connect.Error.ProviderError{provider: :hubspot, message: "Validation error"}}
 
-      Jido.Connect.HubSpot.MockClient.stub(create_note: error)
-      credentials = %{hubspot_client: Jido.Connect.HubSpot.MockClient, api_key: "test-token"}
+      MockClient.stub(create_note: error)
+      credentials = %{hubspot_client: MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                CreateNote.run(%{body: ""}, %{credentials: credentials})

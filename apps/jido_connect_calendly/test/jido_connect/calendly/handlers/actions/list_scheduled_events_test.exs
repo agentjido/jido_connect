@@ -1,6 +1,8 @@
 defmodule Jido.Connect.Calendly.Handlers.Actions.ListScheduledEventsTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.Calendly.MockClient
+
   alias Jido.Connect.Calendly.Handlers.Actions.ListScheduledEvents
   alias Jido.Connect.Calendly.Pagination
   alias Jido.Connect.Calendly.ScheduledEvent
@@ -26,11 +28,9 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.ListScheduledEventsTest do
           count: 2
         })
 
-      Jido.Connect.Calendly.MockClient.stub(
-        list_scheduled_events: {:ok, %{items: events, pagination: pagination}}
-      )
+      MockClient.stub(list_scheduled_events: {:ok, %{items: events, pagination: pagination}})
 
-      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
+      credentials = %{calendly_client: MockClient, api_key: "test-token"}
 
       assert {:ok, result} = ListScheduledEvents.run(%{}, %{credentials: credentials})
       assert length(result.scheduled_events) == 2
@@ -40,8 +40,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.ListScheduledEventsTest do
 
     test "returns scheduled events without pagination" do
       events = [ScheduledEvent.new!(%{uri: "https://api.calendly.com/scheduled_events/ev1"})]
-      Jido.Connect.Calendly.MockClient.stub(list_scheduled_events: {:ok, %{items: events}})
-      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
+      MockClient.stub(list_scheduled_events: {:ok, %{items: events}})
+      credentials = %{calendly_client: MockClient, api_key: "test-token"}
 
       assert {:ok, result} = ListScheduledEvents.run(%{}, %{credentials: credentials})
       assert length(result.scheduled_events) == 1
@@ -49,8 +49,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.ListScheduledEventsTest do
     end
 
     test "passes date filters to client" do
-      Jido.Connect.Calendly.MockClient.stub(list_scheduled_events: {:ok, %{items: []}})
-      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
+      MockClient.stub(list_scheduled_events: {:ok, %{items: []}})
+      credentials = %{calendly_client: MockClient, api_key: "test-token"}
 
       assert {:ok, _} =
                ListScheduledEvents.run(
@@ -67,8 +67,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.ListScheduledEventsTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :calendly, message: "Unauthorized"}}
 
-      Jido.Connect.Calendly.MockClient.stub(list_scheduled_events: error)
-      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
+      MockClient.stub(list_scheduled_events: error)
+      credentials = %{calendly_client: MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                ListScheduledEvents.run(%{}, %{credentials: credentials})
