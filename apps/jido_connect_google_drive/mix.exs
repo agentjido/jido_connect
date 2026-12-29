@@ -16,7 +16,7 @@ defmodule JidoConnectGoogleDrive.MixProject do
       docs: docs(),
       source_url: "https://github.com/agentjido/jido_connect",
       test_load_filters: [&load_test?/1],
-      test_ignore_filters: [~r/test\/plumbline\//],
+      test_ignore_filters: [~r/test\/support\//, ~r/test\/plumbline\//],
       test_coverage: test_coverage(),
       deps: deps(),
       aliases: aliases()

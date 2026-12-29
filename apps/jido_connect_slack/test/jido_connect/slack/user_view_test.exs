@@ -1,6 +1,5 @@
 defmodule Jido.Connect.Slack.UserViewTest do
-  # Not async: the action tests point the package's Req options at a stub.
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.{Error, WebhookDelivery}
@@ -229,18 +228,7 @@ defmodule Jido.Connect.Slack.UserViewTest do
     setup {Req.Test, :verify_on_exit!}
 
     setup do
-      Application.put_env(:jido_connect_slack, :slack_req_options, plug: {Req.Test, __MODULE__})
-
-      Application.put_env(:jido_connect_slack, :slack_oauth_req_options,
-        plug: {Req.Test, __MODULE__.OAuth}
-      )
-
-      on_exit(fn ->
-        Application.delete_env(:jido_connect_slack, :slack_req_options)
-        Application.delete_env(:jido_connect_slack, :slack_oauth_req_options)
-      end)
-
-      Req.Test.stub(__MODULE__.OAuth, fn conn ->
+      Req.Test.stub(:slack_oauth, fn conn ->
         Req.Test.json(conn, SyntheticFixture.body!("oauth_v2_access_bot_and_user"))
       end)
 
@@ -324,7 +312,7 @@ defmodule Jido.Connect.Slack.UserViewTest do
     defp stub_recording(authorization, fixture) do
       test_pid = self()
 
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:slack_api, fn conn ->
         [sent] = Plug.Conn.get_req_header(conn, "authorization")
         send(test_pid, {:slack_request, conn.request_path, sent})
 

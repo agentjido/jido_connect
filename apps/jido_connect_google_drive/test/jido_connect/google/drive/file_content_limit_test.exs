@@ -17,7 +17,15 @@ defmodule Jido.Connect.Google.Drive.FileContentLimitTest do
 
   setup {Req.Test, :verify_on_exit!}
 
+  # Restores the values the test helper set, which other Drive tests read.
   setup do
+    keys = [
+      jido_connect_google_drive: :google_drive_api_base_url,
+      jido_connect_google: :google_req_options
+    ]
+
+    previous = for {app, key} <- keys, do: {app, key, Application.fetch_env(app, key)}
+
     Application.put_env(
       :jido_connect_google_drive,
       :google_drive_api_base_url,
@@ -27,8 +35,12 @@ defmodule Jido.Connect.Google.Drive.FileContentLimitTest do
     Application.put_env(:jido_connect_google, :google_req_options, plug: {Req.Test, __MODULE__})
 
     on_exit(fn ->
-      Application.delete_env(:jido_connect_google_drive, :google_drive_api_base_url)
-      Application.delete_env(:jido_connect_google, :google_req_options)
+      for {app, key, value} <- previous do
+        case value do
+          {:ok, value} -> Application.put_env(app, key, value)
+          :error -> Application.delete_env(app, key)
+        end
+      end
     end)
   end
 

@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Slack.ConversationHistoryTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Slack
   alias Jido.Connect.Slack.Actions
@@ -30,13 +30,10 @@ defmodule Jido.Connect.Slack.ConversationHistoryTest do
   setup {Req.Test, :verify_on_exit!}
 
   setup do
-    Application.put_env(:jido_connect_slack, :slack_req_options, plug: {Req.Test, __MODULE__})
-    on_exit(fn -> Application.delete_env(:jido_connect_slack, :slack_req_options) end)
-
     test_pid = self()
 
     stub_fixture = fn name ->
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:slack_api, fn conn ->
         send(test_pid, {:slack_request, URI.decode_query(conn.query_string)})
         Req.Test.json(conn, LiveSmoke.fixture!(:slack, name))
       end)

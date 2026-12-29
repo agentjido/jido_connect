@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Slack.OAuthTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.{Error, Sanitizer}
@@ -7,16 +7,6 @@ defmodule Jido.Connect.Slack.OAuthTest do
   alias Jido.Connect.Slack.TestSupport.SyntheticFixture
 
   setup {Req.Test, :verify_on_exit!}
-
-  setup do
-    Application.put_env(:jido_connect_slack, :slack_oauth_req_options,
-      plug: {Req.Test, __MODULE__}
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_slack, :slack_oauth_req_options)
-    end)
-  end
 
   test "builds authorize URL" do
     url =
@@ -173,7 +163,7 @@ defmodule Jido.Connect.Slack.OAuthTest do
   end
 
   test "normalizes Slack OAuth API and HTTP errors" do
-    Req.Test.stub(__MODULE__, fn
+    Req.Test.stub(:slack_oauth, fn
       %{request_path: "/api-error"} = conn ->
         Req.Test.json(conn, SyntheticFixture.body!("oauth_v2_access_invalid_client_id"))
 
@@ -213,7 +203,7 @@ defmodule Jido.Connect.Slack.OAuthTest do
   # no token at all, since its authed_user has only an ID.
   test "normalizes successful token responses without any token" do
     body = SyntheticFixture.body!("oauth_v2_access_bot_only") |> Map.delete("access_token")
-    Req.Test.stub(__MODULE__, &Req.Test.json(&1, body))
+    Req.Test.stub(:slack_oauth, &Req.Test.json(&1, body))
 
     assert {:error,
             %Error.ProviderError{
@@ -534,7 +524,7 @@ defmodule Jido.Connect.Slack.OAuthTest do
   defp stub_oauth(name) do
     test_pid = self()
 
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_oauth, fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       authorization = Plug.Conn.get_req_header(conn, "authorization")
       send(test_pid, {:oauth_request, conn.method, authorization, URI.decode_query(body)})

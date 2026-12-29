@@ -24,3 +24,7 @@ Application.put_all_env(stub_env)
 ExUnit.after_suite(fn _ ->
   for {app, env} <- stub_env, {key, _value} <- env, do: Application.delete_env(app, key)
 end)
+
+unless Code.ensure_loaded?(Jido.Connect.Google.Drive.TestSupport.ActionRuntime) do
+  Code.require_file("support/action_runtime.ex", __DIR__)
+end

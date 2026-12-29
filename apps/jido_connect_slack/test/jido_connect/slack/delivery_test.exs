@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Slack.DeliveryTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Slack.Client
 
@@ -30,11 +30,6 @@ defmodule Jido.Connect.Slack.DeliveryTest do
   @channel "C0CEEB41FU0"
   @thread_ts "1793371034.447499"
   @link "https://example.com/jido-connect/delivery-check"
-
-  setup do
-    Application.put_env(:jido_connect_slack, :slack_req_options, plug: {Req.Test, __MODULE__})
-    on_exit(fn -> Application.delete_env(:jido_connect_slack, :slack_req_options) end)
-  end
 
   describe "slack.conversation.open" do
     test "a lease without slack_client reaches conversations.open with the supplied user" do
@@ -434,7 +429,7 @@ defmodule Jido.Connect.Slack.DeliveryTest do
   defp stub_response(respond) do
     test_pid = self()
 
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       send(test_pid, {:slack_request, conn.method, conn.request_path, Jason.decode!(body)})
       respond.(conn)

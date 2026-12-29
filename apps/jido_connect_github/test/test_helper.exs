@@ -1,5 +1,9 @@
 ExUnit.start()
 
+unless Code.ensure_loaded?(Jido.Connect.GitHub.TestSupport.ActionRuntime) do
+  Code.require_file("support/action_runtime.ex", __DIR__)
+end
+
 # Client tests stub each API under one Req.Test name. Req.Test keeps a stub
 # with the test process that defines it, so async tests never see another
 # test's stub.
