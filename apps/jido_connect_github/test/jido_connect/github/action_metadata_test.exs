@@ -1,6 +1,8 @@
 defmodule Jido.Connect.GitHub.ActionMetadataTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect.GitHub
+
   alias Jido.Connect.GitHub.Actions
 
   test "generated action metadata tracks the DSL action" do
@@ -16,7 +18,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :create
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.CreateIssue.name() == "github_issue_create"
 
     assert Actions.CreateIssue.description() ==
@@ -36,7 +38,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :update
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.AddIssueLabels.name() == "github_issue_label_add"
   end
 
@@ -53,7 +55,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :update
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.RemoveIssueLabel.name() == "github_issue_label_remove"
   end
 
@@ -70,7 +72,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :update
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.AssignIssue.name() == "github_issue_assign"
   end
 
@@ -88,7 +90,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :create
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.CreateIssueComment.name() == "github_issue_comment_create"
   end
 
@@ -113,7 +115,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :list
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.ListIssueComments.name() == "github_issue_comment_list"
   end
 
@@ -142,7 +144,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :update
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.UpdateIssue.name() == "github_issue_update"
   end
 
@@ -169,7 +171,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :list
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.ListPullRequests.name() == "github_pull_request_list"
   end
 
@@ -185,7 +187,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :list
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.ListBranches.name() == "github_branch_list"
   end
 
@@ -202,7 +204,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :create
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.CreateBranch.name() == "github_branch_create"
   end
 
@@ -218,7 +220,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :list
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.ListCommits.name() == "github_commit_list"
   end
 
@@ -243,7 +245,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :get
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.CompareRefs.name() == "github_ref_compare"
   end
 
@@ -275,7 +277,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :read
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.ReadFile.name() == "github_file_read"
   end
 
@@ -312,7 +314,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :update
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.UpdateFile.name() == "github_file_update"
   end
 
@@ -342,7 +344,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.resource == :repository
     assert projection.verb == :search
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.SearchRepositories.name() == "github_repo_search"
   end
 
@@ -372,7 +374,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :search
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.SearchIssues.name() == "github_issue_search"
   end
 
@@ -398,7 +400,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :list
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.ListWorkflowRuns.name() == "github_workflow_run_list"
   end
 
@@ -414,7 +416,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :list
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
 
     assert Actions.ListWorkflowRunJobs.name() ==
              "github_workflow_run_job_list"
@@ -432,7 +434,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :list
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.ListReleases.name() == "github_release_list"
   end
 
@@ -477,7 +479,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :create
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.CreateRelease.name() == "github_release_create"
   end
 
@@ -518,7 +520,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :upload
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.UploadReleaseAsset.name() == "github_release_asset_upload"
   end
 
@@ -542,7 +544,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :dispatch
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
 
     assert Actions.RerunWorkflowRun.name() ==
              "github_workflow_run_rerun"
@@ -567,7 +569,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :cancel
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
 
     assert Actions.CancelWorkflowRun.name() ==
              "github_workflow_run_cancel"
@@ -586,7 +588,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :dispatch
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.DispatchWorkflow.name() == "github_workflow_dispatch"
   end
 
@@ -602,7 +604,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :get
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.GetPullRequest.name() == "github_pull_request_get"
   end
 
@@ -618,7 +620,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :list
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
 
     assert Actions.ListPullRequestFiles.name() ==
              "github_pull_request_file_list"
@@ -649,7 +651,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :create
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.CreatePullRequest.name() == "github_pull_request_create"
   end
 
@@ -677,7 +679,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :update
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.UpdatePullRequest.name() == "github_pull_request_update"
   end
 
@@ -709,7 +711,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :update
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
 
     assert Actions.RequestPullRequestReviewers.name() ==
              "github_pull_request_reviewers_request"
@@ -754,7 +756,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :create
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
 
     assert Actions.CreatePullRequestReviewComment.name() ==
              "github_pull_request_review_comment_create"
@@ -782,7 +784,7 @@ defmodule Jido.Connect.GitHub.ActionMetadataTest do
     assert projection.verb == :merge
     assert projection.policies == [:repo_access]
     assert projection.auth_profiles == [:user, :installation]
-    assert projection.scope_resolver == Jido.Connect.GitHub.ScopeResolver
+    assert projection.scope_resolver == GitHub.ScopeResolver
     assert Actions.MergePullRequest.name() == "github_pull_request_merge"
   end
 end

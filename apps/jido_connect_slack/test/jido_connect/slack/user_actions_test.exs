@@ -3,8 +3,8 @@ defmodule Jido.Connect.Slack.UserActionsTest do
 
   import Jido.Connect.Slack.TestSupport.ActionRuntime
 
-  alias Jido.Connect.Slack.Actions
   alias Jido.Connect
+  alias Jido.Connect.Slack.Actions
 
   test "generated auth test action delegates through integration runtime" do
     {context, lease} = context_and_lease()

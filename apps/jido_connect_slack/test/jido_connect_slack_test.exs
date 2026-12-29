@@ -1,8 +1,8 @@
 defmodule Jido.Connect.SlackTest do
   use ExUnit.Case, async: true
 
-  alias Jido.Connect.Slack
   alias Jido.Connect
+  alias Jido.Connect.Slack
 
   test "Slack integration declares first actions" do
     spec = Slack.integration()

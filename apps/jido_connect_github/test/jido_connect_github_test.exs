@@ -1,15 +1,16 @@
 defmodule Jido.Connect.GitHubTest do
   use ExUnit.Case, async: true
 
+  alias Jido.Connect
+  alias Jido.Connect.GitHub
   alias Jido.Connect.GitHub.Actions
   alias Jido.Connect.GitHub.Sensors.NewIssues
   alias Jido.Connect.GitHub.Sensors.PullRequestWebhook
   alias Jido.Connect.GitHub.Sensors.UpdatedPullRequests
   alias Jido.Connect.GitHub.Sensors.WorkflowRunUpdates
-  alias Jido.Connect
 
   test "GitHub integration declares first actions and poll trigger" do
-    spec = Jido.Connect.GitHub.integration()
+    spec = GitHub.integration()
 
     assert spec.id == :github
     assert spec.package == :jido_connect_github
@@ -29,7 +30,7 @@ defmodule Jido.Connect.GitHubTest do
               verb: :list,
               mutation?: false,
               auth_profiles: [:user, :installation],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.repo.list")
 
@@ -40,7 +41,7 @@ defmodule Jido.Connect.GitHubTest do
               verb: :list,
               mutation?: false,
               auth_profiles: [:installation],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.installation_repository.list")
 
@@ -51,7 +52,7 @@ defmodule Jido.Connect.GitHubTest do
               verb: :get,
               mutation?: false,
               auth_profiles: [:user, :installation],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.repo.get")
 
@@ -63,7 +64,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: false,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.branch.list")
 
@@ -76,7 +77,7 @@ defmodule Jido.Connect.GitHubTest do
               confirmation: :always,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.branch.create")
 
@@ -88,7 +89,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: false,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.ref.compare")
 
@@ -100,7 +101,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: false,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.file.read")
 
@@ -113,7 +114,7 @@ defmodule Jido.Connect.GitHubTest do
               confirmation: :always,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.file.update")
 
@@ -125,7 +126,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: false,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.issue.list")
 
@@ -140,7 +141,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: true,
               confirmation: :required_for_ai,
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} = Connect.action(spec, "github.issue.label.add")
 
     assert {:ok,
@@ -151,7 +152,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: true,
               confirmation: :required_for_ai,
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} = Connect.action(spec, "github.issue.label.remove")
 
     assert {:ok,
@@ -162,7 +163,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: true,
               confirmation: :required_for_ai,
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} = Connect.action(spec, "github.issue.assign")
 
     assert {:ok,
@@ -173,7 +174,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: false,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.pull_request.list")
 
@@ -185,7 +186,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: false,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.pull_request_file.list")
 
@@ -197,7 +198,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: false,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.issue.search")
 
@@ -209,7 +210,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: false,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.workflow_run.list")
 
@@ -221,7 +222,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: false,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.release.list")
 
@@ -234,7 +235,7 @@ defmodule Jido.Connect.GitHubTest do
               confirmation: :always,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.release.create")
 
@@ -247,7 +248,7 @@ defmodule Jido.Connect.GitHubTest do
               confirmation: :always,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.release_asset.upload")
 
@@ -259,7 +260,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: false,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.workflow_run.job.list")
 
@@ -272,7 +273,7 @@ defmodule Jido.Connect.GitHubTest do
               confirmation: :always,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.workflow_run.rerun")
 
@@ -285,7 +286,7 @@ defmodule Jido.Connect.GitHubTest do
               confirmation: :always,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.workflow_run.cancel")
 
@@ -298,7 +299,7 @@ defmodule Jido.Connect.GitHubTest do
               confirmation: :always,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.workflow.dispatch")
 
@@ -310,7 +311,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: false,
               auth_profiles: [:user, :installation],
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.action(spec, "github.pull_request.get")
 
@@ -322,7 +323,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: true,
               confirmation: :required_for_ai,
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} = Connect.action(spec, "github.pull_request.create")
 
     assert {:ok,
@@ -333,7 +334,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: true,
               confirmation: :required_for_ai,
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} = Connect.action(spec, "github.pull_request.update")
 
     assert {:ok,
@@ -344,7 +345,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: true,
               confirmation: :required_for_ai,
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} = Connect.action(spec, "github.pull_request.reviewers.request")
 
     assert {:ok,
@@ -355,7 +356,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: true,
               confirmation: :required_for_ai,
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} = Connect.action(spec, "github.pull_request.review_comment.create")
 
     assert {:ok,
@@ -366,7 +367,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: true,
               confirmation: :always,
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} = Connect.action(spec, "github.pull_request.merge")
 
     assert {:ok,
@@ -377,7 +378,7 @@ defmodule Jido.Connect.GitHubTest do
               mutation?: true,
               confirmation: :required_for_ai,
               policies: [:repo_access],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} = Connect.action(spec, "github.issue.update")
 
     assert {:ok,
@@ -387,7 +388,7 @@ defmodule Jido.Connect.GitHubTest do
               verb: :create,
               mutation?: true,
               confirmation: :required_for_ai,
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} = Connect.action(spec, "github.issue_comment.create")
 
     assert {:ok,
@@ -396,7 +397,7 @@ defmodule Jido.Connect.GitHubTest do
               resource: :comment,
               verb: :list,
               mutation?: false,
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} = Connect.action(spec, "github.issue_comment.list")
 
     assert {:ok,
@@ -405,7 +406,7 @@ defmodule Jido.Connect.GitHubTest do
               kind: :poll,
               checkpoint: :updated_at,
               auth_profiles: [:user, :installation],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.trigger(spec, "github.issue.new")
 
@@ -416,7 +417,7 @@ defmodule Jido.Connect.GitHubTest do
               checkpoint: :updated_at,
               dedupe: %{key: [:repo, :pull_number, :updated_at]},
               auth_profiles: [:user, :installation],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.trigger(spec, "github.pull_request.updated")
 
@@ -427,7 +428,7 @@ defmodule Jido.Connect.GitHubTest do
               checkpoint: :updated_at,
               dedupe: %{key: [:repo, :workflow_run_id, :updated_at]},
               auth_profiles: [:user, :installation],
-              scope_resolver: Jido.Connect.GitHub.ScopeResolver
+              scope_resolver: GitHub.ScopeResolver
             }} =
              Connect.trigger(spec, "github.workflow_run.updated")
 
@@ -458,7 +459,7 @@ defmodule Jido.Connect.GitHubTest do
              Jido.Connect.GitHub
            ]
 
-    assert Jido.Connect.GitHub.jido_action_modules() == [
+    assert GitHub.jido_action_modules() == [
              Actions.GetUser,
              Actions.ListUserInstallations,
              Actions.ListUserInstallationRepositories,
@@ -506,14 +507,14 @@ defmodule Jido.Connect.GitHubTest do
              Actions.ListIssueComments
            ]
 
-    assert Jido.Connect.GitHub.jido_sensor_modules() == [
+    assert GitHub.jido_sensor_modules() == [
              NewIssues,
              UpdatedPullRequests,
              WorkflowRunUpdates,
              PullRequestWebhook
            ]
 
-    assert Jido.Connect.GitHub.jido_plugin_module() == Jido.Connect.GitHub.Plugin
+    assert GitHub.jido_plugin_module() == GitHub.Plugin
 
     assert %Connect.Catalog.Manifest{
              id: :github,
@@ -572,9 +573,9 @@ defmodule Jido.Connect.GitHubTest do
                  WorkflowRunUpdates,
                  PullRequestWebhook
                ],
-               plugin: Jido.Connect.GitHub.Plugin
+               plugin: GitHub.Plugin
              }
-           } = Jido.Connect.GitHub.jido_connect_manifest()
+           } = GitHub.jido_connect_manifest()
 
     assert {:module, Actions.ListIssues} =
              Code.ensure_loaded(Actions.ListIssues)
@@ -675,8 +676,8 @@ defmodule Jido.Connect.GitHubTest do
     assert {:module, WorkflowRunUpdates} =
              Code.ensure_loaded(WorkflowRunUpdates)
 
-    assert {:module, Jido.Connect.GitHub.Plugin} =
-             Code.ensure_loaded(Jido.Connect.GitHub.Plugin)
+    assert {:module, GitHub.Plugin} =
+             Code.ensure_loaded(GitHub.Plugin)
 
     assert function_exported?(Actions.ListIssues, :run, 2)
     assert function_exported?(Actions.ListRepositories, :run, 2)
@@ -711,7 +712,7 @@ defmodule Jido.Connect.GitHubTest do
     assert function_exported?(NewIssues, :init, 2)
     assert function_exported?(UpdatedPullRequests, :init, 2)
     assert function_exported?(WorkflowRunUpdates, :init, 2)
-    assert function_exported?(Jido.Connect.GitHub.Plugin, :plugin_spec, 1)
+    assert function_exported?(GitHub.Plugin, :plugin_spec, 1)
   end
 
   test "the Hozen collection catalog exists and every operation is read only" do

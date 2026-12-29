@@ -3,9 +3,9 @@ defmodule Jido.Connect.Google.Drive.FileActionsTest do
 
   import Jido.Connect.Google.Drive.TestSupport.ActionRuntime
 
-  alias Jido.Connect.Google.Drive.TestSupport.FakeDriveClient
   alias Jido.Connect
   alias Jido.Connect.Google.Drive
+  alias Jido.Connect.Google.Drive.TestSupport.FakeDriveClient
 
   @starred_file_id "1JphxvbpUOuOhN326OEz9UnJqtAy99n4l"
   @unstarred_file_id "1cihn1Qw5ruqogYtAdjOkPWeA3f2KhwK-"

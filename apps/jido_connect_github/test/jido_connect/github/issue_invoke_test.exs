@@ -4,13 +4,14 @@ defmodule Jido.Connect.GitHub.IssueInvokeTest do
   import Jido.Connect.GitHub.TestSupport.ActionRuntime
 
   alias Jido.Connect
+  alias Jido.Connect.GitHub
 
   test "invokes GitHub create issue action through injected client and lease" do
     {context, lease} = context_and_lease()
 
     assert {:ok, %{number: 2, title: "Bug", state: "open"}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue.create",
                %{repo: "org/repo", title: "Bug"},
                context: context,
@@ -29,7 +30,7 @@ defmodule Jido.Connect.GitHub.IssueInvokeTest do
               ]
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue.label.add",
                %{repo: "org/repo", issue_number: 2, labels: ["bug", "triage"]},
                context: context,
@@ -42,7 +43,7 @@ defmodule Jido.Connect.GitHub.IssueInvokeTest do
 
     assert {:ok, %{labels: [%{name: "triage", color: "ededed"}]}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue.label.remove",
                %{repo: "org/repo", issue_number: 2, label: "bug"},
                context: context,
@@ -55,7 +56,7 @@ defmodule Jido.Connect.GitHub.IssueInvokeTest do
 
     assert {:error, %Connect.Error.ValidationError{reason: :empty_labels, subject: :labels}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue.label.add",
                %{repo: "org/repo", issue_number: 2, labels: []},
                context: context,
@@ -68,7 +69,7 @@ defmodule Jido.Connect.GitHub.IssueInvokeTest do
 
     assert {:error, %Connect.Error.ValidationError{reason: :empty_label, subject: :label}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue.label.remove",
                %{repo: "org/repo", issue_number: 2, label: ""},
                context: context,
@@ -87,7 +88,7 @@ defmodule Jido.Connect.GitHub.IssueInvokeTest do
               assignees: [%{login: "octocat"}, %{login: "mona"}]
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue.assign",
                %{repo: "org/repo", issue_number: 2, assignees: ["octocat", "mona"]},
                context: context,
@@ -100,7 +101,7 @@ defmodule Jido.Connect.GitHub.IssueInvokeTest do
 
     assert {:error, %Connect.Error.ValidationError{reason: :empty_assignees, subject: :assignees}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue.assign",
                %{repo: "org/repo", issue_number: 2, assignees: []},
                context: context,
@@ -114,7 +115,7 @@ defmodule Jido.Connect.GitHub.IssueInvokeTest do
     assert {:error,
             %Connect.Error.ValidationError{reason: :invalid_assignees, subject: :assignees}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue.assign",
                %{repo: "org/repo", issue_number: 2, assignees: ["octocat", " "]},
                context: context,
@@ -127,7 +128,7 @@ defmodule Jido.Connect.GitHub.IssueInvokeTest do
 
     assert {:ok, %{id: 3, body: "Ship it"}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue_comment.create",
                %{repo: "org/repo", issue_number: 2, body: "Ship it"},
                context: context,
@@ -152,7 +153,7 @@ defmodule Jido.Connect.GitHub.IssueInvokeTest do
               ]
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue_comment.list",
                %{
                  repo: "org/repo",

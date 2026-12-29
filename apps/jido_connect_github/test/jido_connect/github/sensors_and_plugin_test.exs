@@ -3,12 +3,12 @@ defmodule Jido.Connect.GitHub.SensorsAndPluginTest do
 
   import Jido.Connect.GitHub.TestSupport.ActionRuntime
 
+  alias Jido.Connect
   alias Jido.Connect.GitHub
   alias Jido.Connect.GitHub.Actions
   alias Jido.Connect.GitHub.Sensors.NewIssues
   alias Jido.Connect.GitHub.Sensors.UpdatedPullRequests
   alias Jido.Connect.GitHub.Sensors.WorkflowRunUpdates
-  alias Jido.Connect
 
   test "generated poll sensor initializes and emits Jido signals on tick" do
     {context, lease} = context_and_lease()
@@ -45,7 +45,7 @@ defmodule Jido.Connect.GitHub.SensorsAndPluginTest do
               checkpoint: "2026-04-29T10:02:00Z"
             }} =
              Connect.poll(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request.updated",
                %{repo: "org/repo"},
                %{
@@ -102,7 +102,7 @@ defmodule Jido.Connect.GitHub.SensorsAndPluginTest do
               checkpoint: "2026-04-29T10:03:00Z"
             }} =
              Connect.poll(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.workflow_run.updated",
                %{repo: "org/repo"},
                %{
@@ -141,7 +141,7 @@ defmodule Jido.Connect.GitHub.SensorsAndPluginTest do
   end
 
   test "generated plugin lists and filters generated actions" do
-    spec = Jido.Connect.GitHub.Plugin.plugin_spec(%{})
+    spec = GitHub.Plugin.plugin_spec(%{})
 
     assert spec.actions == [
              Actions.GetUser,
@@ -192,7 +192,7 @@ defmodule Jido.Connect.GitHub.SensorsAndPluginTest do
            ]
 
     filtered =
-      Jido.Connect.GitHub.Plugin.plugin_spec(%{
+      GitHub.Plugin.plugin_spec(%{
         allowed_actions: ["github.issue.list"]
       })
 
@@ -201,7 +201,7 @@ defmodule Jido.Connect.GitHub.SensorsAndPluginTest do
 
   test "generated plugin reports basic tool availability" do
     available_tools =
-      Jido.Connect.GitHub.Plugin.tool_availability(%{
+      GitHub.Plugin.tool_availability(%{
         connection: elem(context_and_lease(), 0).connection
       })
 
@@ -209,7 +209,7 @@ defmodule Jido.Connect.GitHub.SensorsAndPluginTest do
     assert list_available.state == :available
 
     missing_scope_tools =
-      Jido.Connect.GitHub.Plugin.tool_availability(%{
+      GitHub.Plugin.tool_availability(%{
         connection: %{elem(context_and_lease(), 0).connection | scopes: []}
       })
 
@@ -218,7 +218,7 @@ defmodule Jido.Connect.GitHub.SensorsAndPluginTest do
     assert missing_scopes.missing_scopes == ["repo"]
 
     installation_tools =
-      Jido.Connect.GitHub.Plugin.tool_availability(%{
+      GitHub.Plugin.tool_availability(%{
         connection:
           elem(
             context_and_lease(profile: :installation, scopes: ["metadata:read"]),
@@ -285,7 +285,7 @@ defmodule Jido.Connect.GitHub.SensorsAndPluginTest do
 
     assert disabled.state == :disabled_by_policy
 
-    [required | _] = Jido.Connect.GitHub.Plugin.tool_availability(%{})
+    [required | _] = GitHub.Plugin.tool_availability(%{})
     assert required.state == :connection_required
   end
 end

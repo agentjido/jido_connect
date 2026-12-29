@@ -3,8 +3,9 @@ defmodule Jido.Connect.GitHub.GeneratedActionsTest do
 
   import Jido.Connect.GitHub.TestSupport.ActionRuntime
 
-  alias Jido.Connect.GitHub.Actions
   alias Jido.Connect
+  alias Jido.Connect.GitHub
+  alias Jido.Connect.GitHub.Actions
   alias Jido.Connect.GitHub.TestSupport.FakeGitHubClient
 
   test "generated action delegates to integration invoke runtime" do
@@ -452,7 +453,7 @@ defmodule Jido.Connect.GitHub.GeneratedActionsTest do
 
   test "validates required action input fields" do
     assert {:error, %Connect.Error.ValidationError{reason: :input, details: details}} =
-             Connect.invoke(Jido.Connect.GitHub.integration(), "github.issue.list", %{},
+             Connect.invoke(GitHub.integration(), "github.issue.list", %{},
                context: %{tenant_id: "tenant_1", actor: %{id: "user_1", type: :user}},
                credential_lease: %{
                  connection_id: "conn_1",

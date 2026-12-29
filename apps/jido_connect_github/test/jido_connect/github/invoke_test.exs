@@ -4,6 +4,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
   import Jido.Connect.GitHub.TestSupport.ActionRuntime
 
   alias Jido.Connect
+  alias Jido.Connect.GitHub
   alias Jido.Connect.GitHub.TestSupport.FakeGitHubClient
 
   test "invokes GitHub list issue action through injected client and lease" do
@@ -11,7 +12,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
 
     assert {:ok, %{issues: [%{number: 1, title: "First"}]}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue.list",
                %{repo: "org/repo"},
                context: context,
@@ -82,7 +83,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               content: "# Project\n"
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.file.read",
                %{repo: "org/repo", path: "README.md", ref: "main"},
                context: context,
@@ -102,7 +103,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               commit_message: "Update README"
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.file.update",
                %{
                  repo: "org/repo",
@@ -127,7 +128,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               repositories: [%{id: 10, full_name: "org/repo", owner: %{login: "org"}}]
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.repo.list",
                %{page: 2, per_page: 10},
                context: context,
@@ -149,7 +150,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               repositories: [%{id: 10, full_name: "org/repo", owner: %{login: "org"}}]
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.installation_repository.list",
                %{page: 2, per_page: 10},
                context: context,
@@ -168,7 +169,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               permissions: %{pull: true}
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.repo.get",
                %{owner: "org", name: "repo"},
                context: context,
@@ -192,7 +193,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               ]
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.branch.list",
                %{repo: "org/repo", page: 2, per_page: 10},
                context: context,
@@ -211,7 +212,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               sha: "abc123"
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.branch.create",
                %{repo: "org/repo", branch: "feature/example", source_ref: "main"},
                context: context,
@@ -221,7 +222,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
 
   test "validates GitHub create branch source inputs before client calls" do
     credentials = %{access_token: "token", github_client: FakeGitHubClient}
-    handler = Jido.Connect.GitHub.Handlers.Actions.CreateBranch
+    handler = GitHub.Handlers.Actions.CreateBranch
 
     assert {:error, %Connect.Error.ValidationError{reason: :missing_source, subject: :source}} =
              handler.run(%{repo: "org/repo", branch: "feature/example"}, %{
@@ -256,7 +257,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
 
     assert {:ok, %{number: 2, title: "Bug", state: "open"}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue.update",
                %{repo: "org/repo", issue_number: 2, title: "Bug", labels: ["bug"], type: "Bug"},
                context: context,
@@ -274,7 +275,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               ]
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request.list",
                %{
                  repo: "org/repo",
@@ -311,7 +312,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               }
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request.get",
                %{repo: "org/repo", pull_number: 4},
                context: context,
@@ -336,7 +337,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               ]
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request_file.list",
                %{repo: "org/repo", pull_number: 4, page: 2, per_page: 10},
                context: context,
@@ -349,7 +350,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
 
     assert {:ok, %{number: 5, title: "Feature", state: "open"}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request.create",
                %{
                  repo: "org/repo",
@@ -372,7 +373,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
 
     assert {:ok, %{number: 5, title: "Updated feature", state: "open"}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request.update",
                %{
                  repo: "org/repo",
@@ -394,7 +395,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
 
     assert {:ok, %{sha: "def456", merged: true, message: "Pull Request successfully merged"}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request.merge",
                %{
                  repo: "org/repo",
@@ -421,7 +422,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               requested_teams: [%{slug: "core"}]
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request.reviewers.request",
                %{
                  repo: "org/repo",
@@ -446,7 +447,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               side: "RIGHT"
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request.review_comment.create",
                %{
                  repo: "org/repo",
@@ -468,7 +469,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
     assert {:error,
             %Connect.Error.ValidationError{reason: :ambiguous_location, subject: :position}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request.review_comment.create",
                %{
                  repo: "org/repo",
@@ -496,7 +497,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
       path: "lib/example.ex"
     }
 
-    handler = Jido.Connect.GitHub.Handlers.Actions.CreatePullRequestReviewComment
+    handler = GitHub.Handlers.Actions.CreatePullRequestReviewComment
 
     assert {:ok, %{id: 45, position: 3}} =
              handler.run(Map.put(base, :position, 3), %{credentials: credentials})
@@ -541,7 +542,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
 
     assert {:error, %Connect.Error.ValidationError{reason: :empty_reviewers, subject: :reviewers}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request.reviewers.request",
                %{repo: "org/repo", pull_number: 5, reviewers: [], team_reviewers: []},
                context: context,
@@ -555,7 +556,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
 
     assert {:ok, %{issues: [%{number: 1, title: "First"}]}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue.list",
                %{repo: "org/repo"},
                context: context,
@@ -569,7 +570,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
 
     assert {:ok, %{path: "README.md", content: "# Project\n"}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.file.read",
                %{repo: "org/repo", path: "README.md", ref: "main"},
                context: read_context,
@@ -578,7 +579,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
 
     assert {:ok, %{full_name: "org/repo"}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.repo.get",
                %{owner: "org", name: "repo"},
                context: context,
@@ -590,7 +591,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
     assert {:error,
             %Connect.Error.AuthError{reason: :missing_scopes, missing_scopes: ["contents:read"]}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.file.read",
                %{repo: "org/repo", path: "README.md", ref: "main"},
                context: missing_write,
@@ -604,7 +605,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
 
     assert {:ok, %{sha: "def456", commit_sha: "commit123"}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.file.update",
                %{
                  repo: "org/repo",
@@ -622,7 +623,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
     assert {:error,
             %Connect.Error.AuthError{reason: :missing_scopes, missing_scopes: ["contents:write"]}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.file.update",
                %{
                  repo: "org/repo",
@@ -637,7 +638,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
     assert {:error,
             %Connect.Error.AuthError{reason: :missing_scopes, missing_scopes: ["issues:write"]}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue.create",
                %{repo: "org/repo", title: "Bug"},
                context: missing_write,
@@ -647,7 +648,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
     assert {:error,
             %Connect.Error.AuthError{reason: :missing_scopes, missing_scopes: ["issues:write"]}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue.label.add",
                %{repo: "org/repo", issue_number: 2, labels: ["bug"]},
                context: missing_write,
@@ -657,7 +658,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
     assert {:error,
             %Connect.Error.AuthError{reason: :missing_scopes, missing_scopes: ["issues:write"]}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue.label.remove",
                %{repo: "org/repo", issue_number: 2, label: "bug"},
                context: missing_write,
@@ -667,7 +668,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
     assert {:error,
             %Connect.Error.AuthError{reason: :missing_scopes, missing_scopes: ["issues:write"]}} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.issue.assign",
                %{repo: "org/repo", issue_number: 2, assignees: ["octocat"]},
                context: missing_write,
@@ -680,7 +681,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               missing_scopes: ["pull_requests:write"]
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request.create",
                %{repo: "org/repo", title: "Feature", head: "octo:feature", base: "main"},
                context: missing_write,
@@ -693,7 +694,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               missing_scopes: ["pull_requests:write"]
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request.update",
                %{repo: "org/repo", pull_number: 5, title: "Updated feature"},
                context: missing_write,
@@ -706,7 +707,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               missing_scopes: ["pull_requests:write"]
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request.reviewers.request",
                %{repo: "org/repo", pull_number: 5, reviewers: ["octocat"]},
                context: missing_write,
@@ -719,7 +720,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               missing_scopes: ["pull_requests:write"]
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request.review_comment.create",
                %{
                  repo: "org/repo",
@@ -740,7 +741,7 @@ defmodule Jido.Connect.GitHub.InvokeTest do
               missing_scopes: ["pull_requests:write", "contents:write"]
             }} =
              Connect.invoke(
-               Jido.Connect.GitHub.integration(),
+               GitHub.integration(),
                "github.pull_request.merge",
                %{repo: "org/repo", pull_number: 5, merge_method: "merge"},
                context: missing_write,
