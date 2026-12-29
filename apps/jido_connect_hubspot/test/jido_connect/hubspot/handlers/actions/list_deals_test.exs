@@ -13,8 +13,12 @@ defmodule Jido.Connect.HubSpot.Handlers.Actions.ListDealsTest do
       ]
 
       pagination = Pagination.new!(%{after: "302", total: 8})
-      MockClient.stub(list_deals: {:ok, %{items: deals, pagination: pagination}})
-      credentials = %{hubspot_client: MockClient, api_key: "test-token"}
+
+      Jido.Connect.HubSpot.MockClient.stub(
+        list_deals: {:ok, %{items: deals, pagination: pagination}}
+      )
+
+      credentials = %{hubspot_client: Jido.Connect.HubSpot.MockClient, api_key: "test-token"}
 
       assert {:ok, result} = ListDeals.run(%{}, %{credentials: credentials})
       assert length(result.deals) == 2

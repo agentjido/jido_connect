@@ -1,21 +1,13 @@
 defmodule Jido.Connect.Notion.Client.CommentsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Notion.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_notion, :notion_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_notion, :notion_req_options)
-    end)
-  end
-
   describe "list_comments/2" do
     test "sends GET /comments with block_id and returns paginated comments" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:notion_api, fn conn ->
         assert conn.method == "GET"
         assert conn.request_path == "/v1/comments"
 
@@ -52,7 +44,7 @@ defmodule Jido.Connect.Notion.Client.CommentsTest do
     end
 
     test "sends pagination params" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:notion_api, fn conn ->
         assert %{
                  "block_id" => "page-001",
                  "page_size" => "10",
@@ -75,7 +67,7 @@ defmodule Jido.Connect.Notion.Client.CommentsTest do
     end
 
     test "handles 401 unauthorized" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:notion_api, fn conn ->
         conn
         |> Plug.Conn.put_status(401)
         |> Req.Test.json(%{"message" => "Unauthorized"})

@@ -1,23 +1,10 @@
 defmodule Jido.Connect.Slack.Client.MessagesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
   alias Jido.Connect
   alias Jido.Connect.Slack.{CatalogPacks, Client}
   alias Jido.Connect.TestSupport.LiveSmoke
 
   setup {Req.Test, :verify_on_exit!}
-
-  setup do
-    Application.put_env(:jido_connect_slack, :slack_req_options, plug: {Req.Test, __MODULE__})
-
-    Application.put_env(:jido_connect_slack, :slack_upload_req_options,
-      plug: {Req.Test, __MODULE__}
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_slack, :slack_req_options)
-      Application.delete_env(:jido_connect_slack, :slack_upload_req_options)
-    end)
-  end
 
   # The thread recordings come from the test workspace: the prepared thread
   # with 22 replies in the public channel, its oldest and fourth oldest
@@ -42,7 +29,7 @@ defmodule Jido.Connect.Slack.Client.MessagesTest do
     cursor = next_cursor!("thread_replies_window")
     %{"messages" => messages} = page = LiveSmoke.fixture!(:slack, "thread_replies_window.2")
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:slack_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/api/conversations.replies"
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -247,7 +234,7 @@ defmodule Jido.Connect.Slack.Client.MessagesTest do
   end
 
   test "search messages sends expected request and normalizes pagination" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/api/search.messages"
 
@@ -318,7 +305,7 @@ defmodule Jido.Connect.Slack.Client.MessagesTest do
 
     assert byte_size(text) > 512
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/chat.postMessage"
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -407,7 +394,7 @@ defmodule Jido.Connect.Slack.Client.MessagesTest do
   end
 
   test "schedule message sends expected request and normalizes output" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/chat.scheduleMessage"
 
@@ -442,7 +429,7 @@ defmodule Jido.Connect.Slack.Client.MessagesTest do
   end
 
   test "delete scheduled message sends expected request and normalizes output" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/chat.deleteScheduledMessage"
 
@@ -464,7 +451,7 @@ defmodule Jido.Connect.Slack.Client.MessagesTest do
   end
 
   test "update message sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/chat.update"
 
@@ -498,7 +485,7 @@ defmodule Jido.Connect.Slack.Client.MessagesTest do
   end
 
   test "delete message sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/chat.delete"
 
@@ -534,7 +521,7 @@ defmodule Jido.Connect.Slack.Client.MessagesTest do
     test_pid = self()
 
     for page <- pages do
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:slack_api, fn conn ->
         assert conn.method == "GET"
         assert conn.request_path == "/api/conversations.replies"
         assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -549,7 +536,7 @@ defmodule Jido.Connect.Slack.Client.MessagesTest do
   defp expect_post(response) do
     test_pid = self()
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/chat.postMessage"
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")

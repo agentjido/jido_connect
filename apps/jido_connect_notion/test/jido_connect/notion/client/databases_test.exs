@@ -1,21 +1,13 @@
 defmodule Jido.Connect.Notion.Client.DatabasesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Notion.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_notion, :notion_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_notion, :notion_req_options)
-    end)
-  end
-
   describe "get_database/2" do
     test "sends GET /databases/:id and returns normalized database" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:notion_api, fn conn ->
         assert conn.method == "GET"
         assert conn.request_path == "/v1/databases/db-001"
         assert ["Bearer test-api-key"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -39,7 +31,7 @@ defmodule Jido.Connect.Notion.Client.DatabasesTest do
     end
 
     test "handles 404 not found" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:notion_api, fn conn ->
         conn
         |> Plug.Conn.put_status(404)
         |> Req.Test.json(%{"message" => "Could not find database"})
@@ -52,7 +44,7 @@ defmodule Jido.Connect.Notion.Client.DatabasesTest do
 
   describe "query_database/3" do
     test "sends POST /databases/:id/query with filter and returns paginated results" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:notion_api, fn conn ->
         assert conn.method == "POST"
         assert conn.request_path == "/v1/databases/db-001/query"
 
@@ -89,7 +81,7 @@ defmodule Jido.Connect.Notion.Client.DatabasesTest do
     end
 
     test "handles query with sorts" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:notion_api, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
         assert length(decoded["sorts"]) == 1
@@ -113,7 +105,7 @@ defmodule Jido.Connect.Notion.Client.DatabasesTest do
     end
 
     test "handles pagination with start_cursor" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:notion_api, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
         assert decoded["start_cursor"] == "cursor-abc"
@@ -136,7 +128,7 @@ defmodule Jido.Connect.Notion.Client.DatabasesTest do
     end
 
     test "handles 401 unauthorized" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:notion_api, fn conn ->
         conn
         |> Plug.Conn.put_status(401)
         |> Req.Test.json(%{"message" => "Unauthorized"})

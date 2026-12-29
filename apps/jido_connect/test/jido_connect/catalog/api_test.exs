@@ -113,40 +113,39 @@ defmodule Jido.Connect.Catalog.ApiTest do
                Catalog.search_tools("item", modules: @modules, pack: :missing)
     end
 
-    test "zero-argument functions read configured modules like an empty option list" do
-      assert Catalog.items() == Catalog.items([])
-      assert Catalog.items(:not_options) == Catalog.items([])
-      assert %ItemDiscoveryResult{} = result = Catalog.items_with_diagnostics()
-      assert result == Catalog.items_with_diagnostics([])
-      assert Catalog.tools() == Catalog.tools([])
-      assert Catalog.tool_availability() == Catalog.tool_availability([])
+    # Each call without a :modules option builds the catalog for every
+    # configured provider (all of them in the umbrella), so this checks the
+    # item and search paths once each. The legacy tool functions delegate to
+    # them and are covered with explicit modules.
+    test "functions without options read the configured modules" do
+      configured = Catalog.configured_modules()
 
-      assert Catalog.search_items("zz-no-such-tool") ==
-               Catalog.search_items("zz-no-such-tool", [])
+      assert %ItemDiscoveryResult{items: items} = Catalog.items_with_diagnostics()
+      assert items != [] == (configured != [])
+      assert Enum.all?(items, &(&1.integration_module in configured))
 
-      assert Catalog.search_tools("zz-no-such-tool") ==
-               Catalog.search_tools("zz-no-such-tool", [])
+      assert is_list(Catalog.search_items("zz-no-such-tool", :not_options))
     end
 
-    test "zero-option lookups report unknown references" do
+    test "lookups report unknown references" do
       assert {:error, %ValidationError{reason: :unknown_item, subject: "zz.no.such.tool"}} =
-               Catalog.lookup_item("zz.no.such.tool")
+               Catalog.lookup_item("zz.no.such.tool", modules: @modules)
 
       assert {:error,
               %ValidationError{
                 reason: :unknown_tool,
                 message: "Unknown catalog tool",
                 subject: "zz.no.such.tool"
-              }} = Catalog.lookup_tool("zz.no.such.tool")
+              }} = Catalog.lookup_tool("zz.no.such.tool", modules: @modules)
 
       assert {:error, %ValidationError{reason: :unknown_tool}} =
-               Catalog.describe_tool("zz.no.such.tool")
+               Catalog.describe_tool("zz.no.such.tool", modules: @modules)
 
       assert {:error, %ValidationError{reason: :unknown_item}} =
-               Catalog.call_item("zz.no.such.tool", %{})
+               Catalog.call_item("zz.no.such.tool", %{}, modules: @modules)
 
       assert {:error, %ValidationError{reason: :unknown_tool}} =
-               Catalog.call_tool("zz.no.such.tool", %{})
+               Catalog.call_tool("zz.no.such.tool", %{}, modules: @modules)
     end
   end
 

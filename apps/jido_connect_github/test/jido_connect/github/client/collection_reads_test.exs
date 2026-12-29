@@ -1,21 +1,13 @@
 defmodule Jido.Connect.GitHub.Client.CollectionReadsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
   alias Jido.Connect.GitHub.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_github, :github_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_github, :github_req_options)
-    end)
-  end
-
   test "reads user, installation, repository, and rate pages" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       case conn.request_path do
         "/user" ->
           Req.Test.json(conn, %{id: 1, login: "octocat", type: "User"})
@@ -73,7 +65,7 @@ defmodule Jido.Connect.GitHub.Client.CollectionReadsTest do
     sha = String.duplicate("a", 40)
     check_path = "/repos/acme/repo/commits/#{sha}/check-runs"
 
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       case conn.request_path do
         "/repos/acme/repo/pulls/7/reviews" ->
           Req.Test.json(conn, [
@@ -130,7 +122,7 @@ defmodule Jido.Connect.GitHub.Client.CollectionReadsTest do
     tree_path = "/repos/acme/repo/git/trees/#{sha}"
     blob_path = "/repos/acme/repo/git/blobs/#{sha}"
 
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       case conn.request_path do
         "/repos/acme/repo/commits/main" ->
           Req.Test.json(conn, %{

@@ -1,5 +1,5 @@
 defmodule Jido.Connect.MCP.LegacyNotificationSessionTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Arbor.MCP.Server
   alias Arbor.MCP.Server.HandlerServer

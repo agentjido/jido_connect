@@ -1,5 +1,5 @@
 defmodule Jido.Connect.ReviewedCatalogTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Catalog
   alias Jido.Connect.Catalog.Fingerprint
@@ -64,46 +64,6 @@ defmodule Jido.Connect.ReviewedCatalogTest do
           ]
       }
     end
-  end
-
-  test "projects only exact reviewed pack actions without discovery" do
-    pack =
-      Catalog.Pack.new!(%{
-        id: :catalog_reader,
-        label: "Catalog reader",
-        filters: %{type: :action},
-        allowed_tools: ["catalog.item.get"],
-        metadata: %{access_token: "not-public"}
-      })
-
-    Application.put_env(:jido_connect, :catalog_modules, [CatalogFixtures.OtherIntegration])
-
-    on_exit(fn -> Application.delete_env(:jido_connect, :catalog_modules) end)
-
-    assert {:ok,
-            [
-              %Catalog.ToolDescriptor{
-                tool: %{id: "catalog.item.get", type: :action},
-                pack: %{id: "catalog_reader"},
-                reviewed_fingerprint: fingerprint,
-                metadata: %{
-                  provider: :catalog,
-                  package: :jido_connect_catalog,
-                  pack: %{id: "catalog_reader"},
-                  risk: :read,
-                  confirmation: :none,
-                  scopes: ["read"],
-                  policies: [:item_access]
-                }
-              } = descriptor
-            ]} = Catalog.reviewed_descriptors(CatalogFixtures.Integration, pack)
-
-    assert String.starts_with?(
-             fingerprint,
-             "jido_connect.catalog.fingerprint.v1:reviewed_descriptor:"
-           )
-
-    refute inspect(Catalog.to_map(descriptor)) =~ "not-public"
   end
 
   test "projects reviewed items as the canonical fingerprinted form" do
@@ -280,5 +240,54 @@ defmodule Jido.Connect.ReviewedCatalogTest do
       end)
 
     assert Task.await(task) == fingerprint
+  end
+end
+
+# Sets the configured catalog modules, which every catalog test reads.
+defmodule Jido.Connect.ReviewedCatalogConfigTest do
+  use ExUnit.Case, async: false
+
+  alias Jido.Connect.Catalog
+  alias Jido.Connect.Catalog.Fingerprint
+  alias Jido.Connect.CatalogFixtures
+
+  test "projects only exact reviewed pack actions without discovery" do
+    pack =
+      Catalog.Pack.new!(%{
+        id: :catalog_reader,
+        label: "Catalog reader",
+        filters: %{type: :action},
+        allowed_tools: ["catalog.item.get"],
+        metadata: %{access_token: "not-public"}
+      })
+
+    Application.put_env(:jido_connect, :catalog_modules, [CatalogFixtures.OtherIntegration])
+
+    on_exit(fn -> Application.delete_env(:jido_connect, :catalog_modules) end)
+
+    assert {:ok,
+            [
+              %Catalog.ToolDescriptor{
+                tool: %{id: "catalog.item.get", type: :action},
+                pack: %{id: "catalog_reader"},
+                reviewed_fingerprint: fingerprint,
+                metadata: %{
+                  provider: :catalog,
+                  package: :jido_connect_catalog,
+                  pack: %{id: "catalog_reader"},
+                  risk: :read,
+                  confirmation: :none,
+                  scopes: ["read"],
+                  policies: [:item_access]
+                }
+              } = descriptor
+            ]} = Catalog.reviewed_descriptors(CatalogFixtures.Integration, pack)
+
+    assert String.starts_with?(
+             fingerprint,
+             "jido_connect.catalog.fingerprint.v1:reviewed_descriptor:"
+           )
+
+    refute inspect(Catalog.to_map(descriptor)) =~ "not-public"
   end
 end

@@ -1,25 +1,11 @@
 defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListCalendarsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListCalendars
 
-  setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-  end
-
   describe "run/2" do
     test "lists calendars from the authenticated user" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.method == "GET"
         assert conn.request_path == "/me/calendars"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -65,7 +51,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListCalendarsTest do
     end
 
     test "passes page_size and skip parameters" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.query_params["$top"] == "10"
         assert conn.query_params["$skip"] == "20"
 
@@ -79,7 +65,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListCalendarsTest do
     end
 
     test "handles empty calendar list" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn, %{
           "@odata.context" =>
             "https://graph.microsoft.com/v1.0/$metadata#users('user')/calendars",
@@ -97,7 +83,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListCalendarsTest do
     end
 
     test "returns error for HTTP error responses" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(500), %{
           "error" => %{"message" => "Internal server error"}
         })
@@ -110,7 +96,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListCalendarsTest do
     end
 
     test "returns error for HTTP 401 unauthorized" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(401), %{
           "error" => %{
             "code" => "InvalidAuthenticationToken",

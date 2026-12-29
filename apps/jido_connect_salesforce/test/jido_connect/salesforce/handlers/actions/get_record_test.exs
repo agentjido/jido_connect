@@ -11,10 +11,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.GetRecordTest do
         fields: %{"Name" => "Acme Corp", "Industry" => "Technology"}
       }
 
-      MockClient.stub(get_record: {:ok, record})
+      Jido.Connect.Salesforce.MockClient.stub(get_record: {:ok, record})
 
       credentials = %{
-        salesforce_client: MockClient,
+        salesforce_client: Jido.Connect.Salesforce.MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -34,10 +34,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.GetRecordTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :salesforce, message: "Not found"}}
 
-      MockClient.stub(get_record: error)
+      Jido.Connect.Salesforce.MockClient.stub(get_record: error)
 
       credentials = %{
-        salesforce_client: MockClient,
+        salesforce_client: Jido.Connect.Salesforce.MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }

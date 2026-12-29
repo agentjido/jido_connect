@@ -1,5 +1,5 @@
 defmodule Jido.Connect.MCP.EndpointLeaseManagerEdgesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.{Connection, CredentialLease}
   alias Jido.Connect.Error.{AuthError, ExecutionError, ValidationError}

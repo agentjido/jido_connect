@@ -1,5 +1,5 @@
 defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.SitesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
 
@@ -10,23 +10,11 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.SitesTest do
   }
 
   setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-
     {:ok, context: %{credentials: %{access_token: "test-token"}}}
   end
 
   test "resolves a site by hostname and path", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/sites/contoso.sharepoint.com:/sites/operations"
       assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -43,7 +31,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.SitesTest do
   end
 
   test "gets a site by id", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert conn.request_path == "/sites/contoso.sharepoint.com%2Csite%2Cweb"
       Req.Test.json(conn, site_payload())
     end)
@@ -55,7 +43,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.SitesTest do
   end
 
   test "searches sites with paging", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert conn.request_path == "/sites"
       assert conn.query_params["search"] == "operations"
       assert conn.query_params["$top"] == "10"

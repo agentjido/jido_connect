@@ -12,8 +12,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.CreateRecordTest do
           fields: %{"Name" => "New Task", "Priority" => "High", "Count" => 5}
         })
 
-      MockClient.stub(create_record: {:ok, record})
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Airtable.MockClient.stub(create_record: {:ok, record})
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:ok, %{record: result}} =
                CreateRecord.run(
@@ -38,8 +38,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.CreateRecordTest do
           fields: %{"Name" => "Auto-typed", "Number" => "42"}
         })
 
-      MockClient.stub(create_record: {:ok, record})
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Airtable.MockClient.stub(create_record: {:ok, record})
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:ok, %{record: result}} =
                CreateRecord.run(
@@ -58,8 +58,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.CreateRecordTest do
     test "creates record with empty fields map" do
       record = Record.new!(%{record_id: "rec4", fields: %{}})
 
-      MockClient.stub(create_record: {:ok, record})
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Airtable.MockClient.stub(create_record: {:ok, record})
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:ok, %{record: result}} =
                CreateRecord.run(
@@ -82,8 +82,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.CreateRecordTest do
           }
         })
 
-      MockClient.stub(create_record: {:ok, record})
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Airtable.MockClient.stub(create_record: {:ok, record})
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:ok, %{record: result}} =
                CreateRecord.run(
@@ -111,8 +111,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.CreateRecordTest do
            details: %{message: "Could not find field in table"}
          }}
 
-      MockClient.stub(create_record: error)
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Airtable.MockClient.stub(create_record: error)
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                CreateRecord.run(

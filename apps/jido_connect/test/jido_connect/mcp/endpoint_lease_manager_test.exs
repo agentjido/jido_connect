@@ -1,8 +1,9 @@
 defmodule Jido.Connect.MCP.EndpointLeaseManagerTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.MCP.{ClientSource, Endpoint, EndpointLeaseManager}
+  alias Jido.Connect.RuntimeFixtures
 
   defmodule LeaseClient do
     @behaviour Jido.Connect.MCP.Client
@@ -89,12 +90,11 @@ defmodule Jido.Connect.MCP.EndpointLeaseManagerTest do
       end)
 
     assert_receive {:slow_start_started, starter}, 1_000
-    Process.send_after(starter, :finish_start, 800)
 
-    started_at = System.monotonic_time(:millisecond)
+    # Both revocations return while the start is still blocked.
     assert :ok = EndpointLeaseManager.revoke(first_connection)
-    assert System.monotonic_time(:millisecond) - started_at < 400
     assert :ok = EndpointLeaseManager.revoke(second_connection)
+    send(starter, :finish_start)
 
     assert {:error, %Connect.Error.AuthError{reason: :mcp_endpoint_lease_stale}} =
              Task.await(pending, 2_000)
@@ -116,7 +116,7 @@ defmodule Jido.Connect.MCP.EndpointLeaseManagerTest do
         endpoint: %{source.endpoint | client_options: [observer: self()]}
     }
 
-    expires_at = DateTime.add(DateTime.utc_now(), 1_000, :millisecond)
+    expires_at = DateTime.add(DateTime.utc_now(), 100, :millisecond)
 
     pending =
       Task.async(fn ->
@@ -128,7 +128,8 @@ defmodule Jido.Connect.MCP.EndpointLeaseManagerTest do
       end)
 
     assert_receive {:slow_start_started, starter}, 1_000
-    Process.send_after(starter, :finish_start, 1_100)
+    RuntimeFixtures.await_wall_clock(expires_at)
+    send(starter, :finish_start)
 
     assert {:error, %Connect.Error.AuthError{reason: :credential_lease_expired}} =
              Task.await(pending, 2_000)
@@ -194,8 +195,8 @@ defmodule Jido.Connect.MCP.EndpointLeaseManagerTest do
       end)
 
     assert_receive {:slow_start_started, starter}, 1_000
-    Process.send_after(starter, :finish_start, 600)
     assert :ok = EndpointLeaseManager.force_stop(connection)
+    send(starter, :finish_start)
 
     assert {:error, %Connect.Error.AuthError{reason: :mcp_endpoint_lease_stale}} =
              Task.await(pending, 1_000)
@@ -402,7 +403,7 @@ defmodule Jido.Connect.MCP.EndpointLeaseManagerTest do
   end
 
   test "renewing a generation does not extend an earlier token", %{connection: connection} do
-    first_expiry = DateTime.add(DateTime.utc_now(), 2, :second)
+    first_expiry = DateTime.add(DateTime.utc_now(), 200, :millisecond)
     renewed_expiry = DateTime.add(first_expiry, 60, :second)
     source = endpoint("secret-one")
 
@@ -441,7 +442,7 @@ defmodule Jido.Connect.MCP.EndpointLeaseManagerTest do
 
     assert_receive :send_started
 
-    Process.sleep(max(DateTime.diff(first_expiry, DateTime.utc_now(), :millisecond) + 30, 0))
+    RuntimeFixtures.await_wall_clock(first_expiry)
 
     send(in_flight.pid, :finish_send)
     assert {:ok, {:error, :connection_lost}, true} = Task.await(in_flight)

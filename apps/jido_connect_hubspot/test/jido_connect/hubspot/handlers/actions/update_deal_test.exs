@@ -7,8 +7,8 @@ defmodule Jido.Connect.HubSpot.Handlers.Actions.UpdateDealTest do
   describe "run/2" do
     test "returns updated deal on success" do
       deal = Deal.new!(%{deal_id: "301", deal_name: "Updated Deal"})
-      MockClient.stub(update_deal: {:ok, deal})
-      credentials = %{hubspot_client: MockClient, api_key: "test-token"}
+      Jido.Connect.HubSpot.MockClient.stub(update_deal: {:ok, deal})
+      credentials = %{hubspot_client: Jido.Connect.HubSpot.MockClient, api_key: "test-token"}
 
       assert {:ok, %{deal: result}} =
                UpdateDeal.run(%{deal_id: "301", deal_name: "Updated Deal"}, %{
@@ -23,8 +23,8 @@ defmodule Jido.Connect.HubSpot.Handlers.Actions.UpdateDealTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :hubspot, message: "Not found"}}
 
-      MockClient.stub(update_deal: error)
-      credentials = %{hubspot_client: MockClient, api_key: "test-token"}
+      Jido.Connect.HubSpot.MockClient.stub(update_deal: error)
+      credentials = %{hubspot_client: Jido.Connect.HubSpot.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                UpdateDeal.run(%{deal_id: "999"}, %{credentials: credentials})

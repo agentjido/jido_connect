@@ -1,5 +1,5 @@
 defmodule Jido.Connect.SlackTest do
-  use ExUnit.Case
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Slack
   alias Jido.Connect.Slack.Actions
@@ -4215,20 +4215,16 @@ defmodule Jido.Connect.SlackTest do
     %{lease | fields: Map.delete(lease.fields, :slack_client)}
   end
 
-  # Points the package's Req options at a Req.Test stub until the test exits
-  # and checks then that every expected request came.
-  defp stub_slack_api do
-    Application.put_env(:jido_connect_slack, :slack_req_options, plug: {Req.Test, __MODULE__})
-    on_exit(fn -> Application.delete_env(:jido_connect_slack, :slack_req_options) end)
-    Req.Test.verify_on_exit!()
-  end
+  # The test helper points the package's Req options at the :slack_api stub;
+  # this checks when the test exits that every expected request came.
+  defp stub_slack_api, do: Req.Test.verify_on_exit!()
 
   # Answers one conversations.replies request for `channel` and `ts` with the
   # recorded page `fixture`.
   defp expect_thread_page(fixture, channel, ts) do
     page = LiveSmoke.fixture!(:slack, fixture)
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:slack_api, fn conn ->
       assert conn.request_path == "/api/conversations.replies"
       assert %{"channel" => ^channel, "ts" => ^ts} = URI.decode_query(conn.query_string)
       Req.Test.json(conn, page)

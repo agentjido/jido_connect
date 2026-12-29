@@ -1,25 +1,11 @@
 defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DownloadContentTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DownloadContent
 
-  setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-  end
-
   describe "run/2" do
     test "downloads text content" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.method == "GET"
         assert conn.request_path == "/me/drive/items/01ABCD1234/content"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -44,7 +30,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DownloadContentTest do
     test "downloads binary content as base64" do
       binary_data = <<0, 1, 2, 3, 255, 254, 253>>
 
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         conn
         |> Plug.Conn.put_resp_content_type("image/jpeg")
         |> Plug.Conn.send_resp(200, binary_data)
@@ -73,7 +59,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DownloadContentTest do
     end
 
     test "returns error for HTTP 404" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(404), %{
           "error" => %{"message" => "The specified item was not found."}
         })
@@ -86,7 +72,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DownloadContentTest do
     end
 
     test "returns error for HTTP error responses" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(500), %{
           "error" => %{"message" => "Internal server error"}
         })
@@ -102,7 +88,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DownloadContentTest do
       # When Graph returns a JSON body with @microsoft.graph.downloadUrl but no
       # binary content directly, the handler treats it as an error because the
       # response body was JSON rather than binary content.
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn, %{
           "@microsoft.graph.downloadUrl" => "https://download.test/file.bin",
           "id" => "01JSON"
@@ -117,7 +103,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DownloadContentTest do
   end
 
   test "downloads without a Content-Type header omit the MIME type" do
-    Req.Test.expect(__MODULE__, &Plug.Conn.send_resp(&1, 200, "plain"))
+    Req.Test.expect(:microsoft_graph, &Plug.Conn.send_resp(&1, 200, "plain"))
 
     assert {:ok, result} =
              DownloadContent.run(%{item_id: "a"}, %{credentials: %{access_token: "fixture"}})

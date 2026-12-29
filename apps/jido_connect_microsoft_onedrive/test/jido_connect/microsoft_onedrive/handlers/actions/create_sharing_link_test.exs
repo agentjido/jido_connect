@@ -1,25 +1,11 @@
 defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreateSharingLinkTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreateSharingLink
 
-  setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-  end
-
   describe "run/2" do
     test "creates a view sharing link" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.method == "POST"
         assert conn.request_path == "/me/drive/items/01ABCD1234/createLink"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -52,7 +38,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreateSharingLinkTest 
     end
 
     test "creates an edit sharing link with scope and password" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
         assert decoded["type"] == "edit"
@@ -98,7 +84,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreateSharingLinkTest 
     end
 
     test "returns error for HTTP 403" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(403), %{
           "error" => %{"code" => "accessDenied", "message" => "Access is denied."}
         })

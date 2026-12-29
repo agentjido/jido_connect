@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Jira.Client.IssueSearchTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   # Replays the enhanced-search responses that the live test "reads the
   # prepared issue by key and by numeric ID and follows the enhanced search"
@@ -22,19 +22,6 @@ defmodule Jido.Connect.Jira.Client.IssueSearchTest do
   @jql "project = JCL AND key <= JCL-5 ORDER BY key ASC"
 
   setup {Req.Test, :verify_on_exit!}
-
-  setup do
-    previous = Application.get_env(:jido_connect_jira, :jira_req_options)
-    Application.put_env(:jido_connect_jira, :jira_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      if previous do
-        Application.put_env(:jido_connect_jira, :jira_req_options, previous)
-      else
-        Application.delete_env(:jido_connect_jira, :jira_req_options)
-      end
-    end)
-  end
 
   test "posts the JQL, the field list, the page size and the forwarded token" do
     token = page(4)["nextPageToken"]
@@ -237,7 +224,7 @@ defmodule Jido.Connect.Jira.Client.IssueSearchTest do
   test "a failed later page returns an error, not an empty success" do
     expect_page(page(4))
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:jira_api, fn conn ->
       conn
       |> Plug.Conn.put_status(400)
       |> Req.Test.json(page(8))
@@ -252,7 +239,7 @@ defmodule Jido.Connect.Jira.Client.IssueSearchTest do
               details: %{message: "The provided next page token is invalid or expired."}
             }} = Client.search_issues(@jql, api_token_request(), next_page_token: token)
 
-    Req.Test.expect(__MODULE__, &Req.Test.transport_error(&1, :timeout))
+    Req.Test.expect(:jira_api, &Req.Test.transport_error(&1, :timeout))
 
     assert {:error, %Error.ProviderError{provider: :jira, reason: :request_error}} =
              Client.search_issues(@jql, api_token_request(), next_page_token: token)
@@ -305,7 +292,7 @@ defmodule Jido.Connect.Jira.Client.IssueSearchTest do
   end
 
   test "uses Basic auth on the site endpoint and Bearer auth on the OAuth cloud endpoint" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:jira_api, fn conn ->
       assert conn.host == "example.atlassian.net"
       assert conn.request_path == "/rest/api/3/search/jql"
 
@@ -316,7 +303,7 @@ defmodule Jido.Connect.Jira.Client.IssueSearchTest do
       Req.Test.json(conn, page(6))
     end)
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:jira_api, fn conn ->
       assert conn.host == "api.atlassian.com"
       assert conn.request_path == "/ex/jira/cloud-123/rest/api/3/search/jql"
       assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer oauth-token"]
@@ -350,7 +337,7 @@ defmodule Jido.Connect.Jira.Client.IssueSearchTest do
   end
 
   defp expect_page(body, check \\ fn _body -> :ok end) do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:jira_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/rest/api/3/search/jql"
       {:ok, raw, conn} = Plug.Conn.read_body(conn)

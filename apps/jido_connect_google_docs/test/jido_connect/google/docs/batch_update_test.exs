@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Google.Docs.BatchUpdateTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.Google.Docs
@@ -24,25 +24,10 @@ defmodule Jido.Connect.Google.Docs.BatchUpdateTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(
-      :jido_connect_google_docs,
-      :google_docs_api_base_url,
-      "https://docs.test"
-    )
-
-    Application.put_env(:jido_connect_google, :google_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_google_docs, :google_docs_api_base_url)
-      Application.delete_env(:jido_connect_google, :google_req_options)
-    end)
-  end
-
   test "sends an insert batch with REST operation names and returns Google's write acknowledgement" do
     recorded = LiveSmoke.fixture!(:google_docs, "batch_update_insert")
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/v1/documents/#{@document_id}:batchUpdate"
 
@@ -102,7 +87,7 @@ defmodule Jido.Connect.Google.Docs.BatchUpdateTest do
     recorded = LiveSmoke.fixture!(:google_docs, "batch_update_range_replacement")
     %{"writeControl" => %{"requiredRevisionId" => inserted_revision}} = inserted
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/v1/documents/#{@document_id}:batchUpdate"
 
@@ -159,7 +144,7 @@ defmodule Jido.Connect.Google.Docs.BatchUpdateTest do
   test "a stale required revision stays a provider error with Google's message" do
     recorded = LiveSmoke.fixture!(:google_docs, "batch_update_stale_revision")
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert %{"writeControl" => %{"required_revision_id" => @revision_before_insert}} =
                wire_body(conn)
 
@@ -185,7 +170,7 @@ defmodule Jido.Connect.Google.Docs.BatchUpdateTest do
   end
 
   test "sends a batch of exactly 100 requests" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert %{"requests" => requests} = wire_body(conn)
       assert length(requests) == 100
       Req.Test.json(conn, LiveSmoke.fixture!(:google_docs, "batch_update_insert"))
@@ -217,7 +202,7 @@ defmodule Jido.Connect.Google.Docs.BatchUpdateTest do
     test "rejects the batch before any HTTP request when #{description}" do
       test_pid = self()
 
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:google_api, fn conn ->
         send(test_pid, {:http_request, conn.request_path})
         Req.Test.json(conn, %{})
       end)
@@ -233,7 +218,7 @@ defmodule Jido.Connect.Google.Docs.BatchUpdateTest do
   # recorded document read to the recorded insert response.
   test "returns an inline document as a plain map" do
     document = LiveSmoke.fixture!(:google_docs, "document_without_tabs_content")
-    Req.Test.expect(__MODULE__, &Req.Test.json(&1, insert_response_with(document)))
+    Req.Test.expect(:google_api, &Req.Test.json(&1, insert_response_with(document)))
 
     assert {:ok, %{document_id: @document_id, document: inline}} =
              batch_update(%{document_id: @document_id, requests: [@marker_insert]})
@@ -249,7 +234,10 @@ defmodule Jido.Connect.Google.Docs.BatchUpdateTest do
         child_tabs_not_a_list: "a tab's childTabs in the inline document is not a list"
       ] do
     test "returns an invalid response error when #{description}" do
-      Req.Test.expect(__MODULE__, &Req.Test.json(&1, insert_response_with(inline(unquote(edit)))))
+      Req.Test.expect(
+        :google_api,
+        &Req.Test.json(&1, insert_response_with(inline(unquote(edit))))
+      )
 
       assert {:error, %Connect.Error.ProviderError{reason: :invalid_response}} =
                batch_update(%{document_id: @document_id, requests: [@marker_insert]})

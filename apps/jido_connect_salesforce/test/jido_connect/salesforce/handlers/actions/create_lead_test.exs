@@ -7,10 +7,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.CreateLeadTest do
     test "returns lead_id and success on create" do
       result = %{id: "00Q5g00000NEWID", success: true, errors: []}
 
-      MockClient.stub(create_lead: {:ok, result})
+      Jido.Connect.Salesforce.MockClient.stub(create_lead: {:ok, result})
 
       credentials = %{
-        salesforce_client: MockClient,
+        salesforce_client: Jido.Connect.Salesforce.MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -30,10 +30,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.CreateLeadTest do
            message: "Required field missing"
          }}
 
-      MockClient.stub(create_lead: error)
+      Jido.Connect.Salesforce.MockClient.stub(create_lead: error)
 
       credentials = %{
-        salesforce_client: MockClient,
+        salesforce_client: Jido.Connect.Salesforce.MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }

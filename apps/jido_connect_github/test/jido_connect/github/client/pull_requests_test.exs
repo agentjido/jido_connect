@@ -1,19 +1,11 @@
 defmodule Jido.Connect.GitHub.Client.PullRequestsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
   alias Jido.Connect.GitHub.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_github, :github_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_github, :github_req_options)
-    end)
-  end
-
   test "list pull requests sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/repos/org/repo/pulls"
 
@@ -76,7 +68,7 @@ defmodule Jido.Connect.GitHub.Client.PullRequestsTest do
   end
 
   test "list pull request files sends expected request and normalizes file stats" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/repos/org/repo/pulls/4/files"
 
@@ -135,7 +127,7 @@ defmodule Jido.Connect.GitHub.Client.PullRequestsTest do
   end
 
   test "search issues sends expected request and normalizes issues and pull requests" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/search/issues"
 
@@ -211,7 +203,7 @@ defmodule Jido.Connect.GitHub.Client.PullRequestsTest do
   test "get pull request sends expected requests" do
     parent = self()
 
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       send(parent, {:request, conn.method, conn.request_path})
 
       case {conn.method, conn.request_path} do
@@ -284,7 +276,7 @@ defmodule Jido.Connect.GitHub.Client.PullRequestsTest do
   end
 
   test "merge pull request sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "PUT"
       assert conn.request_path == "/repos/org/repo/pulls/4/merge"
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -320,7 +312,7 @@ defmodule Jido.Connect.GitHub.Client.PullRequestsTest do
   end
 
   test "create pull request sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/repos/org/repo/pulls"
 
@@ -376,7 +368,7 @@ defmodule Jido.Connect.GitHub.Client.PullRequestsTest do
   end
 
   test "update pull request sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "PATCH"
       assert conn.request_path == "/repos/org/repo/pulls/5"
 
@@ -433,7 +425,7 @@ defmodule Jido.Connect.GitHub.Client.PullRequestsTest do
   end
 
   test "request pull request reviewers sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/repos/org/repo/pulls/5/requested_reviewers"
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -495,7 +487,7 @@ defmodule Jido.Connect.GitHub.Client.PullRequestsTest do
   end
 
   test "create pull request review comment sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/repos/org/repo/pulls/5/comments"
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")

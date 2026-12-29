@@ -1,25 +1,11 @@
 defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.GetProfileTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftOutlook.Handlers.Actions.GetProfile
 
-  setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-  end
-
   describe "run/2" do
     test "fetches Outlook profile successfully" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.method == "GET"
         assert conn.request_path == "/me"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -43,7 +29,7 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.GetProfileTest do
     end
 
     test "returns profile with minimal fields" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn, %{
           "id" => "user-456"
         })
@@ -61,7 +47,7 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.GetProfileTest do
     end
 
     test "returns error for HTTP error responses" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(403), %{
           "error" => %{"message" => "Insufficient privileges"}
         })

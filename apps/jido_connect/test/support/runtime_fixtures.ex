@@ -120,6 +120,17 @@ defmodule Jido.Connect.RuntimeFixtures do
     def jido_connect_modules, do: %{actions: ["not a module"], sensors: [], plugin: nil}
   end
 
+  @doc """
+  Waits until the wall clock passes `expires_at`.
+
+  Expiry checks without a `:now` option read the wall clock, so a test of an
+  expiry that happens mid-operation lets real time reach it. Keep those
+  expiries a short margin ahead, such as 100 ms.
+  """
+  def await_wall_clock(%DateTime{} = expires_at) do
+    Process.sleep(max(DateTime.diff(expires_at, DateTime.utc_now(), :millisecond) + 1, 0))
+  end
+
   def spec(overrides \\ %{}) do
     build_spec(
       auth_profiles: [auth_profile()],

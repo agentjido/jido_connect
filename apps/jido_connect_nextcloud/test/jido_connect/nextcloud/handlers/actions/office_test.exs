@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Nextcloud.Handlers.Actions.OfficeTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Nextcloud.Handlers.Actions.{
     GetOfficeCapabilities,
@@ -8,18 +8,8 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.OfficeTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_nextcloud, :nextcloud_req_options,
-      plug: {Req.Test, __MODULE__}
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_nextcloud, :nextcloud_req_options)
-    end)
-  end
-
   test "gets office capabilities from nested Nextcloud capabilities payload" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:nextcloud_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/ocs/v2.php/cloud/capabilities"
 
@@ -38,7 +28,7 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.OfficeTest do
   end
 
   test "gets office launch metadata" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:nextcloud_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/index.php/apps/richdocuments/wopi/extapp/data/42"
       assert conn.query_params["app_id"] == "app"

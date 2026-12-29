@@ -1,24 +1,11 @@
 defmodule Jido.Connect.Jira.Client.TransportTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.{Connection, Error}
   alias Jido.Connect.Jira.Client
   alias Jido.Connect.Jira.Client.{Request, Transport}
 
   setup {Req.Test, :verify_on_exit!}
-
-  setup do
-    previous = Application.get_env(:jido_connect_jira, :jira_req_options)
-    Application.put_env(:jido_connect_jira, :jira_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      if previous do
-        Application.put_env(:jido_connect_jira, :jira_req_options, previous)
-      else
-        Application.delete_env(:jido_connect_jira, :jira_req_options)
-      end
-    end)
-  end
 
   test "API token requests use Basic authentication and the connection site" do
     request_context =
@@ -63,7 +50,7 @@ defmodule Jido.Connect.Jira.Client.TransportTest do
 
     assert {:ok, request_context} = Request.new(connection, %{access_token: "oauth-token"})
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:jira_api, fn conn ->
       assert conn.request_path == "/ex/jira/cloud-123/rest/api/3/issue/PROJ-123"
       assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer oauth-token"]
       Req.Test.json(conn, %{"key" => "PROJ-123", "fields" => %{}})

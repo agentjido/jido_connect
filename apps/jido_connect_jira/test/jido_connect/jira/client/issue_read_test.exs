@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Jira.Client.IssueReadTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   # Replays the responses that the live test "reads the prepared issue by key
   # and by numeric ID and follows the enhanced search" recorded from the test
@@ -31,23 +31,6 @@ defmodule Jido.Connect.Jira.Client.IssueReadTest do
   end
 
   setup {Req.Test, :verify_on_exit!}
-
-  setup do
-    previous = Application.get_env(:jido_connect_jira, :jira_req_options)
-
-    Application.put_env(:jido_connect_jira, :jira_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      if previous do
-        Application.put_env(:jido_connect_jira, :jira_req_options, previous)
-      else
-        Application.delete_env(:jido_connect_jira, :jira_req_options)
-      end
-    end)
-  end
 
   describe "Client.get_issue/3" do
     test "returns the issue context of the recorded issue read by key" do
@@ -99,8 +82,8 @@ defmodule Jido.Connect.Jira.Client.IssueReadTest do
       # Derived: the recorded JCL-1 read once with its description emptied to
       # a document without content and once without `description`. The null
       # description of JCL-3 is the test above.
-      Req.Test.expect(__MODULE__, &Req.Test.json(&1, with_empty_description("issue_context.2")))
-      Req.Test.expect(__MODULE__, &Req.Test.json(&1, without_description("issue_context.2")))
+      Req.Test.expect(:jira_api, &Req.Test.json(&1, with_empty_description("issue_context.2")))
+      Req.Test.expect(:jira_api, &Req.Test.json(&1, without_description("issue_context.2")))
 
       assert {:ok, empty} = Client.get_issue("JCL-1", api_token_request(), fields: @fields)
       assert {:ok, missing} = Client.get_issue("JCL-1", api_token_request(), fields: @fields)
@@ -120,7 +103,7 @@ defmodule Jido.Connect.Jira.Client.IssueReadTest do
       # comment 42675 (`comment_list`) as its description, reduced to the
       # body's `mediaSingle` node.
       image_only = with_image_only_description("issue_context.2")
-      Req.Test.expect(__MODULE__, &Req.Test.json(&1, image_only))
+      Req.Test.expect(:jira_api, &Req.Test.json(&1, image_only))
 
       assert {:ok, issue} = Client.get_issue("JCL-1", api_token_request(), fields: @fields)
 
@@ -135,7 +118,7 @@ defmodule Jido.Connect.Jira.Client.IssueReadTest do
       # The test site cannot hide a system field without an administrator
       # change, so this response is the recorded JCL-3 read with `duedate`
       # removed, the way Jira leaves out `parent` in the same recording.
-      Req.Test.expect(__MODULE__, &Req.Test.json(&1, without_duedate("issue_context.7")))
+      Req.Test.expect(:jira_api, &Req.Test.json(&1, without_duedate("issue_context.7")))
 
       assert {:ok, %{due_date: nil, missing_fields: ["duedate", "parent"]}} =
                Client.get_issue("JCL-3", api_token_request(), fields: @fields)
@@ -149,7 +132,7 @@ defmodule Jido.Connect.Jira.Client.IssueReadTest do
         refute Map.has_key?(conn.query_params, "fields")
       end)
 
-      Req.Test.expect(__MODULE__, &Req.Test.json(&1, without_duedate("issue_fields.2")))
+      Req.Test.expect(:jira_api, &Req.Test.json(&1, without_duedate("issue_fields.2")))
 
       assert {:ok, %{key: "JCL-3", due_date: nil, missing_fields: []}} =
                Client.get_issue("JCL-3", api_token_request())
@@ -169,7 +152,7 @@ defmodule Jido.Connect.Jira.Client.IssueReadTest do
     test "sends a key with reserved characters as one encoded path segment" do
       key = "JCL-1/../comment?x=1#y z"
 
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:jira_api, fn conn ->
         assert ["rest", "api", "3", "issue", segment] = conn.path_info
         assert URI.decode(segment) == key
         assert conn.request_path == "/rest/api/3/issue/JCL-1%2F..%2Fcomment%3Fx%3D1%23y%20z"
@@ -244,8 +227,8 @@ defmodule Jido.Connect.Jira.Client.IssueReadTest do
     test "returns an empty description as an empty text and leaves out a missing one" do
       # Derived: the recorded JCL-1 read once with its description emptied to
       # a document without content and once without `description`.
-      Req.Test.expect(__MODULE__, &Req.Test.json(&1, with_empty_description("issue_context.2")))
-      Req.Test.expect(__MODULE__, &Req.Test.json(&1, without_description("issue_context.2")))
+      Req.Test.expect(:jira_api, &Req.Test.json(&1, with_empty_description("issue_context.2")))
+      Req.Test.expect(:jira_api, &Req.Test.json(&1, without_description("issue_context.2")))
 
       assert {:ok, %{key: "JCL-1", description: "", description_unsupported_nodes: []}} =
                invoke(%{issue_key: "JCL-1", fields: @fields})
@@ -300,7 +283,7 @@ defmodule Jido.Connect.Jira.Client.IssueReadTest do
   end
 
   defp expect_issue(path, fixture, check \\ fn _conn -> :ok end) do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:jira_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == path
       check.(Plug.Conn.fetch_query_params(conn))

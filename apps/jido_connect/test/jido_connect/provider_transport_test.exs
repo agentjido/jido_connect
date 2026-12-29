@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Provider.TransportTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.{Error, Http}
   alias Jido.Connect.Provider.Transport

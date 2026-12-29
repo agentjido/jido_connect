@@ -1,7 +1,5 @@
 defmodule Jido.Connect.Slack.MessageChangesTest do
-  # Not async: the test that pins "no HTTP request" points the package's Req
-  # options at a stub.
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Slack
 
@@ -741,9 +739,7 @@ defmodule Jido.Connect.Slack.MessageChangesTest do
     end
 
     test "normalizes without an HTTP request" do
-      Application.put_env(:jido_connect_slack, :slack_req_options, plug: {Req.Test, __MODULE__})
-      on_exit(fn -> Application.delete_env(:jido_connect_slack, :slack_req_options) end)
-      Req.Test.stub(__MODULE__, fn _conn -> flunk("no request expected") end)
+      Req.Test.stub(:slack_api, fn _conn -> flunk("no request expected") end)
 
       for fixture <- @changes do
         payload = payload!(fixture)

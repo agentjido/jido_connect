@@ -1,25 +1,11 @@
 defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.FindMeetingTimesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftCalendar.Handlers.Actions.FindMeetingTimes
 
-  setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-  end
-
   describe "run/2" do
     test "finds meeting times with attendees and time window" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.method == "POST"
         assert conn.request_path == "/me/findMeetingTimes"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -134,7 +120,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.FindMeetingTimesTest d
     end
 
     test "handles empty suggestions with reason" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn, %{
           "emptySuggestionsReason" => "AttendeesUnavailable",
           "meetingTimeSuggestions" => []
@@ -154,7 +140,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.FindMeetingTimesTest d
     end
 
     test "works without attendees (returns suggestions for organizer only)" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
 
@@ -187,7 +173,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.FindMeetingTimesTest d
     end
 
     test "uses UTC timezone by default" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
 
@@ -209,7 +195,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.FindMeetingTimesTest d
     end
 
     test "passes minimum_attendee_percentage" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
 
@@ -234,7 +220,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.FindMeetingTimesTest d
     end
 
     test "returns error for HTTP error responses" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(500), %{
           "error" => %{"message" => "Internal server error"}
         })
@@ -247,7 +233,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.FindMeetingTimesTest d
     end
 
     test "returns error for HTTP 429 rate limited" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         conn
         |> Plug.Conn.put_status(429)
         |> Plug.Conn.put_resp_header("retry-after", "30")
@@ -266,7 +252,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.FindMeetingTimesTest d
     end
 
     test "returns error for HTTP 400 bad request" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(400), %{
           "error" => %{
             "code" => "BadRequest",
@@ -283,7 +269,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.FindMeetingTimesTest d
   end
 
   test "preserves false options and handles incomplete suggestions" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
 
       assert %{"isOrganizerOptional" => false, "attendees" => [%{"type" => "optional"}]} =
@@ -301,7 +287,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.FindMeetingTimesTest d
     }
 
     assert {:ok, %{suggestions: [%{}]}} = FindMeetingTimes.run(input, runtime)
-    Req.Test.stub(__MODULE__, &Req.Test.json(&1, %{}))
+    Req.Test.stub(:microsoft_graph, &Req.Test.json(&1, %{}))
     assert {:ok, %{suggestions: []}} = FindMeetingTimes.run(%{}, runtime)
   end
 end

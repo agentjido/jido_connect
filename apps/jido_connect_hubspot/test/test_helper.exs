@@ -1,6 +1,6 @@
 ExUnit.start()
 
-defmodule MockClient do
+defmodule Jido.Connect.HubSpot.MockClient do
   @moduledoc false
 
   def get_contact(input, token), do: handle(:get_contact, input, token)

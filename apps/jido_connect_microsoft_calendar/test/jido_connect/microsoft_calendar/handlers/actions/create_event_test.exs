@@ -1,25 +1,11 @@
 defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.CreateEventTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftCalendar.Handlers.Actions.CreateEvent
 
-  setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-  end
-
   describe "run/2" do
     test "creates an event with required fields on default calendar" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.method == "POST"
         assert conn.request_path == "/me/calendar/events"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -68,7 +54,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.CreateEventTest do
     end
 
     test "creates an event on a specific calendar" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.request_path == "/me/calendars/CAL999/events"
 
         Req.Test.json(conn |> Plug.Conn.put_status(201), %{
@@ -94,7 +80,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.CreateEventTest do
     end
 
     test "creates an event with full fields" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
 
@@ -167,7 +153,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.CreateEventTest do
     end
 
     test "returns error for HTTP 400 bad request" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(400), %{
           "error" => %{"message" => "Invalid start/end date time values."}
         })
@@ -183,7 +169,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.CreateEventTest do
     end
 
     test "returns error for HTTP 403 forbidden" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(403), %{
           "error" => %{
             "code" => "ErrorAccessDenied",
@@ -206,7 +192,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.CreateEventTest do
     end
 
     test "returns error for HTTP 401 unauthorized" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(401), %{
           "error" => %{"message" => "Token is expired."}
         })

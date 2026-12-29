@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Jira.IssueSearchContractTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   # Contract of `jira.issue.search` after the move to enhanced search: for one
   # release `start_at` stays a deprecated input that accepts only 0, and
@@ -20,19 +20,6 @@ defmodule Jido.Connect.Jira.IssueSearchContractTest do
   end
 
   setup {Req.Test, :verify_on_exit!}
-
-  setup do
-    previous = Application.get_env(:jido_connect_jira, :jira_req_options)
-    Application.put_env(:jido_connect_jira, :jira_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      if previous do
-        Application.put_env(:jido_connect_jira, :jira_req_options, previous)
-      else
-        Application.delete_env(:jido_connect_jira, :jira_req_options)
-      end
-    end)
-  end
 
   test "declares start_at and total as deprecated, next_page_token as input and output, is_last as output" do
     {:ok, action} = Connect.action(Jira.integration(), "jira.issue.search")
@@ -83,7 +70,7 @@ defmodule Jido.Connect.Jira.IssueSearchContractTest do
         [put_in(first, ["fields", "description", "content"], []) | rest]
       end)
 
-    Req.Test.expect(__MODULE__, &Req.Test.json(&1, empty))
+    Req.Test.expect(:jira_api, &Req.Test.json(&1, empty))
 
     assert {:ok, %{issues: [first, second]}} = invoke(%{jql: @jql, max_results: 2})
     assert %{key: "JCL-1", description: "", description_unsupported_nodes: []} = first
@@ -93,7 +80,7 @@ defmodule Jido.Connect.Jira.IssueSearchContractTest do
   test "rejects start_at other than 0 before any request" do
     test = self()
 
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:jira_api, fn conn ->
       send(test, :jira_called)
       Req.Test.json(conn, page(4))
     end)
@@ -117,7 +104,7 @@ defmodule Jido.Connect.Jira.IssueSearchContractTest do
           {empty, page(4)["nextPageToken"]},
           {page(6), page(5)["nextPageToken"]}
         ] do
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:jira_api, fn conn ->
         {:ok, raw, conn} = Plug.Conn.read_body(conn)
         assert Jason.decode!(raw)["nextPageToken"] == token
         Req.Test.json(conn, response)
@@ -149,7 +136,7 @@ defmodule Jido.Connect.Jira.IssueSearchContractTest do
   defp page(n), do: LiveSmoke.fixture!(:jira, "issue_context.#{n}")
 
   defp expect_page(n, check) do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:jira_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/rest/api/3/search/jql"
       {:ok, raw, conn} = Plug.Conn.read_body(conn)

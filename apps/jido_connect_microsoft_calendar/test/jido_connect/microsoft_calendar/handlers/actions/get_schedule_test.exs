@@ -1,25 +1,11 @@
 defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.GetScheduleTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftCalendar.Handlers.Actions.GetSchedule
 
-  setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-  end
-
   describe "run/2" do
     test "gets free/busy schedule for multiple users" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.method == "POST"
         assert conn.request_path == "/me/calendar/getSchedule"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -124,7 +110,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.GetScheduleTest do
     end
 
     test "uses UTC timezone by default when time_zone not provided" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
 
@@ -146,7 +132,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.GetScheduleTest do
     end
 
     test "omits availabilityViewInterval when not provided" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
 
@@ -212,7 +198,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.GetScheduleTest do
     end
 
     test "returns error for HTTP error responses" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(500), %{
           "error" => %{"message" => "Internal server error"}
         })
@@ -231,7 +217,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.GetScheduleTest do
     end
 
     test "returns error for HTTP 401 unauthorized" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(401), %{
           "error" => %{
             "code" => "InvalidAuthenticationToken",
@@ -253,7 +239,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.GetScheduleTest do
     end
 
     test "returns error for malformed success response missing value array" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn, %{"@odata.context" => "something"})
       end)
 

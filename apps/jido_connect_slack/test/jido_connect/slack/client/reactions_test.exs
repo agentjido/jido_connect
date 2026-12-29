@@ -1,26 +1,13 @@
 defmodule Jido.Connect.Slack.Client.ReactionsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
   alias Plug.Conn.Query
 
   alias Jido.Connect.Slack.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_slack, :slack_req_options, plug: {Req.Test, __MODULE__})
-
-    Application.put_env(:jido_connect_slack, :slack_upload_req_options,
-      plug: {Req.Test, __MODULE__}
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_slack, :slack_req_options)
-      Application.delete_env(:jido_connect_slack, :slack_upload_req_options)
-    end)
-  end
-
   test "add reaction sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/reactions.add"
 
@@ -43,7 +30,7 @@ defmodule Jido.Connect.Slack.Client.ReactionsTest do
   end
 
   test "remove reaction sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/reactions.remove"
 
@@ -66,7 +53,7 @@ defmodule Jido.Connect.Slack.Client.ReactionsTest do
   end
 
   test "get reactions sends expected message target request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/api/reactions.get"
 

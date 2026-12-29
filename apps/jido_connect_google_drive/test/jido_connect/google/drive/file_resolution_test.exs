@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Google.Drive.FileResolutionTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.Google.Drive
@@ -18,27 +18,12 @@ defmodule Jido.Connect.Google.Drive.FileResolutionTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(
-      :jido_connect_google_drive,
-      :google_drive_api_base_url,
-      "https://drive.test"
-    )
-
-    Application.put_env(:jido_connect_google, :google_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_google_drive, :google_drive_api_base_url)
-      Application.delete_env(:jido_connect_google, :google_req_options)
-    end)
-  end
-
   for operation <- [:get, :export, :download] do
     test "#{operation} sends <fileId>/<resourceKey> in the resource key header, not in the query" do
       %{client: client, input: input, path: path, fixture: fixture} =
         operation(unquote(operation))
 
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:google_api, fn conn ->
         assert conn.request_path == path
         assert Plug.Conn.get_req_header(conn, @header) == ["#{input.file_id}/#{@resource_key}"]
         refute conn.query_string =~ @resource_key
@@ -53,7 +38,7 @@ defmodule Jido.Connect.Google.Drive.FileResolutionTest do
       %{client: client, input: input, path: path, fixture: fixture} =
         operation(unquote(operation))
 
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:google_api, fn conn ->
         assert conn.request_path == path
         assert Plug.Conn.get_req_header(conn, @header) == []
         replay(conn, fixture)
@@ -67,7 +52,7 @@ defmodule Jido.Connect.Google.Drive.FileResolutionTest do
       %{client: client, input: input, path: path, fixture: fixture} =
         operation(unquote(operation))
 
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:google_api, fn conn ->
         assert conn.request_path == path
         assert Plug.Conn.get_req_header(conn, @header) == []
         replay(conn, fixture)
@@ -112,7 +97,7 @@ defmodule Jido.Connect.Google.Drive.FileResolutionTest do
     test "#{operation} action carries resource_key from its input to the wire" do
       %{action: action, input: input, fixture: fixture} = operation(unquote(operation))
 
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:google_api, fn conn ->
         assert Plug.Conn.get_req_header(conn, @header) == ["#{input.file_id}/#{@resource_key}"]
         refute conn.query_string =~ @resource_key
         replay(conn, fixture)
@@ -123,7 +108,7 @@ defmodule Jido.Connect.Google.Drive.FileResolutionTest do
   end
 
   test "file get returns a shortcut's target fields without a second request" do
-    Req.Test.expect(__MODULE__, 1, fn conn ->
+    Req.Test.expect(:google_api, 1, fn conn ->
       assert conn.request_path == "/v3/files/#{@shortcut_id}"
       replay(conn, "file_get_shortcut")
     end)
@@ -141,7 +126,7 @@ defmodule Jido.Connect.Google.Drive.FileResolutionTest do
   end
 
   test "provider error details never contain the resource key" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       conn
       |> Plug.Conn.put_status(404)
       |> Req.Test.json(LiveSmoke.fixture!(:google_drive, "file_get_not_found"))

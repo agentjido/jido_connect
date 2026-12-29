@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Notion.Handlers.Actions.GetPageTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.Notion
@@ -7,16 +7,8 @@ defmodule Jido.Connect.Notion.Handlers.Actions.GetPageTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_notion, :notion_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_notion, :notion_req_options)
-    end)
-  end
-
   test "run/2 returns page struct" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:notion_api, fn conn ->
       Req.Test.json(conn, %{
         "id" => "page-001",
         "archived" => false,
@@ -39,7 +31,7 @@ defmodule Jido.Connect.Notion.Handlers.Actions.GetPageTest do
       field = unquote(field)
       token = "test-#{profile}-token"
 
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:notion_api, fn conn ->
         assert conn.method == "GET"
         assert conn.request_path == "/v1/pages/page-001"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer #{token}"]

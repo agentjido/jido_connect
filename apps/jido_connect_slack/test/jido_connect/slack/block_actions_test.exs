@@ -1,7 +1,5 @@
 defmodule Jido.Connect.Slack.BlockActionsTest do
-  # Not async: the test that pins "no HTTP request" points the package's Req
-  # options at a stub.
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.{Error, WebhookDelivery}
   alias Jido.Connect.Slack.{BlockAction, Interactivity}
@@ -575,9 +573,7 @@ defmodule Jido.Connect.Slack.BlockActionsTest do
 
   # A request through the package's Slack client fails the test.
   defp stub_slack_api do
-    Application.put_env(:jido_connect_slack, :slack_req_options, plug: {Req.Test, __MODULE__})
-    on_exit(fn -> Application.delete_env(:jido_connect_slack, :slack_req_options) end)
-    Req.Test.stub(__MODULE__, fn _conn -> flunk("no request expected") end)
+    Req.Test.stub(:slack_api, fn _conn -> flunk("no request expected") end)
   end
 
   # Req sends every other HTTP request through Finch, which emits this event

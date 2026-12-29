@@ -1,6 +1,6 @@
 ExUnit.start()
 
-defmodule MockClient do
+defmodule Jido.Connect.Salesforce.MockClient do
   @moduledoc false
 
   # Contact operations

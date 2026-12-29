@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Google.Docs.ClientTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Google.Docs.{Client, Document, Tab}
   alias Jido.Connect.Google.Docs.Handlers.Actions.BatchUpdateDocument
@@ -27,23 +27,8 @@ defmodule Jido.Connect.Google.Docs.ClientTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(
-      :jido_connect_google_docs,
-      :google_docs_api_base_url,
-      "https://docs.test"
-    )
-
-    Application.put_env(:jido_connect_google, :google_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_google_docs, :google_docs_api_base_url)
-      Application.delete_env(:jido_connect_google, :google_req_options)
-    end)
-  end
-
   test "gets document" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:google_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/v1/documents/doc_abc123"
       assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer token"]
@@ -59,7 +44,7 @@ defmodule Jido.Connect.Google.Docs.ClientTest do
   end
 
   test "gets document with suggestions view mode" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:google_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/v1/documents/doc_abc123"
       assert conn.query_params["suggestionsViewMode"] == "SUGGESTIONS_INLINE"
@@ -80,7 +65,7 @@ defmodule Jido.Connect.Google.Docs.ClientTest do
     recorded = LiveSmoke.fixture!(:google_docs, "document_with_tabs_content")
     %{"tabs" => [first, second]} = recorded
 
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:google_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/v1/documents/#{@tabbed_document_id}"
       assert conn.query_params["includeTabsContent"] == "true"
@@ -104,7 +89,7 @@ defmodule Jido.Connect.Google.Docs.ClientTest do
   end
 
   test "creates document" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:google_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/v1/documents"
 
@@ -129,7 +114,7 @@ defmodule Jido.Connect.Google.Docs.ClientTest do
   end
 
   test "rejects malformed document response" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:google_api, fn conn ->
       Req.Test.json(conn, ["bad"])
     end)
 
@@ -138,7 +123,7 @@ defmodule Jido.Connect.Google.Docs.ClientTest do
   end
 
   test "handles API error response" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:google_api, fn conn ->
       Plug.Conn.send_resp(conn, 404, Jason.encode!(%{"error" => %{"message" => "not found"}}))
     end)
 
@@ -151,7 +136,7 @@ defmodule Jido.Connect.Google.Docs.ClientTest do
   test "batch updates document" do
     recorded = LiveSmoke.fixture!(:google_docs, "batch_update_insert")
 
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:google_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/v1/documents/#{@scratch_document_id}:batchUpdate"
       assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer token"]
@@ -183,7 +168,7 @@ defmodule Jido.Connect.Google.Docs.ClientTest do
   end
 
   test "batch update action encodes normalized operations through the default client" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/v1/documents/doc_abc123:batchUpdate"
       assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer synthetic-token"]
@@ -230,7 +215,7 @@ defmodule Jido.Connect.Google.Docs.ClientTest do
   end
 
   test "batch updates document without write control" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:google_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/v1/documents/#{@scratch_document_id}:batchUpdate"
 
@@ -257,7 +242,7 @@ defmodule Jido.Connect.Google.Docs.ClientTest do
   test "handles batch update API error response" do
     recorded = LiveSmoke.fixture!(:google_docs, "batch_update_stale_revision")
 
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:google_api, fn conn ->
       conn
       |> Plug.Conn.put_status(400)
       |> Req.Test.json(recorded)
@@ -277,7 +262,7 @@ defmodule Jido.Connect.Google.Docs.ClientTest do
   end
 
   test "handles batch update malformed response" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:google_api, fn conn ->
       Req.Test.json(conn, ["bad"])
     end)
 

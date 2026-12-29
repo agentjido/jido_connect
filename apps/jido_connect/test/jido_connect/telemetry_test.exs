@@ -1,5 +1,5 @@
 defmodule Jido.Connect.TelemetryTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
 
@@ -7,8 +7,10 @@ defmodule Jido.Connect.TelemetryTest do
     def run(_input, _context), do: {:ok, %{}}
   end
 
+  # Operations emit telemetry in the calling process, so the handler skips
+  # events from tests that run at the same time.
   def handle_event(event, measurements, metadata, pid) do
-    send(pid, {:telemetry, event, measurements, metadata})
+    if self() == pid, do: send(pid, {:telemetry, event, measurements, metadata})
   end
 
   test "invoke emits sanitized start and stop telemetry" do

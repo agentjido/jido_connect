@@ -61,7 +61,7 @@ defmodule Jido.Connect.Runtime.FollowupsTest do
   test "commit checks lease expiry against the :now option" do
     spec = RuntimeFixtures.spec()
     {context, _lease} = RuntimeFixtures.context_and_lease()
-    lease = lease(200)
+    lease = lease(100)
     past = DateTime.add(DateTime.utc_now(), -3_600, :second)
 
     assert {:ok, prepared} =
@@ -72,7 +72,7 @@ defmodule Jido.Connect.Runtime.FollowupsTest do
              )
 
     # The lease is now expired on the wall clock but not at the caller's clock.
-    Process.sleep(300)
+    RuntimeFixtures.await_wall_clock(lease.expires_at)
 
     assert {:ok, %{repo: "org/repo"}} =
              Connect.commit(spec, prepared, @input,

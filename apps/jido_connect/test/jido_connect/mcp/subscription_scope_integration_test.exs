@@ -1,5 +1,5 @@
 defmodule Jido.Connect.MCP.SubscriptionScopeIntegrationTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.MCP.{EndpointLeaseManager, Session}

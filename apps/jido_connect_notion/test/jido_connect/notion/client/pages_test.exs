@@ -1,21 +1,13 @@
 defmodule Jido.Connect.Notion.Client.PagesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Notion.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_notion, :notion_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_notion, :notion_req_options)
-    end)
-  end
-
   describe "get_page/2" do
     test "sends GET /pages/:id and returns normalized page" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:notion_api, fn conn ->
         assert conn.method == "GET"
         assert conn.request_path == "/v1/pages/page-001"
         assert ["Bearer test-api-key"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -43,7 +35,7 @@ defmodule Jido.Connect.Notion.Client.PagesTest do
     end
 
     test "handles 404 not found" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:notion_api, fn conn ->
         conn
         |> Plug.Conn.put_status(404)
         |> Req.Test.json(%{"message" => "Could not find page with ID: page-missing"})
@@ -54,7 +46,7 @@ defmodule Jido.Connect.Notion.Client.PagesTest do
     end
 
     test "handles 401 unauthorized" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:notion_api, fn conn ->
         conn
         |> Plug.Conn.put_status(401)
         |> Req.Test.json(%{"message" => "Unauthorized"})

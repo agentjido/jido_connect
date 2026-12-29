@@ -1,26 +1,14 @@
 defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftSharepoint.Handlers.Actions.{GetList, ListColumns, ListLists}
 
   setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-
     {:ok, context: %{credentials: %{access_token: "test-token"}}}
   end
 
   test "lists site lists", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert conn.request_path == "/sites/site-1/lists"
       assert conn.query_params["$top"] == "20"
       Req.Test.json(conn, %{"value" => [list_payload()]})
@@ -33,7 +21,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListsTest do
   end
 
   test "gets one site list", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert conn.request_path == "/sites/site-1/lists/list-1"
       Req.Test.json(conn, list_payload())
     end)
@@ -45,7 +33,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListsTest do
   end
 
   test "lists columns", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert conn.request_path == "/sites/site-1/lists/list-1/columns"
 
       Req.Test.json(conn, %{

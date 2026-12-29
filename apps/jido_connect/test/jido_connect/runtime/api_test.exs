@@ -4,10 +4,10 @@ defmodule Jido.Connect.Runtime.ApiTest do
   alias Jido.Connect
   alias Jido.Connect.RuntimeFixtures
 
-  defmodule DelayedPolicy do
-    def authorize(_operation, _input, %{metadata: %{test_pid: test_pid}}, _connection) do
-      send(test_pid, :policy_started)
-      Process.sleep(600)
+  defmodule ExpiringPolicy do
+    def authorize(_operation, _input, %{metadata: metadata}, _connection) do
+      send(metadata.test_pid, :policy_started)
+      RuntimeFixtures.await_wall_clock(metadata.lease_expires_at)
       :ok
     end
   end
@@ -47,13 +47,17 @@ defmodule Jido.Connect.Runtime.ApiTest do
       })
 
     {context, lease} = RuntimeFixtures.context_and_lease()
-    context = %{context | metadata: %{test_pid: self()}}
 
     for {operation, handler_message} <- [
           {:invoke, :action_handler_called},
           {:poll, :poll_handler_called}
         ] do
-      short_lease = %{lease | expires_at: DateTime.add(DateTime.utc_now(), 500, :millisecond)}
+      short_lease = %{lease | expires_at: DateTime.add(DateTime.utc_now(), 100, :millisecond)}
+
+      context = %{
+        context
+        | metadata: %{test_pid: self(), lease_expires_at: short_lease.expires_at}
+      }
 
       result =
         case operation do
@@ -61,14 +65,14 @@ defmodule Jido.Connect.Runtime.ApiTest do
             Connect.invoke(spec, "demo.repo.show", %{repo: "org/repo"},
               context: context,
               credential_lease: short_lease,
-              policy: DelayedPolicy
+              policy: ExpiringPolicy
             )
 
           :poll ->
             Connect.poll(spec, "demo.repo.changed", %{repo: "org/repo"},
               context: context,
               credential_lease: short_lease,
-              policy: DelayedPolicy
+              policy: ExpiringPolicy
             )
         end
 

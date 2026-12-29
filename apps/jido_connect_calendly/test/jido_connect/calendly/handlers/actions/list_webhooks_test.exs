@@ -28,8 +28,11 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.ListWebhooksTest do
           count: 2
         })
 
-      MockClient.stub(list_webhooks: {:ok, %{items: webhooks, pagination: pagination}})
-      credentials = %{calendly_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Calendly.MockClient.stub(
+        list_webhooks: {:ok, %{items: webhooks, pagination: pagination}}
+      )
+
+      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
 
       assert {:ok, result} =
                ListWebhooks.run(
@@ -52,8 +55,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.ListWebhooksTest do
         })
       ]
 
-      MockClient.stub(list_webhooks: {:ok, %{items: webhooks}})
-      credentials = %{calendly_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Calendly.MockClient.stub(list_webhooks: {:ok, %{items: webhooks}})
+      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
 
       assert {:ok, result} = ListWebhooks.run(%{}, %{credentials: credentials})
 
@@ -65,8 +68,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.ListWebhooksTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :calendly, message: "Unauthorized"}}
 
-      MockClient.stub(list_webhooks: error)
-      credentials = %{calendly_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Calendly.MockClient.stub(list_webhooks: error)
+      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                ListWebhooks.run(%{}, %{credentials: credentials})

@@ -1,20 +1,12 @@
 defmodule Jido.Connect.Notion.Handlers.Actions.ArchiveBlockTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Notion.Handlers.Actions.ArchiveBlock
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_notion, :notion_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_notion, :notion_req_options)
-    end)
-  end
-
   test "run/2 returns archived block struct" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:notion_api, fn conn ->
       Req.Test.json(conn, %{
         "id" => "block-001",
         "type" => "paragraph",

@@ -1,19 +1,11 @@
 defmodule Jido.Connect.GitHub.Client.SearchTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
   alias Jido.Connect.GitHub.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_github, :github_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_github, :github_req_options)
-    end)
-  end
-
   test "search repositories sends expected request and normalizes repository results" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/search/repositories"
 

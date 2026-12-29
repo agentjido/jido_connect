@@ -7,10 +7,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.CreateTaskTest do
     test "returns task_id and success on create" do
       result = %{id: "00T5g00000NEWID", success: true, errors: []}
 
-      MockClient.stub(create_task: {:ok, result})
+      Jido.Connect.Salesforce.MockClient.stub(create_task: {:ok, result})
 
       credentials = %{
-        salesforce_client: MockClient,
+        salesforce_client: Jido.Connect.Salesforce.MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -30,10 +30,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.CreateTaskTest do
            message: "Required field missing"
          }}
 
-      MockClient.stub(create_task: error)
+      Jido.Connect.Salesforce.MockClient.stub(create_task: error)
 
       credentials = %{
-        salesforce_client: MockClient,
+        salesforce_client: Jido.Connect.Salesforce.MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }

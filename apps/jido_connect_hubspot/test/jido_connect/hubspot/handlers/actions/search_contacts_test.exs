@@ -9,8 +9,12 @@ defmodule Jido.Connect.HubSpot.Handlers.Actions.SearchContactsTest do
     test "returns search results with pagination" do
       contacts = [Contact.new!(%{contact_id: "501", email: "bella@example.com"})]
       pagination = Pagination.new!(%{total: 1})
-      MockClient.stub(search_contacts: {:ok, %{items: contacts, pagination: pagination}})
-      credentials = %{hubspot_client: MockClient, api_key: "test-token"}
+
+      Jido.Connect.HubSpot.MockClient.stub(
+        search_contacts: {:ok, %{items: contacts, pagination: pagination}}
+      )
+
+      credentials = %{hubspot_client: Jido.Connect.HubSpot.MockClient, api_key: "test-token"}
 
       assert {:ok, result} =
                SearchContacts.run(%{query: "bella"}, %{credentials: credentials})
@@ -20,8 +24,8 @@ defmodule Jido.Connect.HubSpot.Handlers.Actions.SearchContactsTest do
     end
 
     test "returns empty results" do
-      MockClient.stub(search_contacts: {:ok, %{items: []}})
-      credentials = %{hubspot_client: MockClient, api_key: "test-token"}
+      Jido.Connect.HubSpot.MockClient.stub(search_contacts: {:ok, %{items: []}})
+      credentials = %{hubspot_client: Jido.Connect.HubSpot.MockClient, api_key: "test-token"}
 
       assert {:ok, result} =
                SearchContacts.run(%{query: "nonexistent"}, %{credentials: credentials})

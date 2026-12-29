@@ -1,6 +1,6 @@
 ExUnit.start()
 
-defmodule MockClient do
+defmodule Jido.Connect.Calendly.MockClient do
   @moduledoc false
 
   def list_event_types(input, token), do: handle(:list_event_types, input, token)

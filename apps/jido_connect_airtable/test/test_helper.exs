@@ -1,6 +1,6 @@
 ExUnit.start()
 
-defmodule MockClient do
+defmodule Jido.Connect.Airtable.MockClient do
   @moduledoc false
 
   def list_bases(input, token), do: handle(:list_bases, input, token)

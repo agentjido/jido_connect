@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Google.Drive.FileUploadTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.Google.Drive
@@ -12,21 +12,6 @@ defmodule Jido.Connect.Google.Drive.FileUploadTest do
   @marker "jcl-upload-marker "
 
   setup {Req.Test, :verify_on_exit!}
-
-  setup do
-    Application.put_env(
-      :jido_connect_google_drive,
-      :google_drive_api_base_url,
-      "https://drive.test"
-    )
-
-    Application.put_env(:jido_connect_google, :google_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_google_drive, :google_drive_api_base_url)
-      Application.delete_env(:jido_connect_google, :google_req_options)
-    end)
-  end
 
   test "accepts exactly 5,242,880 bytes as content and sends them unchanged" do
     content = limit_content()
@@ -92,7 +77,7 @@ defmodule Jido.Connect.Google.Drive.FileUploadTest do
   test "accepts other vendor MIME types, such as an Office document" do
     mime_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       assert body =~ "\r\nContent-Type: #{mime_type}\r\n\r\njcl upload\r\n"
 
@@ -122,7 +107,7 @@ defmodule Jido.Connect.Google.Drive.FileUploadTest do
   test "reports a timed-out upload as an unknown outcome that must not be retried" do
     test_pid = self()
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       send(test_pid, :upload_attempt)
       Req.Test.transport_error(conn, :timeout)
     end)
@@ -143,7 +128,7 @@ defmodule Jido.Connect.Google.Drive.FileUploadTest do
   defp limit_content, do: :binary.copy(:binary.list_to_bin(Enum.to_list(0..255)), 20_480)
 
   defp expect_upload(content) do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/upload/drive/v3/files"
       assert conn.query_params["uploadType"] == "multipart"

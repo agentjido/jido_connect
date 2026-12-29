@@ -1,5 +1,5 @@
 defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.DocumentLibrariesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
 
@@ -22,23 +22,11 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.DocumentLibrariesTes
   alias Jido.Connect.MicrosoftSharepoint.Previews.DocumentLibraryWrite
 
   setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-
     {:ok, context: %{credentials: %{access_token: "test-token"}}}
   end
 
   test "lists document libraries for a site", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/sites/site-1/drives"
       assert conn.query_params["$top"] == "10"
@@ -56,7 +44,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.DocumentLibrariesTes
   end
 
   test "reads and searches items through the shared drive runtime", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert String.starts_with?(conn.request_path, "/drives/drive-1/")
 
       cond do
@@ -87,7 +75,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.DocumentLibrariesTes
   end
 
   test "downloads content and reads library delta", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       case conn.request_path do
         "/drives/drive-1/items/item-1/content" ->
           conn
@@ -116,7 +104,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.DocumentLibrariesTes
   end
 
   test "creates, uploads, updates, and deletes library items", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       case {conn.method, conn.request_path} do
         {"POST", "/drives/drive-1/root/children"} ->
           {:ok, body, conn} = Plug.Conn.read_body(conn)
@@ -180,7 +168,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.DocumentLibrariesTes
   end
 
   test "normalizes errors and missing tokens", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       conn
       |> Plug.Conn.put_status(403)
       |> Req.Test.json(%{"error" => %{"message" => "Access denied"}})

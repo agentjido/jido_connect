@@ -1,21 +1,13 @@
 defmodule Jido.Connect.Slack.Client.PresenceTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
   alias Jido.Connect.Slack.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_slack, :slack_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_slack, :slack_req_options)
-    end)
-  end
-
   test "gets current availability and custom status" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       case conn.request_path do
         "/api/auth.test" ->
           Req.Test.json(conn, %{ok: true, user_id: "U123"})
@@ -62,7 +54,7 @@ defmodule Jido.Connect.Slack.Client.PresenceTest do
   end
 
   test "sets a custom status with a structured JSON profile" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/users.profile.set"
       {:ok, body, conn} = Plug.Conn.read_body(conn)
@@ -99,7 +91,7 @@ defmodule Jido.Connect.Slack.Client.PresenceTest do
   end
 
   test "lists sorted image and alias emoji" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:slack_api, fn conn ->
       Req.Test.json(conn, %{
         ok: true,
         emoji: %{
@@ -123,7 +115,7 @@ defmodule Jido.Connect.Slack.Client.PresenceTest do
   end
 
   test "rejects invalid optional presence fields" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       case conn.request_path do
         "/api/auth.test" ->
           Req.Test.json(conn, %{ok: true, user_id: "U123"})

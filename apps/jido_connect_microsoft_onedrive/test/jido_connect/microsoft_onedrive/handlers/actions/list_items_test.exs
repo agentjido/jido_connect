@@ -1,25 +1,11 @@
 defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.ListItemsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftOnedrive.Handlers.Actions.ListItems
 
-  setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-  end
-
   describe "run/2" do
     test "lists root children by default" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.method == "GET"
         assert conn.request_path == "/me/drive/root/children"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -62,7 +48,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.ListItemsTest do
     end
 
     test "lists children of a specific folder via parent_id" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.request_path == "/me/drive/items/01FOLDER1/children"
 
         Req.Test.json(conn, %{
@@ -82,7 +68,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.ListItemsTest do
     end
 
     test "handles empty result" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn, %{"value" => []})
       end)
 
@@ -95,7 +81,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.ListItemsTest do
     end
 
     test "returns error for HTTP error responses" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(500), %{
           "error" => %{"message" => "Internal server error"}
         })
@@ -108,7 +94,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.ListItemsTest do
     end
 
     test "returns error for HTTP 429 rate limited" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         conn
         |> Plug.Conn.put_status(429)
         |> Plug.Conn.put_resp_header("retry-after", "30")
@@ -124,7 +110,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.ListItemsTest do
     end
 
     test "passes custom page_size" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.query_params["$top"] == "10"
 
         Req.Test.json(conn, %{"value" => []})

@@ -1,21 +1,13 @@
 defmodule Jido.Connect.GitHub.Client.RepositoriesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
   alias Jido.Connect.GitHub.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_github, :github_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_github, :github_req_options)
-    end)
-  end
-
   test "list repositories sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/installation/repositories"
 
@@ -62,7 +54,7 @@ defmodule Jido.Connect.GitHub.Client.RepositoriesTest do
   end
 
   test "list repositories uses user endpoint for OAuth connections" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/user/repos"
       assert %{"page" => "1", "per_page" => "30"} = URI.decode_query(conn.query_string)
@@ -88,7 +80,7 @@ defmodule Jido.Connect.GitHub.Client.RepositoriesTest do
   end
 
   test "get repository sends expected request and normalizes metadata" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/repos/org/repo"
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -122,7 +114,7 @@ defmodule Jido.Connect.GitHub.Client.RepositoriesTest do
   end
 
   test "list branches sends expected request and normalizes branches" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/repos/org/repo/branches"
       assert %{"page" => "2", "per_page" => "50"} = URI.decode_query(conn.query_string)
@@ -157,7 +149,7 @@ defmodule Jido.Connect.GitHub.Client.RepositoriesTest do
   end
 
   test "create branch resolves source ref and posts git ref" do
-    Req.Test.stub(__MODULE__, fn
+    Req.Test.stub(:github_api, fn
       %{method: "GET", request_path: "/repos/org/repo/git/ref/heads/main"} = conn ->
         assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")
 
@@ -208,7 +200,7 @@ defmodule Jido.Connect.GitHub.Client.RepositoriesTest do
   end
 
   test "create branch posts source SHA without resolving ref" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/repos/org/repo/git/refs"
 
@@ -236,7 +228,7 @@ defmodule Jido.Connect.GitHub.Client.RepositoriesTest do
   end
 
   test "create branch normalizes duplicate ref errors" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/repos/org/repo/git/refs"
 
@@ -263,7 +255,7 @@ defmodule Jido.Connect.GitHub.Client.RepositoriesTest do
   end
 
   test "list commits sends expected request and normalizes commits" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/repos/org/repo/commits"
 
@@ -345,7 +337,7 @@ defmodule Jido.Connect.GitHub.Client.RepositoriesTest do
   end
 
   test "compare refs sends expected request and normalizes status commits and files" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/repos/org/repo/compare/main...feature%2Fref"
 
@@ -427,7 +419,7 @@ defmodule Jido.Connect.GitHub.Client.RepositoriesTest do
   end
 
   test "normalizes malformed repository list responses" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       Req.Test.json(conn, %{unexpected: true})
     end)
 
@@ -444,7 +436,7 @@ defmodule Jido.Connect.GitHub.Client.RepositoriesTest do
   end
 
   test "normalizes malformed repository get responses" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       Req.Test.json(conn, ["unexpected"])
     end)
 

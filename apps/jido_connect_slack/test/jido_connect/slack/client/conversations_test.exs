@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Slack.Client.ConversationsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
   alias Jido.Connect.Slack.{Client, Message}
@@ -7,21 +7,8 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_slack, :slack_req_options, plug: {Req.Test, __MODULE__})
-
-    Application.put_env(:jido_connect_slack, :slack_upload_req_options,
-      plug: {Req.Test, __MODULE__}
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_slack, :slack_req_options)
-      Application.delete_env(:jido_connect_slack, :slack_upload_req_options)
-    end)
-  end
-
   test "list channels sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/api/conversations.list"
 
@@ -56,7 +43,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
   end
 
   test "list conversation members sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/api/conversations.members"
 
@@ -88,7 +75,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
   end
 
   test "get conversation info sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/api/conversations.info"
 
@@ -126,7 +113,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
   end
 
   test "create channel sends expected request and normalizes output" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/conversations.create"
 
@@ -168,7 +155,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
   end
 
   test "archive conversation sends expected request and normalizes output" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/conversations.archive"
 
@@ -184,7 +171,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
   end
 
   test "unarchive conversation sends expected request and normalizes output" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/conversations.unarchive"
 
@@ -200,7 +187,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
   end
 
   test "unarchive conversation normalizes Slack errors" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/conversations.unarchive"
 
@@ -217,7 +204,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
   end
 
   test "rename conversation sends expected request and normalizes output" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/conversations.rename"
 
@@ -252,7 +239,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
   end
 
   test "invite conversation sends expected request and normalizes output" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/conversations.invite"
 
@@ -293,7 +280,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
   end
 
   test "invite conversation normalizes partial failures when force is enabled" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/conversations.invite"
 
@@ -320,7 +307,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
   end
 
   test "invite conversation returns provider error for partial failures without force" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/conversations.invite"
 
@@ -345,7 +332,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
   end
 
   test "kick conversation sends expected request and normalizes output" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/conversations.kick"
 
@@ -363,7 +350,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
   # Recorded from the test workspace: the bot opens its group DM with the
   # authorizing and the second user.
   test "open conversation sends expected request and normalizes output" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/conversations.open"
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -404,7 +391,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
   # Recorded from the test workspace: the bot opens its DM with the
   # authorizing user and asks for the full DM definition.
   test "open conversation sends return_im and returns the DM's user" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:slack_api, fn conn ->
       assert conn.request_path == "/api/conversations.open"
 
       {:ok, body, conn} = Plug.Conn.read_body(conn)
@@ -444,7 +431,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
     @second_user "U0CDEL6734M"
 
     test "sends a bearer GET with exactly the allowlisted parameters" do
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:slack_api, fn conn ->
         assert conn.method == "GET"
         assert conn.request_path == "/api/conversations.history"
         assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -479,7 +466,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
 
     test "a full page keeps the cursor and has_more with one request" do
       body = LiveSmoke.fixture!(:slack, "conversation_history_pages")
-      Req.Test.expect(__MODULE__, &Req.Test.json(&1, body))
+      Req.Test.expect(:slack_api, &Req.Test.json(&1, body))
 
       assert {:ok, page} = Client.get_conversation_history(params(limit: 7), "token")
 
@@ -496,7 +483,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
     end
 
     test "a short last page and an empty page keep their flags without another request" do
-      Req.Test.expect(__MODULE__, 2, fn conn ->
+      Req.Test.expect(:slack_api, 2, fn conn ->
         case URI.decode_query(conn.query_string) do
           %{"cursor" => "page-2"} ->
             Req.Test.json(conn, LiveSmoke.fixture!(:slack, "conversation_history_pages.2"))
@@ -524,7 +511,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
         |> LiveSmoke.fixture!("conversation_history_empty")
         |> Map.put("is_limited", true)
 
-      Req.Test.expect(__MODULE__, &Req.Test.json(&1, body))
+      Req.Test.expect(:slack_api, &Req.Test.json(&1, body))
 
       assert {:ok, %{messages: [], is_limited: true, has_more: false}} =
                Client.get_conversation_history(params(), "token")
@@ -540,7 +527,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
             put_in(body, ["response_metadata", "next_cursor"], 42),
             Map.put(body, "is_limited", "true")
           ] do
-        Req.Test.expect(__MODULE__, &Req.Test.json(&1, broken))
+        Req.Test.expect(:slack_api, &Req.Test.json(&1, broken))
 
         assert {:error, %Error.ProviderError{provider: :slack, reason: :invalid_response}} =
                  Client.get_conversation_history(params(), "token")
@@ -549,7 +536,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
 
     test "human, bot and file messages keep content and source identity" do
       body = LiveSmoke.fixture!(:slack, "conversation_history_pages")
-      Req.Test.expect(__MODULE__, &Req.Test.json(&1, body))
+      Req.Test.expect(:slack_api, &Req.Test.json(&1, body))
 
       assert {:ok, %{messages: messages}} = Client.get_conversation_history(params(), "token")
       raw = Map.new(body["messages"], &{&1["ts"], &1})
@@ -591,7 +578,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
 
     test "text over 512 bytes, subtypes and absent blocks pass through unchanged" do
       body = LiveSmoke.fixture!(:slack, "conversation_history_pages.2")
-      Req.Test.expect(__MODULE__, &Req.Test.json(&1, body))
+      Req.Test.expect(:slack_api, &Req.Test.json(&1, body))
 
       assert {:ok, %{messages: messages}} = Client.get_conversation_history(params(), "token")
       [long | _rest] = messages
@@ -609,7 +596,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
 
     test "attachments and an empty text stay as Slack sends them" do
       body = LiveSmoke.fixture!(:slack, "conversation_history_attachments")
-      Req.Test.expect(__MODULE__, &Req.Test.json(&1, body))
+      Req.Test.expect(:slack_api, &Req.Test.json(&1, body))
 
       assert {:ok, %{messages: [message], has_more: false}} =
                Client.get_conversation_history(params(), "token")
@@ -641,7 +628,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
             Map.put(first, "edited", %{"user" => @bot_user}),
             "not a message"
           ] do
-        Req.Test.expect(__MODULE__, &Req.Test.json(&1, %{body | "messages" => [broken | rest]}))
+        Req.Test.expect(:slack_api, &Req.Test.json(&1, %{body | "messages" => [broken | rest]}))
 
         assert {:error, %Error.ProviderError{provider: :slack, reason: :invalid_response}} =
                  Client.get_conversation_history(params(), "token")
@@ -649,7 +636,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
     end
 
     test "a denied read returns the Slack error without the response body" do
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:slack_api, fn conn ->
         Req.Test.json(conn, LiveSmoke.fixture!(:slack, "conversation_history_not_in_channel"))
       end)
 
@@ -666,7 +653,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
     end
 
     test "a missing channel or an unknown conversation type fails before any request" do
-      Req.Test.stub(__MODULE__, fn _conn -> flunk("no request expected") end)
+      Req.Test.stub(:slack_api, fn _conn -> flunk("no request expected") end)
 
       for params <- [
             Map.delete(params(), :channel),
@@ -680,7 +667,7 @@ defmodule Jido.Connect.Slack.Client.ConversationsTest do
     end
 
     test "string keys fail validation like missing ones, since only atom keys are sent" do
-      Req.Test.stub(__MODULE__, fn _conn -> flunk("no request expected") end)
+      Req.Test.stub(:slack_api, fn _conn -> flunk("no request expected") end)
 
       assert {:error, %Error.ValidationError{reason: :missing_channel}} =
                Client.get_conversation_history(

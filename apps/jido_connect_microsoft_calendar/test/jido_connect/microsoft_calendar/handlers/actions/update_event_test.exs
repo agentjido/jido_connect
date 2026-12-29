@@ -1,25 +1,11 @@
 defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.UpdateEventTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftCalendar.Handlers.Actions.UpdateEvent
 
-  setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-  end
-
   describe "run/2" do
     test "updates an event subject on default calendar" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.method == "PATCH"
         assert conn.request_path == "/me/events/AAMkEV_UPD_001"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -56,7 +42,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.UpdateEventTest do
     end
 
     test "updates an event on a specific calendar" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.request_path == "/me/calendars/CAL456/events/AAMkEV_UPD_002"
 
         Req.Test.json(conn, %{
@@ -81,7 +67,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.UpdateEventTest do
     end
 
     test "updates time and location" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
 
@@ -122,7 +108,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.UpdateEventTest do
     end
 
     test "updates attendees" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
 
@@ -172,7 +158,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.UpdateEventTest do
     end
 
     test "sends empty JSON body for no-update fields" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
         assert decoded == %{}
@@ -201,7 +187,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.UpdateEventTest do
     end
 
     test "returns error for HTTP 404 not found" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(404), %{
           "error" => %{"message" => "The specified event was not found."}
         })
@@ -214,7 +200,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.UpdateEventTest do
     end
 
     test "returns error for HTTP 403 forbidden" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(403), %{
           "error" => %{
             "code" => "ErrorAccessDenied",

@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Jira.Client.CommentListTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   # Replays the responses that the live test "lists the prepared issue's
   # comments across two pages, the restricted one included" recorded from the
@@ -41,23 +41,6 @@ defmodule Jido.Connect.Jira.Client.CommentListTest do
   }
 
   setup {Req.Test, :verify_on_exit!}
-
-  setup do
-    previous = Application.get_env(:jido_connect_jira, :jira_req_options)
-
-    Application.put_env(:jido_connect_jira, :jira_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      if previous do
-        Application.put_env(:jido_connect_jira, :jira_req_options, previous)
-      else
-        Application.delete_env(:jido_connect_jira, :jira_req_options)
-      end
-    end)
-  end
 
   describe "request" do
     test "asks for one page oldest first, without rendered HTML" do
@@ -406,7 +389,7 @@ defmodule Jido.Connect.Jira.Client.CommentListTest do
   defp page(n), do: LiveSmoke.fixture!(:jira, "comment_list.#{n}")
 
   defp expect_page(body, check \\ fn _conn -> :ok end) do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:jira_api, fn conn ->
       check.(conn)
       Req.Test.json(conn, body)
     end)

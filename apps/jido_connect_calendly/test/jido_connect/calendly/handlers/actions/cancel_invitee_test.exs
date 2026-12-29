@@ -16,8 +16,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.CancelInviteeTest do
           cancellation_reason: "Schedule conflict"
         })
 
-      MockClient.stub(cancel_invitee: {:ok, invitee})
-      credentials = %{calendly_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Calendly.MockClient.stub(cancel_invitee: {:ok, invitee})
+      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
 
       assert {:ok, %{invitee: result}} =
                CancelInvitee.run(
@@ -43,8 +43,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.CancelInviteeTest do
           status: "canceled"
         })
 
-      MockClient.stub(cancel_invitee: {:ok, invitee})
-      credentials = %{calendly_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Calendly.MockClient.stub(cancel_invitee: {:ok, invitee})
+      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
 
       assert {:ok, %{invitee: result}} =
                CancelInvitee.run(
@@ -62,8 +62,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.CancelInviteeTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :calendly, message: "Not found"}}
 
-      MockClient.stub(cancel_invitee: error)
-      credentials = %{calendly_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Calendly.MockClient.stub(cancel_invitee: error)
+      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                CancelInvitee.run(

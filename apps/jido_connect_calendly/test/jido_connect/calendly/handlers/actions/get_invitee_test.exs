@@ -15,8 +15,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.GetInviteeTest do
           timezone: "America/New_York"
         })
 
-      MockClient.stub(get_invitee: {:ok, invitee})
-      credentials = %{calendly_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Calendly.MockClient.stub(get_invitee: {:ok, invitee})
+      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
 
       assert {:ok, %{invitee: result}} =
                GetInvitee.run(
@@ -37,8 +37,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.GetInviteeTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :calendly, message: "Not found"}}
 
-      MockClient.stub(get_invitee: error)
-      credentials = %{calendly_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Calendly.MockClient.stub(get_invitee: error)
+      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                GetInvitee.run(

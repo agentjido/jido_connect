@@ -1,5 +1,5 @@
 defmodule Jido.Connect.GitHub.AppAuthTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.Error
@@ -7,15 +7,10 @@ defmodule Jido.Connect.GitHub.AppAuthTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
+  # One key serves every test; generating an RSA key takes tens of milliseconds.
+  setup_all do
     private_key = :public_key.generate_key({:rsa, 2048, 65_537})
     pem = :public_key.pem_encode([:public_key.pem_entry_encode(:RSAPrivateKey, private_key)])
-
-    Application.put_env(:jido_connect_github, :github_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_github, :github_req_options)
-    end)
 
     {:ok, private_key: private_key, private_key_pem: pem}
   end
@@ -52,7 +47,7 @@ defmodule Jido.Connect.GitHub.AppAuthTest do
   end
 
   test "requests an installation access token", %{private_key_pem: pem} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/app/installations/42/access_tokens"
       assert ["Bearer " <> _jwt] = Plug.Conn.get_req_header(conn, "authorization")
@@ -75,7 +70,7 @@ defmodule Jido.Connect.GitHub.AppAuthTest do
   end
 
   test "builds a credential lease for an installation token", %{private_key_pem: pem} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       Req.Test.json(conn, %{
         token: "installation-token",
         expires_at: "2026-04-24T22:00:00Z",
@@ -105,7 +100,7 @@ defmodule Jido.Connect.GitHub.AppAuthTest do
   end
 
   test "lists installations and fetches repo installation", %{private_key_pem: pem} do
-    Req.Test.stub(__MODULE__, fn
+    Req.Test.stub(:github_api, fn
       %{method: "GET", request_path: "/app/installations"} = conn ->
         Req.Test.json(conn, [%{id: 42, account: %{login: "org"}}])
 
@@ -138,7 +133,7 @@ defmodule Jido.Connect.GitHub.AppAuthTest do
     assert {:error, %Error.ConfigError{key: "GITHUB_PRIVATE_KEY_PATH"}} =
              AppAuth.app_jwt(app_id: 123, private_key_pem: "not a pem")
 
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       conn
       |> Plug.Conn.put_status(401)
       |> Req.Test.json(%{message: "Bad credentials"})
@@ -155,7 +150,7 @@ defmodule Jido.Connect.GitHub.AppAuthTest do
   end
 
   test "normalizes malformed successful token responses", %{private_key_pem: pem} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       Req.Test.json(conn, %{permissions: %{issues: "write"}})
     end)
 
@@ -180,19 +175,19 @@ defmodule Jido.Connect.GitHub.AppAuthTest do
     opts = [app_id: 123, private_key_pem: pem]
 
     for body <- [[], %{"token" => "demo", "expires_at" => "invalid"}] do
-      Req.Test.expect(__MODULE__, fn conn -> Req.Test.json(conn, body) end)
+      Req.Test.expect(:github_api, fn conn -> Req.Test.json(conn, body) end)
 
       assert {:error, %Error.ProviderError{reason: :invalid_response}} =
                AppAuth.installation_token(42, opts)
     end
 
-    Req.Test.expect(__MODULE__, 2, fn conn -> Plug.Conn.send_resp(conn, 403, "denied") end)
+    Req.Test.expect(:github_api, 2, fn conn -> Plug.Conn.send_resp(conn, 403, "denied") end)
     assert {:error, %Error.ProviderError{status: 403}} = AppAuth.list_installations(opts)
 
     assert {:error, %Error.ProviderError{status: 403}} =
              AppAuth.repo_installation("org", "repo", opts)
 
-    Req.Test.expect(__MODULE__, fn conn -> Req.Test.transport_error(conn, :timeout) end)
+    Req.Test.expect(:github_api, fn conn -> Req.Test.transport_error(conn, :timeout) end)
     assert {:error, %Error.ProviderError{}} = AppAuth.installation_token(42, opts)
   end
 
@@ -204,7 +199,7 @@ defmodule Jido.Connect.GitHub.AppAuthTest do
            ["issues:read", "issues:write", "metadata:read"]},
           {[], []}
         ] do
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:github_api, fn conn ->
         Req.Test.json(conn, %{
           token: "token",
           expires_at: "2099-01-01T00:00:00Z",

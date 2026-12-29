@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Google.Drive.PartialFieldsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.Google.Drive
@@ -27,23 +27,8 @@ defmodule Jido.Connect.Google.Drive.PartialFieldsTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(
-      :jido_connect_google_drive,
-      :google_drive_api_base_url,
-      "https://drive.test"
-    )
-
-    Application.put_env(:jido_connect_google, :google_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_google_drive, :google_drive_api_base_url)
-      Application.delete_env(:jido_connect_google, :google_req_options)
-    end)
-  end
-
   test "google.drive.file.get returns a file whose fields leave out name" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.request_path == "/v3/files/#{@starred_file_id}"
       assert conn.query_params["fields"] == @fields_without_name
       Req.Test.json(conn, LiveSmoke.fixture!(:google_drive, "file_get_without_name"))
@@ -66,7 +51,7 @@ defmodule Jido.Connect.Google.Drive.PartialFieldsTest do
   end
 
   test "google.drive.file.changed returns file metadata whose fields leave out name" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.request_path == "/v3/changes"
       assert conn.query_params["pageToken"] == @checkpoint
       assert conn.query_params["fields"] == @change_fields_without_name
@@ -101,7 +86,7 @@ defmodule Jido.Connect.Google.Drive.PartialFieldsTest do
       "changes" => Enum.map(recorded["changes"], &Map.take(&1, ["removed"]))
     }
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.request_path == "/v3/changes"
       assert conn.query_params["fields"] == fields
       Req.Test.json(conn, page)
@@ -114,7 +99,7 @@ defmodule Jido.Connect.Google.Drive.PartialFieldsTest do
   # Drive creates the folder before it answers, so a failed answer would
   # report a folder that exists as not created.
   test "google.drive.folder.create returns a folder whose fields leave out name" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/v3/files"
       assert conn.query_params["fields"] == @folder_fields_without_name

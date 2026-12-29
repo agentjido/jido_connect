@@ -1,21 +1,13 @@
 defmodule Jido.Connect.GitHub.Client.IssuesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
   alias Jido.Connect.GitHub.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_github, :github_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_github, :github_req_options)
-    end)
-  end
-
   test "list issues sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/repos/org/repo/issues"
 
@@ -38,7 +30,7 @@ defmodule Jido.Connect.GitHub.Client.IssuesTest do
   end
 
   test "create issue sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/repos/org/repo/issues"
 
@@ -55,7 +47,7 @@ defmodule Jido.Connect.GitHub.Client.IssuesTest do
   end
 
   test "update issue sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "PATCH"
       assert conn.request_path == "/repos/org/repo/issues/2"
 
@@ -93,7 +85,7 @@ defmodule Jido.Connect.GitHub.Client.IssuesTest do
   end
 
   test "add issue labels sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/repos/org/repo/issues/2/labels"
 
@@ -123,7 +115,7 @@ defmodule Jido.Connect.GitHub.Client.IssuesTest do
   end
 
   test "remove issue label sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "DELETE"
       assert conn.request_path == "/repos/org/repo/issues/2/labels/bug"
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -136,7 +128,7 @@ defmodule Jido.Connect.GitHub.Client.IssuesTest do
   end
 
   test "remove issue label percent-encodes the label name" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "DELETE"
       assert conn.request_path == "/repos/org/repo/issues/2/labels/good%20first%20issue"
 
@@ -148,7 +140,7 @@ defmodule Jido.Connect.GitHub.Client.IssuesTest do
   end
 
   test "assign issue sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/repos/org/repo/issues/2/assignees"
 
@@ -181,7 +173,7 @@ defmodule Jido.Connect.GitHub.Client.IssuesTest do
   end
 
   test "create issue comment sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/repos/org/repo/issues/2/comments"
 
@@ -200,7 +192,7 @@ defmodule Jido.Connect.GitHub.Client.IssuesTest do
   end
 
   test "list issue comments sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/repos/org/repo/issues/2/comments"
 
@@ -250,7 +242,7 @@ defmodule Jido.Connect.GitHub.Client.IssuesTest do
   end
 
   test "close issue sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "PATCH"
       assert conn.request_path == "/repos/org/repo/issues/2"
 
@@ -270,7 +262,7 @@ defmodule Jido.Connect.GitHub.Client.IssuesTest do
   end
 
   test "list new issues and fetch helpers use expected REST paths" do
-    Req.Test.stub(__MODULE__, fn
+    Req.Test.stub(:github_api, fn
       %{method: "GET", request_path: "/repos/org/repo/issues"} = conn ->
         assert %{"since" => "2026-04-24T20:00:00Z", "sort" => "updated"} =
                  URI.decode_query(conn.query_string)
@@ -324,7 +316,7 @@ defmodule Jido.Connect.GitHub.Client.IssuesTest do
   end
 
   test "normalizes list and issue mutation error responses" do
-    Req.Test.stub(__MODULE__, fn
+    Req.Test.stub(:github_api, fn
       %{method: "GET"} = conn ->
         conn
         |> Plug.Conn.put_status(404)
@@ -358,7 +350,7 @@ defmodule Jido.Connect.GitHub.Client.IssuesTest do
   end
 
   test "normalizes issue comment mutation error responses" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       conn
       |> Plug.Conn.put_status(422)
       |> Req.Test.json(%{message: "Validation Failed"})

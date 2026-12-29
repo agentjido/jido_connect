@@ -1,5 +1,5 @@
 defmodule Jido.Connect.MCP.ClientCapabilitiesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
   alias Arbor.MCP.Server, as: MCPServer
   alias Jido.Connect
   alias Jido.Connect.MCP.{ArborMCPClient, EndpointLeaseManager, Runtime, Session, Tool}

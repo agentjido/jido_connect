@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Slack.Client.FilesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Plug.Conn.Query
 
@@ -8,21 +8,8 @@ defmodule Jido.Connect.Slack.Client.FilesTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_slack, :slack_req_options, plug: {Req.Test, __MODULE__})
-
-    Application.put_env(:jido_connect_slack, :slack_upload_req_options,
-      plug: {Req.Test, __MODULE__}
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_slack, :slack_req_options)
-      Application.delete_env(:jido_connect_slack, :slack_upload_req_options)
-    end)
-  end
-
   test "get reactions sends expected file target request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/api/reactions.get"
 
@@ -49,7 +36,7 @@ defmodule Jido.Connect.Slack.Client.FilesTest do
   end
 
   test "upload file uses external upload flow" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       case conn.request_path do
         "/api/files.getUploadURLExternal" ->
           assert conn.method == "POST"
@@ -118,7 +105,7 @@ defmodule Jido.Connect.Slack.Client.FilesTest do
   end
 
   test "search files sends expected request and normalizes pagination" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/api/search.files"
 
@@ -179,7 +166,7 @@ defmodule Jido.Connect.Slack.Client.FilesTest do
   end
 
   test "search files normalizes malformed responses" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/api/search.files"
 
@@ -196,7 +183,7 @@ defmodule Jido.Connect.Slack.Client.FilesTest do
   end
 
   test "upload file normalizes malformed upload URL responses" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/files.getUploadURLExternal"
 
@@ -216,7 +203,7 @@ defmodule Jido.Connect.Slack.Client.FilesTest do
   end
 
   test "upload file normalizes malformed complete upload responses" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       case conn.request_path do
         "/api/files.getUploadURLExternal" ->
           Req.Test.json(conn, %{
@@ -246,7 +233,7 @@ defmodule Jido.Connect.Slack.Client.FilesTest do
   end
 
   test "share file sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/files.completeUploadExternal"
 
@@ -281,7 +268,7 @@ defmodule Jido.Connect.Slack.Client.FilesTest do
   end
 
   test "share file normalizes malformed responses" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/files.completeUploadExternal"
 
@@ -298,7 +285,7 @@ defmodule Jido.Connect.Slack.Client.FilesTest do
   end
 
   test "delete file sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/files.delete"
 
@@ -315,7 +302,7 @@ defmodule Jido.Connect.Slack.Client.FilesTest do
   end
 
   test "user info sends expected request and normalizes profile" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/api/users.info"
 
@@ -367,7 +354,7 @@ defmodule Jido.Connect.Slack.Client.FilesTest do
   end
 
   test "lookup user by email sends expected request and normalizes profile" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/api/users.lookupByEmail"
       assert %{"email" => "ada@example.com"} = URI.decode_query(conn.query_string)

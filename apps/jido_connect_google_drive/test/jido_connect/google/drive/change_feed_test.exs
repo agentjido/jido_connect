@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Google.Drive.ChangeFeedTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.Google.Drive
@@ -26,21 +26,6 @@ defmodule Jido.Connect.Google.Drive.ChangeFeedTest do
   @folder_lookup_fields "id,name,mimeType,driveId"
 
   setup {Req.Test, :verify_on_exit!}
-
-  setup do
-    Application.put_env(
-      :jido_connect_google_drive,
-      :google_drive_api_base_url,
-      "https://drive.test"
-    )
-
-    Application.put_env(:jido_connect_google, :google_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_google_drive, :google_drive_api_base_url)
-      Application.delete_env(:jido_connect_google, :google_req_options)
-    end)
-  end
 
   test "the google.drive.file.changed description does not claim creations" do
     trigger = Enum.find(Drive.integration().triggers, &(&1.id == "google.drive.file.changed"))
@@ -139,7 +124,7 @@ defmodule Jido.Connect.Google.Drive.ChangeFeedTest do
     # longer see, as it answered the recorded lookup of a missing file.
     test "fails without checkpoint_reset once the watched folder is gone" do
       for checkpoint <- [@checkpoint, nil] do
-        Req.Test.expect(__MODULE__, fn conn ->
+        Req.Test.expect(:google_api, fn conn ->
           assert conn.request_path == "/v3/files/#{@missing}"
 
           conn
@@ -239,7 +224,7 @@ defmodule Jido.Connect.Google.Drive.ChangeFeedTest do
           end)
         end)
 
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:google_api, fn conn ->
         assert conn.query_params["pageToken"] == @checkpoint
         Req.Test.json(conn, page)
       end)
@@ -288,7 +273,7 @@ defmodule Jido.Connect.Google.Drive.ChangeFeedTest do
         |> LiveSmoke.fixture!("collection_changes_added.2")
         |> Map.pop!("newStartPageToken")
 
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:google_api, fn conn ->
         assert conn.query_params["pageToken"] == @checkpoint
         Req.Test.json(conn, Map.put(first_page, "nextPageToken", next_page_token))
       end)
@@ -362,7 +347,7 @@ defmodule Jido.Connect.Google.Drive.ChangeFeedTest do
   end
 
   defp expect_folder_lookup(fixture, folder_id \\ @watch_folder) do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.request_path == "/v3/files/#{folder_id}"
       assert conn.query_params["fields"] == @folder_lookup_fields
       assert conn.query_params["supportsAllDrives"] == "true"
@@ -373,7 +358,7 @@ defmodule Jido.Connect.Google.Drive.ChangeFeedTest do
   end
 
   defp expect_change_page(fixture, page_token, params \\ %{}) do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.request_path == "/v3/changes"
       assert conn.query_params["pageToken"] == page_token
       assert conn.query_params["includeRemoved"] == "true"

@@ -12,10 +12,12 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.ListRecentTest do
 
       pagination = %{total_size: 2, done: true}
 
-      MockClient.stub(list_recent: {:ok, %{items: records, pagination: pagination}})
+      Jido.Connect.Salesforce.MockClient.stub(
+        list_recent: {:ok, %{items: records, pagination: pagination}}
+      )
 
       credentials = %{
-        salesforce_client: MockClient,
+        salesforce_client: Jido.Connect.Salesforce.MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -31,10 +33,12 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.ListRecentTest do
       records = [%{id: "0015g00000XYZaA", type: "Account", fields: %{"Name" => "Acme"}}]
       pagination = %{total_size: 1, done: true}
 
-      MockClient.stub(list_recent: {:ok, %{items: records, pagination: pagination}})
+      Jido.Connect.Salesforce.MockClient.stub(
+        list_recent: {:ok, %{items: records, pagination: pagination}}
+      )
 
       credentials = %{
-        salesforce_client: MockClient,
+        salesforce_client: Jido.Connect.Salesforce.MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -53,10 +57,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.ListRecentTest do
         {:error,
          %Jido.Connect.Error.ProviderError{provider: :salesforce, message: "INVALID_TYPE"}}
 
-      MockClient.stub(list_recent: error)
+      Jido.Connect.Salesforce.MockClient.stub(list_recent: error)
 
       credentials = %{
-        salesforce_client: MockClient,
+        salesforce_client: Jido.Connect.Salesforce.MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }

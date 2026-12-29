@@ -1,25 +1,11 @@
 defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.GetDriveTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftOnedrive.Handlers.Actions.GetDrive
 
-  setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-  end
-
   describe "run/2" do
     test "fetches the authenticated user's default drive" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.method == "GET"
         assert conn.request_path == "/me/drive"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -55,7 +41,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.GetDriveTest do
     end
 
     test "returns error for HTTP error responses" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(401), %{
           "error" => %{"message" => "Invalid authentication token."}
         })

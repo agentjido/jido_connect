@@ -1,20 +1,10 @@
 defmodule Jido.Connect.GitHub.OAuthTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
   alias Jido.Connect.GitHub.OAuth
 
   setup {Req.Test, :verify_on_exit!}
-
-  setup do
-    Application.put_env(:jido_connect_github, :github_oauth_req_options,
-      plug: {Req.Test, __MODULE__}
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_github, :github_oauth_req_options)
-    end)
-  end
 
   test "builds authorize URL" do
     url =
@@ -41,7 +31,7 @@ defmodule Jido.Connect.GitHub.OAuthTest do
   end
 
   test "exchanges code for token" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_oauth, fn conn ->
       assert conn.method == "POST"
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       assert %{"code_verifier" => "proof-key-verifier"} = JSON.decode!(body)
@@ -66,7 +56,7 @@ defmodule Jido.Connect.GitHub.OAuthTest do
   end
 
   test "starts headless authorization and reports polling responses" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:github_oauth, fn conn ->
       assert conn.request_path == "/login/device/code"
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       assert URI.decode_query(body) == %{"client_id" => "client", "scope" => "repo"}
@@ -85,7 +75,7 @@ defmodule Jido.Connect.GitHub.OAuthTest do
           %{error: "slow_down"},
           %{access_token: "token", scope: "repo"}
         ] do
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:github_oauth, fn conn ->
         assert conn.request_path == "/login/oauth/access_token"
         {:ok, body, conn} = Plug.Conn.read_body(conn)
 
@@ -112,7 +102,7 @@ defmodule Jido.Connect.GitHub.OAuthTest do
   end
 
   test "refresh returns both tokens with expirations and keeps failures free of token values" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:github_oauth, fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
 
       assert URI.decode_query(body) == %{
@@ -131,7 +121,7 @@ defmodule Jido.Connect.GitHub.OAuthTest do
       })
     end)
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:github_oauth, fn conn ->
       Req.Test.json(conn, %{
         error: "bad_refresh_token",
         error_description: "previous-refresh-token"
@@ -156,7 +146,7 @@ defmodule Jido.Connect.GitHub.OAuthTest do
   end
 
   test "returns OAuth error response" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_oauth, fn conn ->
       Req.Test.json(conn, %{
         error: "bad_verification_code",
         error_description: "The code passed is incorrect or expired."
@@ -177,7 +167,7 @@ defmodule Jido.Connect.GitHub.OAuthTest do
   end
 
   test "normalizes malformed successful token responses" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_oauth, fn conn ->
       Req.Test.json(conn, %{token_type: "bearer"})
     end)
 
@@ -195,7 +185,7 @@ defmodule Jido.Connect.GitHub.OAuthTest do
   end
 
   test "normalizes HTTP errors and revokes tokens" do
-    Req.Test.stub(__MODULE__, fn
+    Req.Test.stub(:github_oauth, fn
       %{method: "POST"} = conn ->
         conn
         |> Plug.Conn.put_status(502)
@@ -228,7 +218,7 @@ defmodule Jido.Connect.GitHub.OAuthTest do
   end
 
   test "normalizes token revocation HTTP errors" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_oauth, fn conn ->
       conn
       |> Plug.Conn.put_status(403)
       |> Req.Test.json(%{message: "Forbidden"})

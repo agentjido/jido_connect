@@ -12,10 +12,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.GetContactTest do
         email: "bella@example.com"
       }
 
-      MockClient.stub(get_contact: {:ok, contact})
+      Jido.Connect.Salesforce.MockClient.stub(get_contact: {:ok, contact})
 
       credentials = %{
-        salesforce_client: MockClient,
+        salesforce_client: Jido.Connect.Salesforce.MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -31,10 +31,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.GetContactTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :salesforce, message: "Not found"}}
 
-      MockClient.stub(get_contact: error)
+      Jido.Connect.Salesforce.MockClient.stub(get_contact: error)
 
       credentials = %{
-        salesforce_client: MockClient,
+        salesforce_client: Jido.Connect.Salesforce.MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }

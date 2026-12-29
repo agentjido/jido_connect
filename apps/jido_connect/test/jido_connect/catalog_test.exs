@@ -1,5 +1,5 @@
 defmodule Jido.Connect.CatalogTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Catalog
   alias Jido.Connect.Catalog.Actions.{CallTool, DescribeTool, SearchTools}
@@ -338,23 +338,6 @@ defmodule Jido.Connect.CatalogTest do
              resource: :item,
              verb: :get
            } = Catalog.tools(modules: modules, type: :action) |> hd() |> Catalog.to_map()
-  end
-
-  test "catalog discovery includes app-registered provider modules" do
-    previous_modules = Application.get_env(:jido_connect, :catalog_modules)
-    previous_providers = Application.get_env(:jido_connect, :jido_connect_providers)
-
-    Application.put_env(:jido_connect, :catalog_modules, [])
-    Application.put_env(:jido_connect, :jido_connect_providers, [CatalogFixtures.Integration])
-
-    on_exit(fn ->
-      restore_env(:catalog_modules, previous_modules)
-      restore_env(:jido_connect_providers, previous_providers)
-    end)
-
-    assert CatalogFixtures.Integration in Catalog.configured_modules()
-    assert CatalogFixtures.Integration in Catalog.registered_modules()
-    assert Enum.any?(Catalog.discover(), &(&1.id == :catalog))
   end
 
   test "catalog discovery skips modules that fail while building entries" do
@@ -1270,6 +1253,31 @@ defmodule Jido.Connect.CatalogTest do
 
     assert {:error, %Jido.Connect.Error.ValidationError{reason: :item_not_in_pack}} =
              Pack.require_item_allowed(action_pack, trigger_item)
+  end
+end
+
+# Sets the configured catalog modules, which every catalog test reads.
+defmodule Jido.Connect.CatalogConfigTest do
+  use ExUnit.Case, async: false
+
+  alias Jido.Connect.Catalog
+  alias Jido.Connect.CatalogFixtures
+
+  test "catalog discovery includes app-registered provider modules" do
+    previous_modules = Application.get_env(:jido_connect, :catalog_modules)
+    previous_providers = Application.get_env(:jido_connect, :jido_connect_providers)
+
+    Application.put_env(:jido_connect, :catalog_modules, [])
+    Application.put_env(:jido_connect, :jido_connect_providers, [CatalogFixtures.Integration])
+
+    on_exit(fn ->
+      restore_env(:catalog_modules, previous_modules)
+      restore_env(:jido_connect_providers, previous_providers)
+    end)
+
+    assert CatalogFixtures.Integration in Catalog.configured_modules()
+    assert CatalogFixtures.Integration in Catalog.registered_modules()
+    assert Enum.any?(Catalog.discover(), &(&1.id == :catalog))
   end
 
   defp restore_env(key, nil), do: Application.delete_env(:jido_connect, key)

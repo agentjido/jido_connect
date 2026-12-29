@@ -1,19 +1,11 @@
 defmodule Jido.Connect.GitHub.Client.ActionsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
   alias Jido.Connect.GitHub.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_github, :github_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_github, :github_req_options)
-    end)
-  end
-
   test "list workflow runs sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/repos/org/repo/actions/workflows/ci.yml/runs"
 
@@ -81,7 +73,7 @@ defmodule Jido.Connect.GitHub.Client.ActionsTest do
   end
 
   test "list workflow run jobs sends expected request and normalizes CI status" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/repos/org/repo/actions/runs/22/jobs"
 
@@ -163,7 +155,7 @@ defmodule Jido.Connect.GitHub.Client.ActionsTest do
   end
 
   test "rerun workflow run sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/repos/org/repo/actions/runs/22/rerun"
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -176,7 +168,7 @@ defmodule Jido.Connect.GitHub.Client.ActionsTest do
   end
 
   test "rerun workflow run can target failed jobs only" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/repos/org/repo/actions/runs/22/rerun-failed-jobs"
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -189,7 +181,7 @@ defmodule Jido.Connect.GitHub.Client.ActionsTest do
   end
 
   test "cancel workflow run sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/repos/org/repo/actions/runs/22/cancel"
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -202,7 +194,7 @@ defmodule Jido.Connect.GitHub.Client.ActionsTest do
   end
 
   test "dispatch workflow sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/repos/org/repo/actions/workflows/ci.yml/dispatches"
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")

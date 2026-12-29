@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Nextcloud.Handlers.Actions.FilesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Nextcloud.Handlers.Actions.{
     CopyNode,
@@ -15,18 +15,8 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.FilesTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_nextcloud, :nextcloud_req_options,
-      plug: {Req.Test, __MODULE__}
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_nextcloud, :nextcloud_req_options)
-    end)
-  end
-
   test "lists files with WebDAV PROPFIND" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:nextcloud_api, fn conn ->
       assert conn.method == "PROPFIND"
       assert Plug.Conn.get_req_header(conn, "depth") == ["1"]
       assert conn.request_path == "/remote.php/dav/files/alice/Documents"
@@ -41,7 +31,7 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.FilesTest do
   end
 
   test "downloads file content" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:nextcloud_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/remote.php/dav/files/alice/report.txt"
 
@@ -56,7 +46,7 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.FilesTest do
   end
 
   test "gets file metadata with depth zero PROPFIND" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:nextcloud_api, fn conn ->
       assert conn.method == "PROPFIND"
       assert Plug.Conn.get_req_header(conn, "depth") == ["0"]
       assert conn.request_path == "/remote.php/dav/files/alice/Documents/report.txt"
@@ -71,7 +61,7 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.FilesTest do
   end
 
   test "searches files with WebDAV SEARCH" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:nextcloud_api, fn conn ->
       assert conn.method == "SEARCH"
       assert conn.request_path == "/remote.php/dav/"
       assert Req.Test.raw_body(conn) =~ "<d:literal>%report%</d:literal>"
@@ -86,7 +76,7 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.FilesTest do
   end
 
   test "creates folder, uploads, and deletes" do
-    Req.Test.stub(__MODULE__, fn
+    Req.Test.stub(:nextcloud_api, fn
       %{method: "MKCOL"} = conn ->
         assert conn.request_path == "/remote.php/dav/files/alice/New"
         Plug.Conn.resp(conn, 201, "")
@@ -109,7 +99,7 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.FilesTest do
   end
 
   test "moves and copies nodes with destination headers" do
-    Req.Test.stub(__MODULE__, fn
+    Req.Test.stub(:nextcloud_api, fn
       %{method: "MOVE"} = conn ->
         assert conn.request_path == "/remote.php/dav/files/alice/old.txt"
 

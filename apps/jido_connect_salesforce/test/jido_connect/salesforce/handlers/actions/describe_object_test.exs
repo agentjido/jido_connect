@@ -18,10 +18,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.DescribeObjectTest do
         ]
       }
 
-      MockClient.stub(describe_object: {:ok, metadata})
+      Jido.Connect.Salesforce.MockClient.stub(describe_object: {:ok, metadata})
 
       credentials = %{
-        salesforce_client: MockClient,
+        salesforce_client: Jido.Connect.Salesforce.MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -39,10 +39,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.DescribeObjectTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :salesforce, message: "NOT_FOUND"}}
 
-      MockClient.stub(describe_object: error)
+      Jido.Connect.Salesforce.MockClient.stub(describe_object: error)
 
       credentials = %{
-        salesforce_client: MockClient,
+        salesforce_client: Jido.Connect.Salesforce.MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }

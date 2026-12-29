@@ -7,8 +7,8 @@ defmodule Jido.Connect.HubSpot.Handlers.Actions.CreateDealTest do
   describe "run/2" do
     test "returns deal on success" do
       deal = Deal.new!(%{deal_id: "301", deal_name: "New Deal"})
-      MockClient.stub(create_deal: {:ok, deal})
-      credentials = %{hubspot_client: MockClient, api_key: "test-token"}
+      Jido.Connect.HubSpot.MockClient.stub(create_deal: {:ok, deal})
+      credentials = %{hubspot_client: Jido.Connect.HubSpot.MockClient, api_key: "test-token"}
 
       assert {:ok, %{deal: result}} =
                CreateDeal.run(%{deal_name: "New Deal"}, %{credentials: credentials})
@@ -21,8 +21,8 @@ defmodule Jido.Connect.HubSpot.Handlers.Actions.CreateDealTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :hubspot, message: "Bad request"}}
 
-      MockClient.stub(create_deal: error)
-      credentials = %{hubspot_client: MockClient, api_key: "test-token"}
+      Jido.Connect.HubSpot.MockClient.stub(create_deal: error)
+      credentials = %{hubspot_client: Jido.Connect.HubSpot.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                CreateDeal.run(%{deal_name: ""}, %{credentials: credentials})

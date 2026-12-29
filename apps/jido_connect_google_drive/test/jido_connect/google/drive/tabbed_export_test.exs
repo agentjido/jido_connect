@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Google.Drive.TabbedExportTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.Google.Drive
@@ -13,25 +13,10 @@ defmodule Jido.Connect.Google.Drive.TabbedExportTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(
-      :jido_connect_google_drive,
-      :google_drive_api_base_url,
-      "https://drive.test"
-    )
-
-    Application.put_env(:jido_connect_google, :google_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_google_drive, :google_drive_api_base_url)
-      Application.delete_env(:jido_connect_google, :google_req_options)
-    end)
-  end
-
   test "a plain text export of the tabbed document holds First, Second and Nested in that order" do
     recorded = LiveSmoke.fixture!(:google_drive, "file_export_tabbed_document")
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.request_path == "/v3/files/#{@document_id}/export"
       assert conn.query_params["mimeType"] == "text/plain"
 

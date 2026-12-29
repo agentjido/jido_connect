@@ -1,26 +1,11 @@
 defmodule Jido.Connect.Google.Drive.FileDownloadTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.Google.Drive
   alias Jido.Connect.Google.TestSupport.ConnectorContracts
 
   setup {Req.Test, :verify_on_exit!}
-
-  setup do
-    Application.put_env(
-      :jido_connect_google_drive,
-      :google_drive_api_base_url,
-      "https://drive.test"
-    )
-
-    Application.put_env(:jido_connect_google, :google_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_google_drive, :google_drive_api_base_url)
-      Application.delete_env(:jido_connect_google, :google_req_options)
-    end)
-  end
 
   # The live test uploaded both JSON files as `application/json` and recorded
   # their downloads; each recorded path ends in the uploaded file's ID.
@@ -31,7 +16,7 @@ defmodule Jido.Connect.Google.Drive.FileDownloadTest do
       body = recorded["body"]
       [content_length] = recorded["headers"]["content-length"]
 
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:google_api, fn conn ->
         assert conn.method == "GET"
         assert conn.request_path == "/v3/files/#{file_id}"
         assert conn.query_params["alt"] == "media"

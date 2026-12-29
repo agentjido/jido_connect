@@ -1,5 +1,5 @@
 defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListItemWritesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
 
@@ -12,23 +12,11 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListItemWritesTest d
   alias Jido.Connect.MicrosoftSharepoint.Previews
 
   setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-
     {:ok, context: %{credentials: %{access_token: "test-token"}}}
   end
 
   test "creates a list item from validated fields", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/sites/site-1/lists/list-1/items"
       {:ok, body, conn} = Plug.Conn.read_body(conn)
@@ -54,7 +42,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListItemWritesTest d
   end
 
   test "updates list item fields with an ETag", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert conn.method == "PATCH"
       assert conn.request_path == "/sites/site-1/lists/list-1/items/42/fields"
       assert Plug.Conn.get_req_header(conn, "if-match") == ["\"42,3\""]
@@ -81,7 +69,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListItemWritesTest d
   end
 
   test "deletes a list item with an ETag", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert conn.method == "DELETE"
       assert conn.request_path == "/sites/site-1/lists/list-1/items/42"
       assert Plug.Conn.get_req_header(conn, "if-match") == ["\"42,3\""]
@@ -116,7 +104,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListItemWritesTest d
   end
 
   test "normalizes ETag conflicts and missing tokens", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       conn
       |> Plug.Conn.put_status(412)
       |> Req.Test.json(%{"error" => %{"message" => "The item changed"}})

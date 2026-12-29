@@ -296,14 +296,14 @@ defmodule Jido.Connect.PreparedActionTest do
   end
 
   test "commit rejects a prepared action that expires during approval", state do
-    lease = %{state.lease | expires_at: DateTime.add(DateTime.utc_now(), 500, :millisecond)}
+    lease = %{state.lease | expires_at: DateTime.add(DateTime.utc_now(), 100, :millisecond)}
 
     assert {:ok, prepared} =
              Connect.prepare(state.spec, "demo.repo.show", state.input,
                context: state.context,
                credential_lease: lease,
                binding_ref: "binding_1",
-               prepare_ttl_ms: 500
+               prepare_ttl_ms: 100
              )
 
     opts =
@@ -312,7 +312,7 @@ defmodule Jido.Connect.PreparedActionTest do
       |> commit_opts(%{plan_id: prepared.id})
       |> Keyword.put(:authorization_validator, fn evidence, prepared, _context ->
         send(self(), :approval_started)
-        Process.sleep(600)
+        RuntimeFixtures.await_wall_clock(prepared.expires_at)
         evidence.plan_id == prepared.id
       end)
 
@@ -335,13 +335,13 @@ defmodule Jido.Connect.PreparedActionTest do
                now: now
              )
 
+    # Commit starts 1 µs before expiry, so any time spent in approval expires it.
     opts =
       state
       |> commit_opts(%{plan_id: prepared.id})
-      |> Keyword.put(:now, now)
+      |> Keyword.put(:now, DateTime.add(prepared.expires_at, -1, :microsecond))
       |> Keyword.put(:authorization_validator, fn _evidence, _prepared, _context ->
         send(self(), :approval_started)
-        Process.sleep(600)
         true
       end)
 

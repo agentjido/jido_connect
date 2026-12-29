@@ -11,8 +11,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.DeleteRecordsTest do
         Record.new!(%{record_id: "rec2", fields: %{}})
       ]
 
-      MockClient.stub(delete_records: {:ok, records})
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Airtable.MockClient.stub(delete_records: {:ok, records})
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:ok, %{records: result}} =
                DeleteRecords.run(
@@ -34,8 +34,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.DeleteRecordsTest do
         Record.new!(%{record_id: "rec1", fields: %{"Name" => "Deleted"}})
       ]
 
-      MockClient.stub(delete_records: {:ok, records})
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Airtable.MockClient.stub(delete_records: {:ok, records})
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:ok, %{records: result}} =
                DeleteRecords.run(
@@ -51,7 +51,7 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.DeleteRecordsTest do
     end
 
     test "returns error for empty record_ids list" do
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ValidationError{reason: :invalid_batch_records}} =
                DeleteRecords.run(
@@ -67,7 +67,7 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.DeleteRecordsTest do
     test "returns error when batch size exceeds maximum" do
       record_ids = for i <- 1..11, do: "rec#{i}"
 
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ValidationError{reason: :batch_size_exceeded}} =
                DeleteRecords.run(
@@ -81,7 +81,7 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.DeleteRecordsTest do
     end
 
     test "returns error when record_ids is not a list" do
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ValidationError{reason: :invalid_batch_records}} =
                DeleteRecords.run(
@@ -98,8 +98,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.DeleteRecordsTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :airtable, message: "Not found"}}
 
-      MockClient.stub(delete_records: error)
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Airtable.MockClient.stub(delete_records: error)
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                DeleteRecords.run(

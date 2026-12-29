@@ -1,21 +1,13 @@
 defmodule Jido.Connect.GitHub.Client.ResponseTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
   alias Jido.Connect.GitHub.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_github, :github_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_github, :github_req_options)
-    end)
-  end
-
   test "normalizes error responses" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       conn
       |> Plug.Conn.put_status(403)
       |> Req.Test.json(%{message: "Resource not accessible"})
@@ -32,7 +24,7 @@ defmodule Jido.Connect.GitHub.Client.ResponseTest do
   end
 
   test "normalizes malformed successful responses" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       Req.Test.json(conn, %{unexpected: true})
     end)
 

@@ -1,25 +1,11 @@
 defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.CreateDraftTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftOutlook.Handlers.Actions.CreateDraft
 
-  setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-  end
-
   describe "run/2" do
     test "creates a draft with subject and body" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.method == "POST"
         assert conn.request_path == "/me/messages"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -61,7 +47,7 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.CreateDraftTest do
     end
 
     test "creates a draft with recipients and HTML content type" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
 
@@ -104,7 +90,7 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.CreateDraftTest do
     end
 
     test "creates a draft with minimal fields" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
         refute Map.has_key?(decoded, "subject")
@@ -136,7 +122,7 @@ defmodule Jido.Connect.MicrosoftOutlook.Handlers.Actions.CreateDraftTest do
     end
 
     test "returns error for HTTP 400" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(400), %{
           "error" => %{"message" => "Invalid request body."}
         })

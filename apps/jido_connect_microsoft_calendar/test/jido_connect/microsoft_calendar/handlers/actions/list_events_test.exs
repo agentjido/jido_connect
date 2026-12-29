@@ -1,25 +1,11 @@
 defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListEventsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListEvents
 
-  setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-  end
-
   describe "run/2" do
     test "lists events from default calendar using calendarView with date range" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.method == "GET"
         assert conn.request_path == "/me/calendar/calendarView"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -117,7 +103,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListEventsTest do
     end
 
     test "lists events from a specific calendar with calendarView" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.request_path == "/me/calendars/CAL123/calendarView"
         assert conn.query_params["startDateTime"] == "2026-06-15T00:00:00"
         assert conn.query_params["endDateTime"] == "2026-06-15T23:59:59"
@@ -150,7 +136,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListEventsTest do
     end
 
     test "lists events without date range uses events endpoint" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.request_path == "/me/calendar/events"
 
         Req.Test.json(conn, %{
@@ -170,7 +156,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListEventsTest do
     end
 
     test "lists events from specific calendar without date range" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.request_path == "/me/calendars/CAL456/events"
 
         Req.Test.json(conn, %{"value" => []})
@@ -183,7 +169,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListEventsTest do
     end
 
     test "passes page_size and skip parameters" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.query_params["$top"] == "10"
         assert conn.query_params["$skip"] == "20"
 
@@ -197,7 +183,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListEventsTest do
     end
 
     test "handles empty event list" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn, %{"value" => []})
       end)
 
@@ -207,7 +193,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListEventsTest do
     end
 
     test "normalizes event with recurrence pattern" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn, %{
           "value" => [
             %{
@@ -246,7 +232,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListEventsTest do
     end
 
     test "returns error for HTTP error responses" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(500), %{
           "error" => %{"message" => "Internal server error"}
         })
@@ -259,7 +245,7 @@ defmodule Jido.Connect.MicrosoftCalendar.Handlers.Actions.ListEventsTest do
     end
 
     test "returns error for HTTP 429 rate limited" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         conn
         |> Plug.Conn.put_status(429)
         |> Plug.Conn.put_resp_header("retry-after", "30")

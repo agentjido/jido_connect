@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Google.Drive.FileListingTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.Google.Drive
@@ -30,21 +30,6 @@ defmodule Jido.Connect.Google.Drive.FileListingTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(
-      :jido_connect_google_drive,
-      :google_drive_api_base_url,
-      "https://drive.test"
-    )
-
-    Application.put_env(:jido_connect_google, :google_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_google_drive, :google_drive_api_base_url)
-      Application.delete_env(:jido_connect_google, :google_req_options)
-    end)
-  end
-
   test "files.list requests incompleteSearch when the caller sends no fields" do
     expect_preset_fields(Fields.file_list())
 
@@ -59,7 +44,7 @@ defmodule Jido.Connect.Google.Drive.FileListingTest do
   end
 
   test "files.list sends a caller-supplied fields expression unchanged" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.query_params["fields"] == @caller_fields
       Req.Test.json(conn, LiveSmoke.fixture!(:google_drive, "files_list_caller_fields"))
     end)
@@ -72,7 +57,7 @@ defmodule Jido.Connect.Google.Drive.FileListingTest do
     pages = Enum.map(@folder_pages, &LiveSmoke.fixture!(:google_drive, &1))
 
     for {page, previous} <- Enum.zip(pages, [nil | pages]) do
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:google_api, fn conn ->
         assert conn.query_params["q"] == @query
         assert conn.query_params["pageSize"] == "1"
         assert conn.query_params["pageToken"] == (previous && previous["nextPageToken"])
@@ -106,7 +91,7 @@ defmodule Jido.Connect.Google.Drive.FileListingTest do
         | "incompleteSearch" => true
       }
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.query_params["q"] == @query
       assert conn.query_params["corpora"] == "allDrives"
       assert conn.query_params["includeItemsFromAllDrives"] == "true"
@@ -129,7 +114,7 @@ defmodule Jido.Connect.Google.Drive.FileListingTest do
     input = all_drives_query()
 
     for {body, page_token} <- [{empty_page, nil}, {final_page, empty_page["nextPageToken"]}] do
-      Req.Test.expect(__MODULE__, fn conn ->
+      Req.Test.expect(:google_api, fn conn ->
         assert conn.query_params["q"] == @query
         assert conn.query_params["pageToken"] == page_token
         assert conn.query_params["corpora"] == "allDrives"
@@ -149,7 +134,7 @@ defmodule Jido.Connect.Google.Drive.FileListingTest do
   end
 
   test "files.list returns no incomplete_search key when the response omits incompleteSearch" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.query_params["fields"] == @caller_fields
       Req.Test.json(conn, LiveSmoke.fixture!(:google_drive, "files_list_caller_fields"))
     end)
@@ -171,7 +156,7 @@ defmodule Jido.Connect.Google.Drive.FileListingTest do
   defp expect_preset_fields(preset) do
     assert String.starts_with?(preset, "nextPageToken,incompleteSearch,files(")
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.request_path == "/v3/files"
       assert conn.query_params["fields"] == preset
 

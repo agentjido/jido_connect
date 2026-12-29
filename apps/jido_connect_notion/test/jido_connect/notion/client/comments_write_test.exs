@@ -1,21 +1,13 @@
 defmodule Jido.Connect.Notion.Client.CommentsWriteTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Notion.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_notion, :notion_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_notion, :notion_req_options)
-    end)
-  end
-
   describe "create_comment/2" do
     test "sends POST /comments with parent and rich_text" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:notion_api, fn conn ->
         assert conn.method == "POST"
         assert conn.request_path == "/v1/comments"
         assert ["Bearer test-api-key"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -50,7 +42,7 @@ defmodule Jido.Connect.Notion.Client.CommentsWriteTest do
     end
 
     test "sends POST /comments with discussion_id for reply" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:notion_api, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
         assert decoded["discussion_id"] == "discussion-001"
@@ -80,7 +72,7 @@ defmodule Jido.Connect.Notion.Client.CommentsWriteTest do
     end
 
     test "handles 401 unauthorized" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:notion_api, fn conn ->
         conn
         |> Plug.Conn.put_status(401)
         |> Req.Test.json(%{"message" => "Unauthorized"})

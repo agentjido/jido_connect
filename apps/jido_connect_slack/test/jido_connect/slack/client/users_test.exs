@@ -1,26 +1,13 @@
 defmodule Jido.Connect.Slack.Client.UsersTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
   alias Jido.Connect.Slack.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_slack, :slack_req_options, plug: {Req.Test, __MODULE__})
-
-    Application.put_env(:jido_connect_slack, :slack_upload_req_options,
-      plug: {Req.Test, __MODULE__}
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_slack, :slack_req_options)
-      Application.delete_env(:jido_connect_slack, :slack_upload_req_options)
-    end)
-  end
-
   test "list users sends expected request" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/api/users.list"
 
@@ -67,7 +54,7 @@ defmodule Jido.Connect.Slack.Client.UsersTest do
   end
 
   test "lookup user by email normalizes Slack users_not_found" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/api/users.lookupByEmail"
 
@@ -84,7 +71,7 @@ defmodule Jido.Connect.Slack.Client.UsersTest do
   end
 
   test "lookup user by email normalizes malformed successful responses" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/api/users.lookupByEmail"
 

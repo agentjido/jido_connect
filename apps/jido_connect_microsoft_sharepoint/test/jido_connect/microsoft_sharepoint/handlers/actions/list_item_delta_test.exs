@@ -1,28 +1,16 @@
 defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListItemDeltaTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
   alias Jido.Connect.MicrosoftSharepoint.DeltaCursor
   alias Jido.Connect.MicrosoftSharepoint.Handlers.Actions.DeltaListItems
 
   setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-
     {:ok, context: %{credentials: %{access_token: "test-token"}}}
   end
 
   test "reads list item changes with fields and a delta token", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/sites/site-1/lists/list-1/items/delta"
       assert conn.query_params["$expand"] == "fields(select=Title,Status)"
@@ -57,7 +45,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListItemDeltaTest do
   end
 
   test "returns a next page link while enumeration continues", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert conn.query_params["$skiptoken"] == "page-2"
 
       Req.Test.json(conn, %{
@@ -95,7 +83,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListItemDeltaTest do
                context
              )
 
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       conn
       |> Plug.Conn.put_status(410)
       |> Plug.Conn.put_resp_header("location", "https://graph.microsoft.com/v1.0/restart")

@@ -5,10 +5,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.UpdateTaskTest do
 
   describe "run/2" do
     test "returns task_id and success on update" do
-      MockClient.stub(update_task: {:ok, %{success: true}})
+      Jido.Connect.Salesforce.MockClient.stub(update_task: {:ok, %{success: true}})
 
       credentials = %{
-        salesforce_client: MockClient,
+        salesforce_client: Jido.Connect.Salesforce.MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }
@@ -28,10 +28,10 @@ defmodule Jido.Connect.Salesforce.Handlers.Actions.UpdateTaskTest do
            message: "INVALID_FIELD"
          }}
 
-      MockClient.stub(update_task: error)
+      Jido.Connect.Salesforce.MockClient.stub(update_task: error)
 
       credentials = %{
-        salesforce_client: MockClient,
+        salesforce_client: Jido.Connect.Salesforce.MockClient,
         access_token: "test-token",
         instance_url: "https://myorg.my.salesforce.com"
       }

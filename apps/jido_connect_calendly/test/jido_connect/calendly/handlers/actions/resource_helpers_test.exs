@@ -8,7 +8,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.ResourceHelpersTest do
 
   describe "fetch_client/1" do
     test "resolves injected client from credentials" do
-      assert {:ok, MockClient} = ResourceHelpers.fetch_client(%{calendly_client: MockClient})
+      assert {:ok, Jido.Connect.Calendly.MockClient} =
+               ResourceHelpers.fetch_client(%{calendly_client: Jido.Connect.Calendly.MockClient})
     end
 
     test "falls back to default Client module" do

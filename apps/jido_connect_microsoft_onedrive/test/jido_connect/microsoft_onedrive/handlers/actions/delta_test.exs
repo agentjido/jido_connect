@@ -1,25 +1,11 @@
 defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DeltaTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftOnedrive.Handlers.Actions.Delta
 
-  setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-  end
-
   describe "run/2" do
     test "reads initial delta changes" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.method == "GET"
         assert conn.request_path == "/me/drive/root/delta"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -58,7 +44,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DeltaTest do
     end
 
     test "reads incremental delta with token" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.request_path =~ ~r{/me/drive/root/delta\(token='TOKEN123'\)}
 
         Req.Test.json(conn, %{
@@ -86,7 +72,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DeltaTest do
     end
 
     test "handles empty delta response" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn, %{
           "@odata.deltaLink" =>
             "https://graph.microsoft.com/v1.0/me/drive/root/delta?token=EMPTY",
@@ -107,7 +93,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DeltaTest do
     end
 
     test "returns error for HTTP error responses" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(500), %{
           "error" => %{"message" => "Internal server error"}
         })
@@ -120,7 +106,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.DeltaTest do
     end
 
     test "returns error for HTTP 429 rate limited" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         conn
         |> Plug.Conn.put_status(429)
         |> Plug.Conn.put_resp_header("retry-after", "30")

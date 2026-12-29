@@ -7,8 +7,8 @@ defmodule Jido.Connect.HubSpot.Handlers.Actions.SearchDealsTest do
   describe "run/2" do
     test "returns search results" do
       deals = [Deal.new!(%{deal_id: "301", deal_name: "Acme Enterprise License"})]
-      MockClient.stub(search_deals: {:ok, %{items: deals}})
-      credentials = %{hubspot_client: MockClient, api_key: "test-token"}
+      Jido.Connect.HubSpot.MockClient.stub(search_deals: {:ok, %{items: deals}})
+      credentials = %{hubspot_client: Jido.Connect.HubSpot.MockClient, api_key: "test-token"}
 
       assert {:ok, result} =
                SearchDeals.run(%{query: "Enterprise"}, %{credentials: credentials})

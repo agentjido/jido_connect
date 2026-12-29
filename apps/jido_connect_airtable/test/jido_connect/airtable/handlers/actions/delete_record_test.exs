@@ -8,8 +8,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.DeleteRecordTest do
     test "deletes record and returns deleted record" do
       record = Record.new!(%{record_id: "rec1", fields: %{}})
 
-      MockClient.stub(delete_record: {:ok, record})
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Airtable.MockClient.stub(delete_record: {:ok, record})
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:ok, %{record: result}} =
                DeleteRecord.run(
@@ -23,8 +23,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.DeleteRecordTest do
     test "deletes record returning fields from before deletion" do
       record = Record.new!(%{record_id: "rec1", fields: %{"Name" => "Deleted"}})
 
-      MockClient.stub(delete_record: {:ok, record})
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Airtable.MockClient.stub(delete_record: {:ok, record})
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:ok, %{record: result}} =
                DeleteRecord.run(
@@ -39,8 +39,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.DeleteRecordTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :airtable, message: "Not found"}}
 
-      MockClient.stub(delete_record: error)
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Airtable.MockClient.stub(delete_record: error)
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                DeleteRecord.run(

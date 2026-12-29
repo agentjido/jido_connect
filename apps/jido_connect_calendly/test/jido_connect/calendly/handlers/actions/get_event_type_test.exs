@@ -13,8 +13,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.GetEventTypeTest do
           duration: 30
         })
 
-      MockClient.stub(get_event_type: {:ok, event_type})
-      credentials = %{calendly_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Calendly.MockClient.stub(get_event_type: {:ok, event_type})
+      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
 
       assert {:ok, %{event_type: result}} =
                GetEventType.run(
@@ -31,8 +31,8 @@ defmodule Jido.Connect.Calendly.Handlers.Actions.GetEventTypeTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :calendly, message: "Not found"}}
 
-      MockClient.stub(get_event_type: error)
-      credentials = %{calendly_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Calendly.MockClient.stub(get_event_type: error)
+      credentials = %{calendly_client: Jido.Connect.Calendly.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                GetEventType.run(

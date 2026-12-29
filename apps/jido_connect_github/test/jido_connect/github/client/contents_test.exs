@@ -1,19 +1,11 @@
 defmodule Jido.Connect.GitHub.Client.ContentsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
   alias Jido.Connect.GitHub.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_github, :github_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_github, :github_req_options)
-    end)
-  end
-
   test "read file sends expected request and decodes UTF-8 content" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/repos/org/repo/contents/docs/Getting%20Started.md"
       assert %{"ref" => "feature/ref"} = URI.decode_query(conn.query_string)
@@ -50,7 +42,7 @@ defmodule Jido.Connect.GitHub.Client.ContentsTest do
   test "read file leaves binary payloads base64 encoded" do
     content_base64 = Base.encode64(<<0, 1, 2>>)
 
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/repos/org/repo/contents/image.png"
       assert "" == conn.query_string
@@ -79,7 +71,7 @@ defmodule Jido.Connect.GitHub.Client.ContentsTest do
   end
 
   test "update file sends expected request and normalizes content and commit" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "PUT"
       assert conn.request_path == "/repos/org/repo/contents/docs/Getting%20Started.md"
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")

@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Jira.Client.IssueWritePathTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   # The issue update, transition, assign and comment-create calls put the
   # issue key or ID into `/rest/api/3/issue/{issueIdOrKey}` as one encoded
@@ -16,23 +16,6 @@ defmodule Jido.Connect.Jira.Client.IssueWritePathTest do
   @segment "JCL-1%2F..%2Fcomment%3Fx%3D1%23y%20z"
 
   setup {Req.Test, :verify_on_exit!}
-
-  setup do
-    previous = Application.get_env(:jido_connect_jira, :jira_req_options)
-
-    Application.put_env(:jido_connect_jira, :jira_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      if previous do
-        Application.put_env(:jido_connect_jira, :jira_req_options, previous)
-      else
-        Application.delete_env(:jido_connect_jira, :jira_req_options)
-      end
-    end)
-  end
 
   test "update_issue/3 sends a key with reserved characters as one encoded path segment" do
     expect_write(
@@ -83,7 +66,7 @@ defmodule Jido.Connect.Jira.Client.IssueWritePathTest do
   test "every write path rejects an identifier that a path would resolve as a dot segment" do
     test = self()
 
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:jira_api, fn conn ->
       send(test, {:jira_called, conn.method, conn.request_path})
       Plug.Conn.send_resp(conn, 204, "")
     end)
@@ -105,7 +88,7 @@ defmodule Jido.Connect.Jira.Client.IssueWritePathTest do
 
   # `segments` are the decoded path segments after `/rest/api/3/issue`.
   defp expect_write(method, path, segments, respond) do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:jira_api, fn conn ->
       assert conn.method == method
       assert ["rest", "api", "3", "issue" | encoded] = conn.path_info
       assert Enum.map(encoded, &URI.decode/1) == segments

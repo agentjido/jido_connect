@@ -1,25 +1,11 @@
 defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreatePermissionTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreatePermission
 
-  setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-  end
-
   describe "run/2" do
     test "invites a user to a drive item" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.method == "POST"
         assert conn.request_path == "/me/drive/items/01ABCD1234/invite"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -66,7 +52,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreatePermissionTest d
     end
 
     test "invites multiple users with custom message" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         {:ok, body, _conn} = Plug.Conn.read_body(conn)
         decoded = Jason.decode!(body)
 
@@ -164,7 +150,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.CreatePermissionTest d
     end
 
     test "returns error for HTTP 403" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(403), %{
           "error" => %{"code" => "accessDenied", "message" => "Access is denied."}
         })

@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Slack.Client.ResponseTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
   alias Jido.Connect.Slack.Client
@@ -7,21 +7,8 @@ defmodule Jido.Connect.Slack.Client.ResponseTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_slack, :slack_req_options, plug: {Req.Test, __MODULE__})
-
-    Application.put_env(:jido_connect_slack, :slack_upload_req_options,
-      plug: {Req.Test, __MODULE__}
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_slack, :slack_req_options)
-      Application.delete_env(:jido_connect_slack, :slack_upload_req_options)
-    end)
-  end
-
   test "post ephemeral sends expected request and normalizes output" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/chat.postEphemeral"
 
@@ -61,7 +48,7 @@ defmodule Jido.Connect.Slack.Client.ResponseTest do
       |> LiveSmoke.fixture!("conversation_history_not_in_channel")
       |> Map.put("error", "ratelimited")
 
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       conn
       |> Plug.Conn.put_resp_header("retry-after", "30")
       |> Plug.Conn.put_status(429)
@@ -84,7 +71,7 @@ defmodule Jido.Connect.Slack.Client.ResponseTest do
   end
 
   test "an ok:false error without Retry-After stays an error without the message body" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       Req.Test.json(conn, %{ok: false, error: "not_in_channel"})
     end)
 
@@ -101,7 +88,7 @@ defmodule Jido.Connect.Slack.Client.ResponseTest do
   end
 
   test "HTTP and transport failures stay errors without the message body" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       conn
       |> Plug.Conn.put_status(500)
       |> Req.Test.text("upstream text that must not leak")
@@ -112,14 +99,14 @@ defmodule Jido.Connect.Slack.Client.ResponseTest do
 
     refute inspect(details) =~ "must not leak"
 
-    Req.Test.stub(__MODULE__, &Req.Test.transport_error(&1, :econnrefused))
+    Req.Test.stub(:slack_api, &Req.Test.transport_error(&1, :econnrefused))
 
     assert {:error, %Error.ProviderError{provider: :slack, reason: :request_error}} =
              Client.list_channels(%{types: "public_channel"}, "token")
   end
 
   test "normalizes malformed successful responses" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       Req.Test.json(conn, %{ok: true, channels: %{id: "C123"}})
     end)
 

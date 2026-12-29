@@ -1,9 +1,7 @@
 defmodule Jido.Connect.Dev.ProviderScaffoldTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
-  alias Jido.Connect.Catalog
   alias Jido.Connect.Dev.ProviderScaffold
-  alias Mix.Tasks.Jido.Connect.Gen.Provider
 
   test "provider scaffold returns conventional package files" do
     files = ProviderScaffold.files("google_sheets")
@@ -78,46 +76,6 @@ defmodule Jido.Connect.Dev.ProviderScaffoldTest do
     assert File.read!(helper) == "ExUnit.start()\n"
   end
 
-  test "generated package metadata registers its provider for catalog discovery" do
-    mix_file =
-      ProviderScaffold.files("acme_generated")
-      |> Enum.find(&String.ends_with?(&1.path, "/mix.exs"))
-
-    {_, application_bodies} =
-      mix_file.contents
-      |> Code.string_to_quoted!()
-      |> Macro.prewalk([], fn
-        {:def, _, [{:application, _, _}, [do: body]]} = node, found ->
-          {node, [body | found]}
-
-        node, found ->
-          {node, found}
-      end)
-
-    [body] = application_bodies
-    {application_config, _bindings} = Code.eval_quoted(body)
-    provider = Jido.Connect.AcmeGenerated
-    assert application_config[:env] == [jido_connect_providers: [provider]]
-
-    app = :jido_connect_acme_generated_scaffold_test
-
-    assert :ok =
-             :application.load(
-               {:application, app,
-                [
-                  description: ~c"Scaffold registration test",
-                  vsn: ~c"0.0.0",
-                  modules: [],
-                  registered: [],
-                  applications: [:kernel, :stdlib],
-                  env: application_config[:env]
-                ]}
-             )
-
-    on_exit(fn -> :application.unload(app) end)
-    assert provider in Catalog.registered_modules()
-  end
-
   test "a conflict on the last path prevents every scaffold write" do
     root = temp_root()
     files = ProviderScaffold.files("acme")
@@ -160,12 +118,77 @@ defmodule Jido.Connect.Dev.ProviderScaffoldTest do
     assert File.read!(outside) == "keep this file"
   end
 
+  defp temp_root do
+    root =
+      Path.join(System.tmp_dir!(), "jido-connect-scaffold-#{System.unique_integer([:positive])}")
+
+    on_exit(fn -> File.rm_rf!(root) end)
+    root
+  end
+end
+
+# Loading an application and changing the working directory or the Mix shell
+# affect the whole VM, so these tests run alone.
+defmodule Jido.Connect.Dev.ProviderScaffoldTaskTest do
+  use ExUnit.Case, async: false
+
+  alias Jido.Connect.Catalog
+  alias Jido.Connect.Dev.ProviderScaffold
+  alias Mix.Tasks.Jido.Connect.Gen.Provider
+
+  setup do
+    shell = Mix.shell()
+    Mix.shell(Mix.Shell.Process)
+    on_exit(fn -> Mix.shell(shell) end)
+  end
+
+  test "generated package metadata registers its provider for catalog discovery" do
+    mix_file =
+      ProviderScaffold.files("acme_generated")
+      |> Enum.find(&String.ends_with?(&1.path, "/mix.exs"))
+
+    {_, application_bodies} =
+      mix_file.contents
+      |> Code.string_to_quoted!()
+      |> Macro.prewalk([], fn
+        {:def, _, [{:application, _, _}, [do: body]]} = node, found ->
+          {node, [body | found]}
+
+        node, found ->
+          {node, found}
+      end)
+
+    [body] = application_bodies
+    {application_config, _bindings} = Code.eval_quoted(body)
+    provider = Jido.Connect.AcmeGenerated
+    assert application_config[:env] == [jido_connect_providers: [provider]]
+
+    app = :jido_connect_acme_generated_scaffold_test
+
+    assert :ok =
+             :application.load(
+               {:application, app,
+                [
+                  description: ~c"Scaffold registration test",
+                  vsn: ~c"0.0.0",
+                  modules: [],
+                  registered: [],
+                  applications: [:kernel, :stdlib],
+                  env: application_config[:env]
+                ]}
+             )
+
+    on_exit(fn -> :application.unload(app) end)
+    assert provider in Catalog.registered_modules()
+  end
+
   test "task uses --force only when the author requests replacement" do
     root = temp_root()
     File.mkdir_p!(root)
 
     File.cd!(root, fn ->
       Provider.run(["acme"])
+      assert_received {:mix_shell, :info, ["created apps/jido_connect_acme/mix.exs"]}
       target = Path.join(["apps", "jido_connect_acme", "mix.exs"])
       File.write!(target, "hand-edited mix file")
 

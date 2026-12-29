@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Nextcloud.Handlers.Actions.SharesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Nextcloud.Handlers.Actions.{
     CreateShare,
@@ -12,18 +12,8 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.SharesTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_nextcloud, :nextcloud_req_options,
-      plug: {Req.Test, __MODULE__}
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_nextcloud, :nextcloud_req_options)
-    end)
-  end
-
   test "lists shares" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:nextcloud_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/ocs/v2.php/apps/files_sharing/api/v1/shares"
       assert Plug.Conn.get_req_header(conn, "ocs-apirequest") == ["true"]
@@ -36,7 +26,7 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.SharesTest do
   end
 
   test "creates and deletes share" do
-    Req.Test.stub(__MODULE__, fn
+    Req.Test.stub(:nextcloud_api, fn
       %{method: "POST"} = conn ->
         assert conn.request_path == "/ocs/v2.php/apps/files_sharing/api/v1/shares"
         body = URI.decode_query(Req.Test.raw_body(conn))
@@ -57,7 +47,7 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.SharesTest do
   end
 
   test "gets and updates share" do
-    Req.Test.stub(__MODULE__, fn
+    Req.Test.stub(:nextcloud_api, fn
       %{method: "GET"} = conn ->
         assert conn.request_path == "/ocs/v2.php/apps/files_sharing/api/v1/shares/2"
         Req.Test.json(conn, ocs(%{"id" => 2, "path" => "/report.txt", "share_type" => 3}))
@@ -78,7 +68,7 @@ defmodule Jido.Connect.Nextcloud.Handlers.Actions.SharesTest do
   end
 
   test "searches sharees" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:nextcloud_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/ocs/v1.php/apps/files_sharing/api/v1/sharees"
 

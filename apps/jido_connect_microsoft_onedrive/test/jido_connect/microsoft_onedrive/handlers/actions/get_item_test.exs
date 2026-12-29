@@ -1,25 +1,11 @@
 defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.GetItemTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.MicrosoftOnedrive.Handlers.Actions.GetItem
 
-  setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-  end
-
   describe "run/2" do
     test "fetches a single drive item by id" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         assert conn.method == "GET"
         assert conn.request_path == "/me/drive/items/01ABCD1234"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-token"]
@@ -64,7 +50,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.GetItemTest do
     end
 
     test "returns error for HTTP 404" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(404), %{
           "error" => %{"message" => "The specified item was not found."}
         })
@@ -77,7 +63,7 @@ defmodule Jido.Connect.MicrosoftOnedrive.Handlers.Actions.GetItemTest do
     end
 
     test "returns error for HTTP 403 forbidden" do
-      Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.stub(:microsoft_graph, fn conn ->
         Req.Test.json(conn |> Plug.Conn.put_status(403), %{
           "error" => %{"code" => "accessDenied", "message" => "Access is denied."}
         })

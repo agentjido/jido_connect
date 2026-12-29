@@ -11,8 +11,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.UpdateRecordsTest do
         Record.new!(%{record_id: "rec2", fields: %{"Name" => "Updated 2"}})
       ]
 
-      MockClient.stub(update_records: {:ok, records})
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Airtable.MockClient.stub(update_records: {:ok, records})
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:ok, %{records: result}} =
                UpdateRecords.run(
@@ -37,8 +37,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.UpdateRecordsTest do
         Record.new!(%{record_id: "rec1", fields: %{"Count" => 42}})
       ]
 
-      MockClient.stub(update_records: {:ok, records})
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Airtable.MockClient.stub(update_records: {:ok, records})
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:ok, %{records: result}} =
                UpdateRecords.run(
@@ -55,7 +55,7 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.UpdateRecordsTest do
     end
 
     test "returns error for empty records list" do
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ValidationError{reason: :invalid_batch_records}} =
                UpdateRecords.run(
@@ -71,7 +71,7 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.UpdateRecordsTest do
     test "returns error when batch size exceeds maximum" do
       records = for i <- 1..11, do: %{id: "rec#{i}", fields: %{"Name" => "Updated"}}
 
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ValidationError{reason: :batch_size_exceeded}} =
                UpdateRecords.run(
@@ -85,7 +85,7 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.UpdateRecordsTest do
     end
 
     test "returns error when record is missing :id key" do
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ValidationError{reason: :invalid_batch_record_shape}} =
                UpdateRecords.run(
@@ -99,7 +99,7 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.UpdateRecordsTest do
     end
 
     test "returns error when record is missing :fields key" do
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ValidationError{reason: :invalid_batch_record_shape}} =
                UpdateRecords.run(
@@ -113,7 +113,7 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.UpdateRecordsTest do
     end
 
     test "returns error when record is not a map" do
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ValidationError{reason: :invalid_batch_record_shape}} =
                UpdateRecords.run(
@@ -130,8 +130,8 @@ defmodule Jido.Connect.Airtable.Handlers.Actions.UpdateRecordsTest do
       error =
         {:error, %Jido.Connect.Error.ProviderError{provider: :airtable, message: "Not found"}}
 
-      MockClient.stub(update_records: error)
-      credentials = %{airtable_client: MockClient, api_key: "test-token"}
+      Jido.Connect.Airtable.MockClient.stub(update_records: error)
+      credentials = %{airtable_client: Jido.Connect.Airtable.MockClient, api_key: "test-token"}
 
       assert {:error, %Jido.Connect.Error.ProviderError{}} =
                UpdateRecords.run(

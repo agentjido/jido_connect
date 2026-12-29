@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Google.Docs.DocumentTabsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.Google.Docs
@@ -13,26 +13,11 @@ defmodule Jido.Connect.Google.Docs.DocumentTabsTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(
-      :jido_connect_google_docs,
-      :google_docs_api_base_url,
-      "https://docs.test"
-    )
-
-    Application.put_env(:jido_connect_google, :google_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_google_docs, :google_docs_api_base_url)
-      Application.delete_env(:jido_connect_google, :google_req_options)
-    end)
-  end
-
   test "returns both top-level tabs and the nested child tab with their bodies" do
     recorded = LiveSmoke.fixture!(:google_docs, "document_with_tabs_content")
     %{"tabs" => [first, %{"childTabs" => [nested]} = second]} = recorded
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.request_path == "/v1/documents/#{@document_id}"
       assert conn.query_params["includeTabsContent"] == "true"
       Req.Test.json(conn, recorded)
@@ -66,7 +51,7 @@ defmodule Jido.Connect.Google.Docs.DocumentTabsTest do
     recorded = LiveSmoke.fixture!(:google_docs, "document_without_tabs_content")
     refute Map.has_key?(recorded, "tabs")
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.query_params["includeTabsContent"] == "false"
       Req.Test.json(conn, recorded)
     end)
@@ -83,7 +68,7 @@ defmodule Jido.Connect.Google.Docs.DocumentTabsTest do
     recorded = LiveSmoke.fixture!(:google_docs, "document_tabs_content_omitted")
     refute Map.has_key?(recorded, "tabs")
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       refute Map.has_key?(conn.query_params, "includeTabsContent")
       Req.Test.json(conn, recorded)
     end)
@@ -100,7 +85,7 @@ defmodule Jido.Connect.Google.Docs.DocumentTabsTest do
     recorded = LiveSmoke.fixture!(:google_docs, "document_with_tabs_content_drive_grant")
     %{"tabs" => [first, %{"childTabs" => [nested]} = second]} = recorded
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.request_path == "/v1/documents/#{@document_id}"
       assert conn.query_params["includeTabsContent"] == "true"
       Req.Test.json(conn, recorded)
@@ -155,7 +140,7 @@ defmodule Jido.Connect.Google.Docs.DocumentTabsTest do
         |> LiveSmoke.fixture!("document_with_tabs_content")
         |> malform(unquote(edit))
 
-      Req.Test.expect(__MODULE__, &Req.Test.json(&1, body))
+      Req.Test.expect(:google_api, &Req.Test.json(&1, body))
 
       assert {:error, %Connect.Error.ProviderError{reason: :invalid_response}} =
                get_document(%{document_id: @document_id, include_tabs_content: true})

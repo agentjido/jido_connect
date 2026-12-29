@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Slack.Client.ReadStateTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
   alias Jido.Connect.Slack.Client
@@ -7,16 +7,8 @@ defmodule Jido.Connect.Slack.Client.ReadStateTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_slack, :slack_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_slack, :slack_req_options)
-    end)
-  end
-
   test "lists bounded unread messages with explicit coverage" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       case conn.request_path do
         "/api/users.conversations" ->
           assert conn.method == "GET"
@@ -76,7 +68,7 @@ defmodule Jido.Connect.Slack.Client.ReadStateTest do
   end
 
   test "marks one exact conversation timestamp" do
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:slack_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/api/conversations.mark"
       {:ok, body, conn} = Plug.Conn.read_body(conn)
@@ -92,7 +84,7 @@ defmodule Jido.Connect.Slack.Client.ReadStateTest do
   end
 
   test "uses total unread count when display count is zero" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       case conn.request_path do
         "/api/users.conversations" ->
           Req.Test.json(conn, %{
@@ -127,7 +119,7 @@ defmodule Jido.Connect.Slack.Client.ReadStateTest do
   end
 
   test "rejects an invalid successful history response" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       case conn.request_path do
         "/api/conversations.info" ->
           Req.Test.json(conn, %{
@@ -149,7 +141,7 @@ defmodule Jido.Connect.Slack.Client.ReadStateTest do
 
     test_pid = self()
 
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:slack_api, fn conn ->
       send(test_pid, :write_attempt)
       Req.Test.transport_error(conn, :timeout)
     end)

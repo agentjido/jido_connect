@@ -1,22 +1,12 @@
 defmodule Jido.Connect.Nextcloud.Client.TransportTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Nextcloud.Client.{Credentials, Transport}
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_nextcloud, :nextcloud_req_options,
-      plug: {Req.Test, __MODULE__}
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_nextcloud, :nextcloud_req_options)
-    end)
-  end
-
   test "executes custom WebDAV methods" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:nextcloud_api, fn conn ->
       assert conn.method == "MKCOL"
       assert conn.request_path == "/remote.php/dav/files/alice/New"
       assert ["Basic " <> _] = Plug.Conn.get_req_header(conn, "authorization")

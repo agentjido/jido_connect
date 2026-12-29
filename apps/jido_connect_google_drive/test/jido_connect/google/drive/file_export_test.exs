@@ -1,5 +1,5 @@
 defmodule Jido.Connect.Google.Drive.FileExportTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect
   alias Jido.Connect.Google.Drive
@@ -9,21 +9,6 @@ defmodule Jido.Connect.Google.Drive.FileExportTest do
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(
-      :jido_connect_google_drive,
-      :google_drive_api_base_url,
-      "https://drive.test"
-    )
-
-    Application.put_env(:jido_connect_google, :google_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_google_drive, :google_drive_api_base_url)
-      Application.delete_env(:jido_connect_google, :google_req_options)
-    end)
-  end
-
   # The live test imported an Apps Script project into the upload folder and
   # recorded its export; the recorded path ends in the project's ID.
   test "google.drive.file.export returns an Apps Script project's JSON export as its bytes" do
@@ -32,7 +17,7 @@ defmodule Jido.Connect.Google.Drive.FileExportTest do
     file_id = String.replace_suffix(export_path, "/export", "")
     body = recorded["body"]
 
-    Req.Test.expect(__MODULE__, fn conn ->
+    Req.Test.expect(:google_api, fn conn ->
       assert conn.method == "GET"
       assert conn.request_path == "/v3/files/#{file_id}/export"
       assert conn.query_params["mimeType"] == @apps_script_json

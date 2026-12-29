@@ -1,5 +1,5 @@
 defmodule Jido.Connect.GitHubTest do
-  use ExUnit.Case
+  use ExUnit.Case, async: true
   alias Jido.Connect.GitHub
   alias Jido.Connect.GitHub.Actions
   alias Jido.Connect.GitHub.Sensors.NewIssues

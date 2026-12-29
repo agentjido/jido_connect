@@ -9,7 +9,8 @@ defmodule Jido.Connect.Salesforce.ClientTest do
   end
 
   test "resolve returns injected client module" do
-    assert Client.resolve(%{salesforce_client: MockClient}) == MockClient
+    assert Client.resolve(%{salesforce_client: Jido.Connect.Salesforce.MockClient}) ==
+             Jido.Connect.Salesforce.MockClient
   end
 
   test "resolve returns default client module when no injection" do

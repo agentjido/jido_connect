@@ -1,21 +1,13 @@
 defmodule Jido.Connect.GitHub.Client.ReleasesTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
   alias Jido.Connect.GitHub.Client
 
   setup {Req.Test, :verify_on_exit!}
 
-  setup do
-    Application.put_env(:jido_connect_github, :github_req_options, plug: {Req.Test, __MODULE__})
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_github, :github_req_options)
-    end)
-  end
-
   test "list releases sends expected requests and normalizes releases and tags" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "GET"
       assert %{"page" => "2", "per_page" => "10"} = URI.decode_query(conn.query_string)
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -84,7 +76,7 @@ defmodule Jido.Connect.GitHub.Client.ReleasesTest do
   end
 
   test "create release sends publication settings and normalizes release" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.request_path == "/repos/org/repo/releases"
       assert ["Bearer token"] = Plug.Conn.get_req_header(conn, "authorization")
@@ -150,7 +142,7 @@ defmodule Jido.Connect.GitHub.Client.ReleasesTest do
   end
 
   test "upload release asset posts bytes to upload URL and normalizes asset metadata" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       assert conn.method == "POST"
       assert conn.host == "uploads.github.test"
       assert conn.request_path == "/repos/org/repo/releases/102/assets"
@@ -207,7 +199,7 @@ defmodule Jido.Connect.GitHub.Client.ReleasesTest do
   end
 
   test "upload release asset rejects invalid base64 content before posting" do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:github_api, fn conn ->
       flunk("unexpected request to #{conn.request_path}")
     end)
 

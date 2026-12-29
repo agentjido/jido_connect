@@ -1,27 +1,15 @@
 defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListItemsTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias Jido.Connect.Error
   alias Jido.Connect.MicrosoftSharepoint.Handlers.Actions.{GetListItem, ListListItems}
 
   setup do
-    Application.put_env(:jido_connect_microsoft, :microsoft_graph_base_url, "https://graph.test")
-
-    Application.put_env(:jido_connect_microsoft, :microsoft_req_options,
-      plug: {Req.Test, __MODULE__},
-      retry: false
-    )
-
-    on_exit(fn ->
-      Application.delete_env(:jido_connect_microsoft, :microsoft_graph_base_url)
-      Application.delete_env(:jido_connect_microsoft, :microsoft_req_options)
-    end)
-
     {:ok, context: %{credentials: %{access_token: "test-token"}}}
   end
 
   test "lists items with selected fields and a structured filter", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert conn.request_path == "/sites/site-1/lists/list-1/items"
       assert conn.query_params["$expand"] == "fields(select=Title,Status)"
       assert conn.query_params["$filter"] == "fields/Status eq 'Open'"
@@ -48,7 +36,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListItemsTest do
   end
 
   test "gets one list item with fields", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert conn.request_path == "/sites/site-1/lists/list-1/items/42"
       assert conn.query_params["$expand"] == "fields(select=Title)"
       Req.Test.json(conn, item_payload())
@@ -64,7 +52,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListItemsTest do
   end
 
   test "escapes string filter literals", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       assert conn.query_params["$filter"] == "fields/Title eq 'Director''s request'"
       Req.Test.json(conn, %{"value" => []})
     end)
@@ -97,7 +85,7 @@ defmodule Jido.Connect.MicrosoftSharepoint.Handlers.Actions.ListItemsTest do
   end
 
   test "normalizes Graph errors and missing tokens", %{context: context} do
-    Req.Test.stub(__MODULE__, fn conn ->
+    Req.Test.stub(:microsoft_graph, fn conn ->
       conn
       |> Plug.Conn.put_status(403)
       |> Req.Test.json(%{"error" => %{"message" => "Access denied"}})

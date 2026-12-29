@@ -10,7 +10,6 @@ defmodule Jido.Connect.TestSupport.LiveSmokeTest do
   require LiveSmoke
 
   @req_key :live_smoke_test_req_options
-  @docs Path.expand("../../../../../docs/live_smoke_tests.md", __DIR__)
   # Unset, so a sourced env file does not add its site hosts to these tests.
   @no_sites %{
     "JIRA_SITE" => nil,
@@ -88,26 +87,6 @@ defmodule Jido.Connect.TestSupport.LiveSmokeTest do
     end
   end
 
-  describe "docs/live_smoke_tests.md" do
-    test "lists exactly the variables of the convention" do
-      documented =
-        ~r/^\| `([A-Z0-9_]+)` \|/m
-        |> Regex.scan(File.read!(@docs), capture: :all_but_first)
-        |> List.flatten()
-        |> MapSet.new()
-
-      expected =
-        LiveSmoke.variables()
-        |> Enum.flat_map(fn {provider, groups} ->
-          destructive = "#{provider |> Atom.to_string() |> String.upcase()}_LIVE_DESTRUCTIVE"
-          [destructive | groups.credentials ++ groups.settings]
-        end)
-        |> MapSet.new()
-
-      assert documented == expected
-    end
-  end
-
   describe "write!/1" do
     test "skips unless the provider's destructive variable is true" do
       for value <- [nil, "", "false", "1"] do
@@ -142,168 +121,6 @@ defmodule Jido.Connect.TestSupport.LiveSmokeTest do
   end
 
   describe "sanitize" do
-    test "drops auth headers and cookies" do
-      headers = %{
-        "authorization" => ["Bearer secret"],
-        "cookie" => ["sid=1"],
-        "set-cookie" => ["sid=2"],
-        "x-slack-signature" => ["v0=abc"],
-        "x-forwarded-for" => ["203.0.113.7"],
-        "content-type" => ["application/json"]
-      }
-
-      assert LiveSmoke.sanitize_headers(headers) == %{"content-type" => ["application/json"]}
-    end
-
-    test "drops the CloudFront edge location header" do
-      headers = %{"X-Amz-Cf-Pop" => ["FRA56-P5"], "x-amz-cf-id" => ["abc"], "via" => ["1.1 x"]}
-
-      assert LiveSmoke.sanitize_headers(headers) == %{
-               "x-amz-cf-id" => ["abc"],
-               "via" => ["1.1 x"]
-             }
-    end
-
-    test "redacts token fields and keeps Jira issue fields, unless keep_keys: drops them" do
-      body = %{
-        "access_token" => "ya29.secret",
-        "nested" => [%{"refresh_token" => "1//secret", "ok" => true}],
-        "fields" => %{"summary" => "Broken build", "reporter" => "ada@corp.test"}
-      }
-
-      assert LiveSmoke.sanitize(body) == %{
-               "access_token" => "[redacted]",
-               "nested" => [%{"refresh_token" => "[redacted]", "ok" => true}],
-               "fields" => %{"summary" => "Broken build", "reporter" => "person-1@example.com"}
-             }
-
-      assert LiveSmoke.sanitize(body, keep_keys: [])["fields"] == "[redacted]"
-    end
-
-    test "replaces email addresses and display names with stable placeholders" do
-      body = %{
-        "attendees" => [
-          %{"displayName" => "Ada Lovelace", "email" => "ada@corp.test"},
-          %{"displayName" => "Grace Hopper", "email" => "grace@corp.test"}
-        ],
-        "creator" => %{"email" => "ada@corp.test"},
-        "headers" => [
-          %{"name" => "From", "value" => "Ada Lovelace <ada@corp.test>"},
-          %{"name" => "To", "value" => "Charles Babbage <charles@corp.test>"}
-        ],
-        "text" => "Ada Lovelace invited Grace Hopper"
-      }
-
-      sanitized = LiveSmoke.sanitize(body)
-
-      assert sanitized["attendees"] == [
-               %{"displayName" => "Person 1", "email" => "person-1@example.com"},
-               %{"displayName" => "Person 2", "email" => "person-2@example.com"}
-             ]
-
-      assert sanitized["creator"] == %{"email" => "person-1@example.com"}
-
-      assert sanitized["headers"] == [
-               %{"name" => "From", "value" => "Person 1 <person-1@example.com>"},
-               %{"name" => "To", "value" => "Person 3 <person-3@example.com>"}
-             ]
-
-      assert sanitized["text"] == "Person 1 invited Person 2"
-
-      for original <- ["Ada", "Grace", "Charles", "corp.test"] do
-        refute inspect(sanitized) =~ original
-      end
-    end
-
-    test "replaces configured fields with stable placeholders" do
-      body = %{
-        "messages" => [
-          %{"text" => "first", "ts" => "1"},
-          %{"text" => "second", "ts" => "2"},
-          %{"text" => "first", "ts" => "3"}
-        ],
-        "snippet" => %{"lines" => ["a", "b"]}
-      }
-
-      assert LiveSmoke.sanitize(body, fields: ["text", "snippet"]) == %{
-               "messages" => [
-                 %{"text" => "text-1", "ts" => "1"},
-                 %{"text" => "text-2", "ts" => "2"},
-                 %{"text" => "text-1", "ts" => "3"}
-               ],
-               "snippet" => %{"lines" => ["snippet-1", "snippet-2"]}
-             }
-    end
-
-    test "covers map keys, bare addresses, user names and whole words only" do
-      body = %{
-        "calendars" => %{"ada@corp.test" => %{"busy" => []}},
-        "creator" => %{"displayName" => "Admin"},
-        "message" => %{
-          "username" => "ada.lovelace",
-          "text" => "ada lovelace asked the Administrator"
-        },
-        "to" => "bob@corp.test, Ada Lovelace <ada@corp.test>"
-      }
-
-      assert LiveSmoke.sanitize(body) == %{
-               "calendars" => %{"person-1@example.com" => %{"busy" => []}},
-               "creator" => %{"displayName" => "Person 1"},
-               "message" => %{
-                 "username" => "Person 2",
-                 "text" => "Person 3 asked the Administrator"
-               },
-               "to" => "person-2@example.com, Person 3 <person-1@example.com>"
-             }
-    end
-
-    test "replaces addresses and names in the map keys of fields: values" do
-      body = %{
-        "calendars" => %{"ada@corp.test" => %{"busy" => []}},
-        "owner" => %{"displayName" => "Ada Lovelace"},
-        "notes" => %{"Ada Lovelace" => "on leave"}
-      }
-
-      assert LiveSmoke.sanitize(body, fields: ["calendars", "notes"]) == %{
-               "calendars" => %{"person-1@example.com" => %{"busy" => []}},
-               "owner" => %{"displayName" => "Person 1"},
-               "notes" => %{"Person 1" => "notes-1"}
-             }
-    end
-
-    test "keeps addresses and placeholders whole when a name is a word of them" do
-      # Names are replaced in the text between addresses and placeholders, so
-      # a name such as "Person" or "example.com" cannot change either.
-      body = %{
-        "users" => [
-          %{"displayName" => "Person", "email" => "ada@corp.test"},
-          %{"displayName" => "example.com", "email" => "grace@corp.test"}
-        ],
-        "text" => "Person 3 wrote to ada@corp.test about example.com"
-      }
-
-      sanitized = LiveSmoke.sanitize(body)
-
-      assert sanitized == %{
-               "users" => [
-                 %{"displayName" => "Person 1", "email" => "person-1@example.com"},
-                 %{"displayName" => "Person 2", "email" => "person-2@example.com"}
-               ],
-               "text" => "Person 3 wrote to person-1@example.com about Person 2"
-             }
-
-      assert LiveSmoke.sanitize(sanitized) == sanitized
-
-      # A `<field>-<n>` placeholder stays whole, also outside its field.
-      fielded = %{"username" => "Text", "text" => "first", "reference" => "text-1"}
-
-      assert LiveSmoke.sanitize(fielded, fields: ["text"]) == %{
-               "username" => "Person 1",
-               "text" => "text-2",
-               "reference" => "text-1"
-             }
-    end
-
     test "keeps account, user and host placeholders whole when a name is a word of them" do
       # Invented IDs in the shape of an Atlassian account ID and a Google user ID.
       account = "712020:0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b"
@@ -336,75 +153,6 @@ defmodule Jido.Connect.TestSupport.LiveSmokeTest do
 
         assert LiveSmoke.sanitize(sanitized) == sanitized
       end)
-    end
-
-    test "replaces a name in any case, also where case folding differs" do
-      # Upper case maps to the plain sigma, the name ends in the final one.
-      body = %{"author" => %{"displayName" => "Σωκράτης"}, "note" => "ΣΩΚΡΆΤΗΣ wrote"}
-
-      assert LiveSmoke.sanitize(body) == %{
-               "author" => %{"displayName" => "Person 1"},
-               "note" => "Person 1 wrote"
-             }
-    end
-
-    test "replaces thousands of learned names" do
-      # As in a recording of the member list of a larger account.
-      members = for n <- 1..2_000, do: %{"real_name" => "Member #{n}", "id" => "U#{n}"}
-      body = %{"members" => members, "text" => "Member 1999 thanked Member 7"}
-
-      task = Task.async(fn -> LiveSmoke.sanitize(body) end)
-      sanitized = Task.await(task, 10_000)
-
-      refute inspect(sanitized, limit: :infinity) =~ "Member"
-      assert sanitized["text"] =~ ~r/^Person \d+ thanked Person \d+$/
-      assert LiveSmoke.sanitize(sanitized) == sanitized
-    end
-
-    test "learns no name longer than 200 bytes" do
-      # A paragraph in front of an address is no display name, and one regex
-      # over a very long name would not compile.
-      for size <- [201, 200_000] do
-        paragraph = String.duplicate("x", size)
-        body = %{"to" => paragraph <> " <ada@corp.test>", "note" => paragraph}
-
-        assert LiveSmoke.sanitize(body) == %{
-                 "to" => paragraph <> " <person-1@example.com>",
-                 "note" => paragraph
-               }
-      end
-    end
-
-    test "sanitizes long runs of spaces or address characters in linear time" do
-      # Each shape made an address pattern backtrack once per position.
-      long_address = String.duplicate("a", 16_000) <> "@corp.test, Bob <bob@corp.test>"
-
-      for {text, expected} <- [
-            {String.duplicate(" ", 20_000) <> "x <y", :same},
-            {String.duplicate("a", 200_000) <> "@x y.zz", :same},
-            {long_address, "person-1@example.com, Person 1 <person-2@example.com>"}
-          ] do
-        task = Task.async(fn -> LiveSmoke.sanitize(%{"note" => text}) end)
-        expected = if expected == :same, do: text, else: expected
-        assert Task.await(task, 2_000) == %{"note" => expected}
-      end
-    end
-
-    test "keeps keep_keys in form bodies and survives missing bodies and headers" do
-      form = "fields=summary&token=xoxp-form-token&note=ada%40corp.test"
-
-      assert {"fields=summary&token=%5Bredacted%5D&note=person-1%40example.com", _state} =
-               Sanitize.body(form, "application/x-www-form-urlencoded", Sanitize.new([]))
-
-      capture = %{
-        "provider" => "github",
-        "captured_at" => 1,
-        "headers" => %{"x-github-event" => nil},
-        "body" => nil
-      }
-
-      assert %{"body" => "", "headers" => %{"x-github-event" => nil}} =
-               LiveSmoke.sanitize_capture(capture)
     end
 
     test "replaces tenant hosts of Atlassian sites and tunnels with stable example hosts" do
@@ -467,97 +215,6 @@ defmodule Jido.Connect.TestSupport.LiveSmokeTest do
       end
     end
 
-    test "replaces Atlassian account IDs with stable placeholders, also inside URLs" do
-      admin = "5d0000000000000000000001"
-      user = "557058:00000000-0000-4000-8000-000000000002"
-
-      body = %{
-        "assignee" => %{"accountId" => admin},
-        "author" => %{
-          "accountId" => user,
-          "self" => "https://example.test/rest/api/3/user?accountId=#{user}"
-        },
-        "link" => "https://example.test/user?accountId=#{URI.encode_www_form(user)}",
-        "ownerId" => user,
-        "version" => %{"authorId" => admin, "number" => 3}
-      }
-
-      assert LiveSmoke.sanitize(body) == %{
-               "assignee" => %{"accountId" => "account-1"},
-               "author" => %{
-                 "accountId" => "account-2",
-                 "self" => "https://example.test/rest/api/3/user?accountId=account-2"
-               },
-               "link" => "https://example.test/user?accountId=account-2",
-               "ownerId" => "account-2",
-               "version" => %{"authorId" => "account-1", "number" => 3}
-             }
-    end
-
-    test "learns account IDs from the user fields of Jira changelog items" do
-      former = "5d0000000000000000000006"
-      new = "557058:00000000-0000-4000-8000-000000000007"
-
-      item = %{
-        "fieldId" => "assignee",
-        "from" => former,
-        "tmpFromAccountId" => former,
-        "to" => new,
-        "tmpToAccountId" => new
-      }
-
-      assert LiveSmoke.sanitize(%{"changelog" => %{"items" => [item]}}) == %{
-               "changelog" => %{
-                 "items" => [
-                   %{
-                     "fieldId" => "assignee",
-                     "from" => "account-1",
-                     "tmpFromAccountId" => "account-1",
-                     "to" => "account-2",
-                     "tmpToAccountId" => "account-2"
-                   }
-                 ]
-               }
-             }
-    end
-
-    test "learns account IDs from ADF mentions" do
-      id = "557058:00000000-0000-4000-8000-000000000008"
-
-      # https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/mention/
-      mention = %{
-        "type" => "mention",
-        "attrs" => %{"id" => id, "text" => "@Person 1", "accessLevel" => ""}
-      }
-
-      # The ID of a mentioned collection is too short to be an account ID; it
-      # stays, and so does the text that contains it.
-      collection = %{"type" => "mention", "attrs" => %{"id" => "all", "text" => "@all"}}
-      install = %{"type" => "text", "text" => "Install it for all"}
-
-      body = %{
-        "description" => %{
-          "type" => "doc",
-          "version" => 1,
-          "content" => [%{"type" => "paragraph", "content" => [mention, collection, install]}]
-        },
-        "self" => "https://example.test/rest/api/3/user?accountId=#{URI.encode_www_form(id)}"
-      }
-
-      sanitized = LiveSmoke.sanitize(body)
-
-      assert get_in(sanitized, ["description", "content", Access.at(0), "content"]) == [
-               %{
-                 "type" => "mention",
-                 "attrs" => %{"id" => "account-1", "text" => "@Person 1", "accessLevel" => ""}
-               },
-               collection,
-               install
-             ]
-
-      assert sanitized["self"] == "https://example.test/rest/api/3/user?accountId=account-1"
-    end
-
     test "learns account IDs from ADF mentions inside a JSON string, as Confluence returns ADF" do
       id = "557058:00000000-0000-4000-8000-000000000015"
 
@@ -592,13 +249,6 @@ defmodule Jido.Connect.TestSupport.LiveSmokeTest do
       refute value =~ id
       assert value == Jason.encode!(adf) |> String.replace(id, "account-1")
       assert LiveSmoke.sanitize(sanitized) == sanitized
-    end
-
-    test "learns the account ID of the x-aaccountid response header" do
-      id = "5d0000000000000000000009"
-
-      assert LiveSmoke.sanitize_headers(%{"x-aaccountid" => [id], "x-arequestid" => ["abc"]}) ==
-               %{"x-aaccountid" => ["account-1"], "x-arequestid" => ["abc"]}
     end
 
     test "decodes a percent-encoded x-aaccountid header before learning its account ID" do
@@ -686,114 +336,6 @@ defmodule Jido.Connect.TestSupport.LiveSmokeTest do
       end)
     end
 
-    test "sanitizes Base64 content under data and raw and encodes it the same way again" do
-      # The leading "???" encodes as "Pz8/" in the standard alphabet and as
-      # "Pz8_" in the URL-safe one, and both lengths leave padding.
-      text = "??? Hello Ada Lovelace,\r\nplease write to ada@corp.test."
-      clean = "??? Hello Person 1,\r\nplease write to person-1@example.com."
-      # A non-canonical encoding of "Hello": its last character carries bits
-      # that decoding drops, so only an unchanged original keeps it.
-      untouched = "SGVsbG9="
-      binary = Base.url_encode64(<<0xFF, 0xD8, 0xFF, 0x00>> <> "ada@corp.test")
-      unpadded = Base.url_encode64("Reply to ada@corp.test", padding: false)
-
-      body = %{
-        "payload" => %{
-          "headers" => [%{"name" => "From", "value" => "Ada Lovelace <ada@corp.test>"}],
-          "parts" => [
-            %{"body" => %{"size" => 55, "data" => Base.url_encode64(text)}},
-            %{"body" => %{"size" => 5, "data" => untouched}},
-            %{"body" => %{"attachmentId" => "ANGjdJ8", "size" => 17, "data" => binary}},
-            %{"body" => %{"size" => 22, "data" => unpadded}}
-          ]
-        },
-        "raw" => Base.encode64(text),
-        "data" => %{"note" => "write to ada@corp.test"},
-        "items" => [%{"data" => "plain text, not Base64"}]
-      }
-
-      sanitized = LiveSmoke.sanitize(body)
-
-      assert [
-               %{"body" => %{"size" => 55, "data" => data}},
-               %{"body" => %{"size" => 5, "data" => ^untouched}},
-               %{"body" => %{"data" => ^binary}},
-               %{"body" => %{"data" => short}}
-             ] = sanitized["payload"]["parts"]
-
-      assert data == Base.url_encode64(clean)
-      assert short == Base.url_encode64("Reply to person-1@example.com", padding: false)
-      assert sanitized["raw"] == Base.encode64(clean)
-      assert sanitized["data"] == %{"note" => "write to person-1@example.com"}
-      assert sanitized["items"] == [%{"data" => "plain text, not Base64"}]
-      assert LiveSmoke.sanitize(sanitized) == sanitized
-    end
-
-    test "takes the alphabet and the padding of Base64 content from the original" do
-      # Neither original holds a character that only one alphabet has, so both
-      # count as URL-safe, Gmail's alphabet: "Person 1?" encodes as
-      # "UGVyc29uIDE_" there and as "UGVyc29uIDE/" in the standard one. The
-      # second original has no `=` but a length that padding would give, so
-      # its sanitized text is padded again.
-      body = %{
-        "payload" => %{
-          "headers" => [%{"name" => "From", "value" => "Ada Lovelace <ada@corp.test>"}],
-          "parts" => [
-            %{"body" => %{"data" => "QWRhIExvdmVsYWNlPw=="}},
-            %{"body" => %{"data" => "SGkgQWRhIExvdmVsYWNl"}}
-          ]
-        }
-      }
-
-      assert [
-               %{"body" => %{"data" => "UGVyc29uIDE_"}},
-               %{"body" => %{"data" => "SGkgUGVyc29uIDE="}}
-             ] = LiveSmoke.sanitize(body)["payload"]["parts"]
-    end
-
-    test "sanitizes a string under data or raw that is not Base64 as plain text" do
-      body = %{
-        "headers" => [%{"name" => "From", "value" => "Ada Lovelace <ada@corp.test>"}],
-        "items" => [
-          %{"data" => "Ada Lovelace wrote from ada@corp.test"},
-          %{"raw" => "From: Ada Lovelace <ada@corp.test>"}
-        ]
-      }
-
-      assert LiveSmoke.sanitize(body)["items"] == [
-               %{"data" => "Person 1 wrote from person-1@example.com"},
-               %{"raw" => "From: Person 1 <person-1@example.com>"}
-             ]
-    end
-
-    test "keeps documentation addresses inside Base64 content, whose size the provider states" do
-      # A seeded original names only addresses under reserved example names.
-      # Rewriting them would change the content's length, which Gmail states
-      # in `size` and checks when the content is fetched.
-      original =
-        "From: Opaque Sender <opaque.sender@example.org>\r\n" <>
-          "To: ada@corp.test\r\nMessage-ID: <seed-1@jcl-live.invalid>\r\n"
-
-      body = %{
-        "headers" => [%{"name" => "Cc", "value" => "opaque.sender@example.org"}],
-        "attachment" => %{"size" => byte_size(original), "data" => Base.url_encode64(original)}
-      }
-
-      sanitized = LiveSmoke.sanitize(body)
-
-      assert sanitized["headers"] == [%{"name" => "Cc", "value" => "person-1@example.com"}]
-
-      assert Base.url_decode64!(sanitized["attachment"]["data"]) ==
-               "From: Opaque Sender <opaque.sender@example.org>\r\n" <>
-                 "To: person-2@example.com\r\nMessage-ID: <seed-1@jcl-live.invalid>\r\n"
-
-      documentation_only = %{
-        "data" => Base.url_encode64(String.replace(original, "ada@corp.test", "x@example.net"))
-      }
-
-      assert LiveSmoke.sanitize(documentation_only) == documentation_only
-    end
-
     test "leaves an already sanitized value unchanged" do
       body = %{
         "self" => "https://acme-live.atlassian.net/rest/api/3/issue/1",
@@ -840,36 +382,6 @@ defmodule Jido.Connect.TestSupport.LiveSmokeTest do
                    }
                }
       end)
-    end
-
-    test "keeps the <field>-<n> placeholders of fields: and numbers new values around them" do
-      # The second page of a recording with `fields: ["htmlLink"]` continues
-      # the numbering of the first.
-      link = "https://www.google.com/calendar/event?eid=ZXZ0MCBjYWw"
-
-      body = %{
-        "items" => [
-          %{"htmlLink" => "htmlLink-6"},
-          %{"htmlLink" => link},
-          %{"htmlLink" => "htmlLink-7"},
-          %{"htmlLink" => link}
-        ]
-      }
-
-      assert LiveSmoke.sanitize(body, fields: ["htmlLink"]) == %{
-               "items" => [
-                 %{"htmlLink" => "htmlLink-6"},
-                 %{"htmlLink" => "htmlLink-1"},
-                 %{"htmlLink" => "htmlLink-7"},
-                 %{"htmlLink" => "htmlLink-1"}
-               ]
-             }
-
-      sanitized = %{"items" => [%{"htmlLink" => "htmlLink-1"}, %{"htmlLink" => link}]}
-
-      assert LiveSmoke.sanitize(sanitized, fields: ["htmlLink"]) == %{
-               "items" => [%{"htmlLink" => "htmlLink-1"}, %{"htmlLink" => "htmlLink-2"}]
-             }
     end
 
     test "replaces the Google project number of GOOGLE_CLIENT_ID wherever it is a whole number" do
@@ -1005,18 +517,6 @@ defmodule Jido.Connect.TestSupport.LiveSmokeTest do
       with_env(@no_sites, fn -> assert LiveSmoke.sanitize(body) == body end)
     end
 
-    test "fails when a Google user ID survives encoded, naming only the kind of value" do
-      id = "123456789012345678901"
-
-      error =
-        assert_raise LeakError, fn ->
-          LiveSmoke.sanitize(%{"user" => "users/#{id}", "blob" => Base.encode64(id)})
-        end
-
-      assert Exception.message(error) =~ "a Google user ID"
-      refute Exception.message(error) =~ id
-    end
-
     test "keeps user-<n> placeholders and gives new Google user IDs numbers none of them holds" do
       # A later fixture of a Meet recording names user-1 already.
       id = "123456789012345678901"
@@ -1074,11 +574,6 @@ defmodule Jido.Connect.TestSupport.LiveSmokeTest do
           LiveSmoke.sanitize(%{"note" => secret})
         end
       end)
-    end
-
-    test "never shows credential values when the sanitizer state is inspected" do
-      token = "xoxb-live-smoke-inspect-check"
-      refute inspect(Sanitize.new(credentials: [{"SLACK_BOT_TOKEN", token}])) =~ token
     end
 
     test "fails when a credential variable's value appears, naming only the variable" do
@@ -1435,11 +930,16 @@ defmodule Jido.Connect.TestSupport.LiveSmokeTest do
     test "numbers responses that finish at the same time without losing one", %{tmp: tmp} do
       base_url = start_stub([{200, %{"page" => "a"}}, {200, %{"page" => "b"}}])
 
-      # The transform holds each response for a moment, so the second one
-      # finishes while the first is still being written.
+      # The transform holds the first response until the stub has sent the
+      # second, so the second finishes while the first is still being written.
+      test_pid = self()
+
       transform = fn _path, body ->
-        Process.sleep(100)
-        body
+        send(test_pid, {:transforming, self()})
+
+        receive do
+          :continue -> body
+        end
       end
 
       with_env(%{"JIDO_CONNECT_RECORD" => "1"}, fn ->
@@ -1451,9 +951,17 @@ defmodule Jido.Connect.TestSupport.LiveSmokeTest do
             transform: transform
           )
 
-        ["/v1/a", "/v1/b"]
-        |> Enum.map(fn path -> Task.async(fn -> get(base_url, path) end) end)
-        |> Enum.each(&assert({:ok, %Req.Response{status: 200}} = Task.await(&1)))
+        tasks = Enum.map(["/v1/a", "/v1/b"], &Task.async(fn -> get(base_url, &1) end))
+
+        assert_receive {:transforming, first}
+        assert_receive {:stub_served, 2}
+        send(first, :continue)
+        # The second response waits for the recorder lock, which :global
+        # retries after a random backoff.
+        assert_receive {:transforming, second}, 1_000
+        send(second, :continue)
+
+        Enum.each(tasks, &assert({:ok, %Req.Response{status: 200}} = Task.await(&1)))
       end)
 
       pages =
@@ -1827,17 +1335,19 @@ defmodule Jido.Connect.TestSupport.LiveSmokeTest do
       :gen_tcp.listen(0, [:binary, active: false, reuseaddr: true, ip: {127, 0, 0, 1}])
 
     {:ok, port} = :inet.port(listen)
-    spawn_link(fn -> serve(listen, responses) end)
+    test_pid = self()
+    spawn_link(fn -> serve(listen, Enum.with_index(responses, 1), test_pid) end)
     on_exit(fn -> :gen_tcp.close(listen) end)
     "http://127.0.0.1:#{port}"
   end
 
-  defp serve(_listen, []), do: :ok
+  # Tells the test after each response it sends.
+  defp serve(_listen, [], _test_pid), do: :ok
 
-  defp serve(listen, [{status, body} | responses]),
-    do: serve(listen, [{status, body, []} | responses])
+  defp serve(listen, [{{status, body}, n} | responses], test_pid),
+    do: serve(listen, [{{status, body, []}, n} | responses], test_pid)
 
-  defp serve(listen, [{status, body, headers} | responses]) do
+  defp serve(listen, [{{status, body, headers}, n} | responses], test_pid) do
     {:ok, socket} = :gen_tcp.accept(listen)
     :ok = read_head(socket, "")
 
@@ -1859,7 +1369,8 @@ defmodule Jido.Connect.TestSupport.LiveSmokeTest do
       ])
 
     :gen_tcp.close(socket)
-    serve(listen, responses)
+    send(test_pid, {:stub_served, n})
+    serve(listen, responses, test_pid)
   end
 
   defp read_head(socket, buffer) do
@@ -1868,6 +1379,523 @@ defmodule Jido.Connect.TestSupport.LiveSmokeTest do
     else
       {:ok, data} = :gen_tcp.recv(socket, 0, 5_000)
       read_head(socket, buffer <> data)
+    end
+  end
+end
+
+# These tests read the environment but never change it, so they run alongside
+# other modules. Tests that set variables stay in the module above.
+defmodule Jido.Connect.TestSupport.LiveSmokeSanitizeTest do
+  use ExUnit.Case, async: true
+
+  alias Jido.Connect.TestSupport.LiveSmoke
+  alias Jido.Connect.TestSupport.LiveSmoke.{LeakError, Sanitize}
+
+  @docs Path.expand("../../../../../docs/live_smoke_tests.md", __DIR__)
+
+  describe "docs/live_smoke_tests.md" do
+    test "lists exactly the variables of the convention" do
+      documented =
+        ~r/^\| `([A-Z0-9_]+)` \|/m
+        |> Regex.scan(File.read!(@docs), capture: :all_but_first)
+        |> List.flatten()
+        |> MapSet.new()
+
+      expected =
+        LiveSmoke.variables()
+        |> Enum.flat_map(fn {provider, groups} ->
+          destructive = "#{provider |> Atom.to_string() |> String.upcase()}_LIVE_DESTRUCTIVE"
+          [destructive | groups.credentials ++ groups.settings]
+        end)
+        |> MapSet.new()
+
+      assert documented == expected
+    end
+  end
+
+  describe "sanitize" do
+    test "drops auth headers and cookies" do
+      headers = %{
+        "authorization" => ["Bearer secret"],
+        "cookie" => ["sid=1"],
+        "set-cookie" => ["sid=2"],
+        "x-slack-signature" => ["v0=abc"],
+        "x-forwarded-for" => ["203.0.113.7"],
+        "content-type" => ["application/json"]
+      }
+
+      assert LiveSmoke.sanitize_headers(headers) == %{"content-type" => ["application/json"]}
+    end
+
+    test "drops the CloudFront edge location header" do
+      headers = %{"X-Amz-Cf-Pop" => ["FRA56-P5"], "x-amz-cf-id" => ["abc"], "via" => ["1.1 x"]}
+
+      assert LiveSmoke.sanitize_headers(headers) == %{
+               "x-amz-cf-id" => ["abc"],
+               "via" => ["1.1 x"]
+             }
+    end
+
+    test "redacts token fields and keeps Jira issue fields, unless keep_keys: drops them" do
+      body = %{
+        "access_token" => "ya29.secret",
+        "nested" => [%{"refresh_token" => "1//secret", "ok" => true}],
+        "fields" => %{"summary" => "Broken build", "reporter" => "ada@corp.test"}
+      }
+
+      assert LiveSmoke.sanitize(body) == %{
+               "access_token" => "[redacted]",
+               "nested" => [%{"refresh_token" => "[redacted]", "ok" => true}],
+               "fields" => %{"summary" => "Broken build", "reporter" => "person-1@example.com"}
+             }
+
+      assert LiveSmoke.sanitize(body, keep_keys: [])["fields"] == "[redacted]"
+    end
+
+    test "replaces email addresses and display names with stable placeholders" do
+      body = %{
+        "attendees" => [
+          %{"displayName" => "Ada Lovelace", "email" => "ada@corp.test"},
+          %{"displayName" => "Grace Hopper", "email" => "grace@corp.test"}
+        ],
+        "creator" => %{"email" => "ada@corp.test"},
+        "headers" => [
+          %{"name" => "From", "value" => "Ada Lovelace <ada@corp.test>"},
+          %{"name" => "To", "value" => "Charles Babbage <charles@corp.test>"}
+        ],
+        "text" => "Ada Lovelace invited Grace Hopper"
+      }
+
+      sanitized = LiveSmoke.sanitize(body)
+
+      assert sanitized["attendees"] == [
+               %{"displayName" => "Person 1", "email" => "person-1@example.com"},
+               %{"displayName" => "Person 2", "email" => "person-2@example.com"}
+             ]
+
+      assert sanitized["creator"] == %{"email" => "person-1@example.com"}
+
+      assert sanitized["headers"] == [
+               %{"name" => "From", "value" => "Person 1 <person-1@example.com>"},
+               %{"name" => "To", "value" => "Person 3 <person-3@example.com>"}
+             ]
+
+      assert sanitized["text"] == "Person 1 invited Person 2"
+
+      for original <- ["Ada", "Grace", "Charles", "corp.test"] do
+        refute inspect(sanitized) =~ original
+      end
+    end
+
+    test "replaces configured fields with stable placeholders" do
+      body = %{
+        "messages" => [
+          %{"text" => "first", "ts" => "1"},
+          %{"text" => "second", "ts" => "2"},
+          %{"text" => "first", "ts" => "3"}
+        ],
+        "snippet" => %{"lines" => ["a", "b"]}
+      }
+
+      assert LiveSmoke.sanitize(body, fields: ["text", "snippet"]) == %{
+               "messages" => [
+                 %{"text" => "text-1", "ts" => "1"},
+                 %{"text" => "text-2", "ts" => "2"},
+                 %{"text" => "text-1", "ts" => "3"}
+               ],
+               "snippet" => %{"lines" => ["snippet-1", "snippet-2"]}
+             }
+    end
+
+    test "covers map keys, bare addresses, user names and whole words only" do
+      body = %{
+        "calendars" => %{"ada@corp.test" => %{"busy" => []}},
+        "creator" => %{"displayName" => "Admin"},
+        "message" => %{
+          "username" => "ada.lovelace",
+          "text" => "ada lovelace asked the Administrator"
+        },
+        "to" => "bob@corp.test, Ada Lovelace <ada@corp.test>"
+      }
+
+      assert LiveSmoke.sanitize(body) == %{
+               "calendars" => %{"person-1@example.com" => %{"busy" => []}},
+               "creator" => %{"displayName" => "Person 1"},
+               "message" => %{
+                 "username" => "Person 2",
+                 "text" => "Person 3 asked the Administrator"
+               },
+               "to" => "person-2@example.com, Person 3 <person-1@example.com>"
+             }
+    end
+
+    test "replaces addresses and names in the map keys of fields: values" do
+      body = %{
+        "calendars" => %{"ada@corp.test" => %{"busy" => []}},
+        "owner" => %{"displayName" => "Ada Lovelace"},
+        "notes" => %{"Ada Lovelace" => "on leave"}
+      }
+
+      assert LiveSmoke.sanitize(body, fields: ["calendars", "notes"]) == %{
+               "calendars" => %{"person-1@example.com" => %{"busy" => []}},
+               "owner" => %{"displayName" => "Person 1"},
+               "notes" => %{"Person 1" => "notes-1"}
+             }
+    end
+
+    test "keeps addresses and placeholders whole when a name is a word of them" do
+      # Names are replaced in the text between addresses and placeholders, so
+      # a name such as "Person" or "example.com" cannot change either.
+      body = %{
+        "users" => [
+          %{"displayName" => "Person", "email" => "ada@corp.test"},
+          %{"displayName" => "example.com", "email" => "grace@corp.test"}
+        ],
+        "text" => "Person 3 wrote to ada@corp.test about example.com"
+      }
+
+      sanitized = LiveSmoke.sanitize(body)
+
+      assert sanitized == %{
+               "users" => [
+                 %{"displayName" => "Person 1", "email" => "person-1@example.com"},
+                 %{"displayName" => "Person 2", "email" => "person-2@example.com"}
+               ],
+               "text" => "Person 3 wrote to person-1@example.com about Person 2"
+             }
+
+      assert LiveSmoke.sanitize(sanitized) == sanitized
+
+      # A `<field>-<n>` placeholder stays whole, also outside its field.
+      fielded = %{"username" => "Text", "text" => "first", "reference" => "text-1"}
+
+      assert LiveSmoke.sanitize(fielded, fields: ["text"]) == %{
+               "username" => "Person 1",
+               "text" => "text-2",
+               "reference" => "text-1"
+             }
+    end
+
+    test "replaces a name in any case, also where case folding differs" do
+      # Upper case maps to the plain sigma, the name ends in the final one.
+      body = %{"author" => %{"displayName" => "Σωκράτης"}, "note" => "ΣΩΚΡΆΤΗΣ wrote"}
+
+      assert LiveSmoke.sanitize(body) == %{
+               "author" => %{"displayName" => "Person 1"},
+               "note" => "Person 1 wrote"
+             }
+    end
+
+    test "replaces thousands of learned names" do
+      # As in a recording of the member list of a larger account.
+      members = for n <- 1..2_000, do: %{"real_name" => "Member #{n}", "id" => "U#{n}"}
+      body = %{"members" => members, "text" => "Member 1999 thanked Member 7"}
+
+      task = Task.async(fn -> LiveSmoke.sanitize(body) end)
+      sanitized = Task.await(task, 10_000)
+
+      refute inspect(sanitized, limit: :infinity) =~ "Member"
+      assert sanitized["text"] =~ ~r/^Person \d+ thanked Person \d+$/
+      assert LiveSmoke.sanitize(sanitized) == sanitized
+    end
+
+    test "learns no name longer than 200 bytes" do
+      # A paragraph in front of an address is no display name, and one regex
+      # over a very long name would not compile.
+      for size <- [201, 200_000] do
+        paragraph = String.duplicate("x", size)
+        body = %{"to" => paragraph <> " <ada@corp.test>", "note" => paragraph}
+
+        assert LiveSmoke.sanitize(body) == %{
+                 "to" => paragraph <> " <person-1@example.com>",
+                 "note" => paragraph
+               }
+      end
+    end
+
+    test "sanitizes long runs of spaces or address characters in linear time" do
+      # Each shape made an address pattern backtrack once per position.
+      long_address = String.duplicate("a", 16_000) <> "@corp.test, Bob <bob@corp.test>"
+
+      for {text, expected} <- [
+            {String.duplicate(" ", 20_000) <> "x <y", :same},
+            {String.duplicate("a", 200_000) <> "@x y.zz", :same},
+            {long_address, "person-1@example.com, Person 1 <person-2@example.com>"}
+          ] do
+        task = Task.async(fn -> LiveSmoke.sanitize(%{"note" => text}) end)
+        expected = if expected == :same, do: text, else: expected
+        assert Task.await(task, 2_000) == %{"note" => expected}
+      end
+    end
+
+    test "keeps keep_keys in form bodies and survives missing bodies and headers" do
+      form = "fields=summary&token=xoxp-form-token&note=ada%40corp.test"
+
+      assert {"fields=summary&token=%5Bredacted%5D&note=person-1%40example.com", _state} =
+               Sanitize.body(form, "application/x-www-form-urlencoded", Sanitize.new([]))
+
+      capture = %{
+        "provider" => "github",
+        "captured_at" => 1,
+        "headers" => %{"x-github-event" => nil},
+        "body" => nil
+      }
+
+      assert %{"body" => "", "headers" => %{"x-github-event" => nil}} =
+               LiveSmoke.sanitize_capture(capture)
+    end
+
+    test "replaces Atlassian account IDs with stable placeholders, also inside URLs" do
+      admin = "5d0000000000000000000001"
+      user = "557058:00000000-0000-4000-8000-000000000002"
+
+      body = %{
+        "assignee" => %{"accountId" => admin},
+        "author" => %{
+          "accountId" => user,
+          "self" => "https://example.test/rest/api/3/user?accountId=#{user}"
+        },
+        "link" => "https://example.test/user?accountId=#{URI.encode_www_form(user)}",
+        "ownerId" => user,
+        "version" => %{"authorId" => admin, "number" => 3}
+      }
+
+      assert LiveSmoke.sanitize(body) == %{
+               "assignee" => %{"accountId" => "account-1"},
+               "author" => %{
+                 "accountId" => "account-2",
+                 "self" => "https://example.test/rest/api/3/user?accountId=account-2"
+               },
+               "link" => "https://example.test/user?accountId=account-2",
+               "ownerId" => "account-2",
+               "version" => %{"authorId" => "account-1", "number" => 3}
+             }
+    end
+
+    test "learns account IDs from the user fields of Jira changelog items" do
+      former = "5d0000000000000000000006"
+      new = "557058:00000000-0000-4000-8000-000000000007"
+
+      item = %{
+        "fieldId" => "assignee",
+        "from" => former,
+        "tmpFromAccountId" => former,
+        "to" => new,
+        "tmpToAccountId" => new
+      }
+
+      assert LiveSmoke.sanitize(%{"changelog" => %{"items" => [item]}}) == %{
+               "changelog" => %{
+                 "items" => [
+                   %{
+                     "fieldId" => "assignee",
+                     "from" => "account-1",
+                     "tmpFromAccountId" => "account-1",
+                     "to" => "account-2",
+                     "tmpToAccountId" => "account-2"
+                   }
+                 ]
+               }
+             }
+    end
+
+    test "learns account IDs from ADF mentions" do
+      id = "557058:00000000-0000-4000-8000-000000000008"
+
+      # https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/mention/
+      mention = %{
+        "type" => "mention",
+        "attrs" => %{"id" => id, "text" => "@Person 1", "accessLevel" => ""}
+      }
+
+      # The ID of a mentioned collection is too short to be an account ID; it
+      # stays, and so does the text that contains it.
+      collection = %{"type" => "mention", "attrs" => %{"id" => "all", "text" => "@all"}}
+      install = %{"type" => "text", "text" => "Install it for all"}
+
+      body = %{
+        "description" => %{
+          "type" => "doc",
+          "version" => 1,
+          "content" => [%{"type" => "paragraph", "content" => [mention, collection, install]}]
+        },
+        "self" => "https://example.test/rest/api/3/user?accountId=#{URI.encode_www_form(id)}"
+      }
+
+      sanitized = LiveSmoke.sanitize(body)
+
+      assert get_in(sanitized, ["description", "content", Access.at(0), "content"]) == [
+               %{
+                 "type" => "mention",
+                 "attrs" => %{"id" => "account-1", "text" => "@Person 1", "accessLevel" => ""}
+               },
+               collection,
+               install
+             ]
+
+      assert sanitized["self"] == "https://example.test/rest/api/3/user?accountId=account-1"
+    end
+
+    test "learns the account ID of the x-aaccountid response header" do
+      id = "5d0000000000000000000009"
+
+      assert LiveSmoke.sanitize_headers(%{"x-aaccountid" => [id], "x-arequestid" => ["abc"]}) ==
+               %{"x-aaccountid" => ["account-1"], "x-arequestid" => ["abc"]}
+    end
+
+    test "sanitizes Base64 content under data and raw and encodes it the same way again" do
+      # The leading "???" encodes as "Pz8/" in the standard alphabet and as
+      # "Pz8_" in the URL-safe one, and both lengths leave padding.
+      text = "??? Hello Ada Lovelace,\r\nplease write to ada@corp.test."
+      clean = "??? Hello Person 1,\r\nplease write to person-1@example.com."
+      # A non-canonical encoding of "Hello": its last character carries bits
+      # that decoding drops, so only an unchanged original keeps it.
+      untouched = "SGVsbG9="
+      binary = Base.url_encode64(<<0xFF, 0xD8, 0xFF, 0x00>> <> "ada@corp.test")
+      unpadded = Base.url_encode64("Reply to ada@corp.test", padding: false)
+
+      body = %{
+        "payload" => %{
+          "headers" => [%{"name" => "From", "value" => "Ada Lovelace <ada@corp.test>"}],
+          "parts" => [
+            %{"body" => %{"size" => 55, "data" => Base.url_encode64(text)}},
+            %{"body" => %{"size" => 5, "data" => untouched}},
+            %{"body" => %{"attachmentId" => "ANGjdJ8", "size" => 17, "data" => binary}},
+            %{"body" => %{"size" => 22, "data" => unpadded}}
+          ]
+        },
+        "raw" => Base.encode64(text),
+        "data" => %{"note" => "write to ada@corp.test"},
+        "items" => [%{"data" => "plain text, not Base64"}]
+      }
+
+      sanitized = LiveSmoke.sanitize(body)
+
+      assert [
+               %{"body" => %{"size" => 55, "data" => data}},
+               %{"body" => %{"size" => 5, "data" => ^untouched}},
+               %{"body" => %{"data" => ^binary}},
+               %{"body" => %{"data" => short}}
+             ] = sanitized["payload"]["parts"]
+
+      assert data == Base.url_encode64(clean)
+      assert short == Base.url_encode64("Reply to person-1@example.com", padding: false)
+      assert sanitized["raw"] == Base.encode64(clean)
+      assert sanitized["data"] == %{"note" => "write to person-1@example.com"}
+      assert sanitized["items"] == [%{"data" => "plain text, not Base64"}]
+      assert LiveSmoke.sanitize(sanitized) == sanitized
+    end
+
+    test "takes the alphabet and the padding of Base64 content from the original" do
+      # Neither original holds a character that only one alphabet has, so both
+      # count as URL-safe, Gmail's alphabet: "Person 1?" encodes as
+      # "UGVyc29uIDE_" there and as "UGVyc29uIDE/" in the standard one. The
+      # second original has no `=` but a length that padding would give, so
+      # its sanitized text is padded again.
+      body = %{
+        "payload" => %{
+          "headers" => [%{"name" => "From", "value" => "Ada Lovelace <ada@corp.test>"}],
+          "parts" => [
+            %{"body" => %{"data" => "QWRhIExvdmVsYWNlPw=="}},
+            %{"body" => %{"data" => "SGkgQWRhIExvdmVsYWNl"}}
+          ]
+        }
+      }
+
+      assert [
+               %{"body" => %{"data" => "UGVyc29uIDE_"}},
+               %{"body" => %{"data" => "SGkgUGVyc29uIDE="}}
+             ] = LiveSmoke.sanitize(body)["payload"]["parts"]
+    end
+
+    test "sanitizes a string under data or raw that is not Base64 as plain text" do
+      body = %{
+        "headers" => [%{"name" => "From", "value" => "Ada Lovelace <ada@corp.test>"}],
+        "items" => [
+          %{"data" => "Ada Lovelace wrote from ada@corp.test"},
+          %{"raw" => "From: Ada Lovelace <ada@corp.test>"}
+        ]
+      }
+
+      assert LiveSmoke.sanitize(body)["items"] == [
+               %{"data" => "Person 1 wrote from person-1@example.com"},
+               %{"raw" => "From: Person 1 <person-1@example.com>"}
+             ]
+    end
+
+    test "keeps documentation addresses inside Base64 content, whose size the provider states" do
+      # A seeded original names only addresses under reserved example names.
+      # Rewriting them would change the content's length, which Gmail states
+      # in `size` and checks when the content is fetched.
+      original =
+        "From: Opaque Sender <opaque.sender@example.org>\r\n" <>
+          "To: ada@corp.test\r\nMessage-ID: <seed-1@jcl-live.invalid>\r\n"
+
+      body = %{
+        "headers" => [%{"name" => "Cc", "value" => "opaque.sender@example.org"}],
+        "attachment" => %{"size" => byte_size(original), "data" => Base.url_encode64(original)}
+      }
+
+      sanitized = LiveSmoke.sanitize(body)
+
+      assert sanitized["headers"] == [%{"name" => "Cc", "value" => "person-1@example.com"}]
+
+      assert Base.url_decode64!(sanitized["attachment"]["data"]) ==
+               "From: Opaque Sender <opaque.sender@example.org>\r\n" <>
+                 "To: person-2@example.com\r\nMessage-ID: <seed-1@jcl-live.invalid>\r\n"
+
+      documentation_only = %{
+        "data" => Base.url_encode64(String.replace(original, "ada@corp.test", "x@example.net"))
+      }
+
+      assert LiveSmoke.sanitize(documentation_only) == documentation_only
+    end
+
+    test "keeps the <field>-<n> placeholders of fields: and numbers new values around them" do
+      # The second page of a recording with `fields: ["htmlLink"]` continues
+      # the numbering of the first.
+      link = "https://www.google.com/calendar/event?eid=ZXZ0MCBjYWw"
+
+      body = %{
+        "items" => [
+          %{"htmlLink" => "htmlLink-6"},
+          %{"htmlLink" => link},
+          %{"htmlLink" => "htmlLink-7"},
+          %{"htmlLink" => link}
+        ]
+      }
+
+      assert LiveSmoke.sanitize(body, fields: ["htmlLink"]) == %{
+               "items" => [
+                 %{"htmlLink" => "htmlLink-6"},
+                 %{"htmlLink" => "htmlLink-1"},
+                 %{"htmlLink" => "htmlLink-7"},
+                 %{"htmlLink" => "htmlLink-1"}
+               ]
+             }
+
+      sanitized = %{"items" => [%{"htmlLink" => "htmlLink-1"}, %{"htmlLink" => link}]}
+
+      assert LiveSmoke.sanitize(sanitized, fields: ["htmlLink"]) == %{
+               "items" => [%{"htmlLink" => "htmlLink-1"}, %{"htmlLink" => "htmlLink-2"}]
+             }
+    end
+
+    test "fails when a Google user ID survives encoded, naming only the kind of value" do
+      id = "123456789012345678901"
+
+      error =
+        assert_raise LeakError, fn ->
+          LiveSmoke.sanitize(%{"user" => "users/#{id}", "blob" => Base.encode64(id)})
+        end
+
+      assert Exception.message(error) =~ "a Google user ID"
+      refute Exception.message(error) =~ id
+    end
+
+    test "never shows credential values when the sanitizer state is inspected" do
+      token = "xoxb-live-smoke-inspect-check"
+      refute inspect(Sanitize.new(credentials: [{"SLACK_BOT_TOKEN", token}])) =~ token
     end
   end
 end
