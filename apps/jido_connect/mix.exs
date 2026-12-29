@@ -56,7 +56,7 @@ defmodule JidoConnectCore.MixProject do
       {:spark, "~> 2.7"},
       {:telemetry, "~> 1.3"},
       {:zoi, "~> 0.19.0"},
-      {:plumbline, "1.0.0-rc.1", only: plumbline_envs(), runtime: false}
+      {:plumbline, "1.0.0-rc.3", only: plumbline_envs(), runtime: false}
     ]
   end
 

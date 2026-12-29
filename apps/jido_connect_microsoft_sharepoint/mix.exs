@@ -47,7 +47,7 @@ defmodule JidoConnectMicrosoftSharepoint.MixProject do
   defp deps do
     [
       {:ex_doc, "~> 0.40", only: :docs, runtime: false},
-      {:plumbline, "1.0.0-rc.1", only: plumbline_envs(), runtime: false},
+      {:plumbline, "1.0.0-rc.3", only: plumbline_envs(), runtime: false},
       jido_connect_dep(),
       jido_connect_microsoft_dep(),
       jido_connect_microsoft_onedrive_dep(),
