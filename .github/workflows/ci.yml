@@ -9,22 +9,81 @@ on:
       - release/2.0
       - release/3.0
 
+permissions:
+  actions: read
+  contents: read
+
 jobs:
+  route:
+    name: Select CI
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.triggering_actor == github.actor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      native: ${{ steps.check.outputs.native }}
+    steps:
+      - id: check
+        name: Check the managed workflow at this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          file=sprite-kiln.yml
+          # Disconnect removes the file. Other actors and events always use hosted CI.
+          workflows=$(gh api "$api/contents/.github/workflows?ref=$GITHUB_SHA")
+          jq -e --arg file "$file" 'any(.[]; .name == $file and .type == "file")' <<<"$workflows" >/dev/null || exit 0
+          state=$(gh api "$api/actions/workflows/$file" --jq .state)
+          [[ $state == active ]] || exit 0
+          workflow=$(gh api -H 'Accept: application/vnd.github.raw+json' "$api/contents/.github/workflows/$file?ref=$GITHUB_SHA")
+          gate="    if: github.ref == 'refs/heads/main' && github.actor_id == '$GITHUB_ACTOR_ID' && github.triggering_actor == github.actor"
+          grep -Fxq "$gate" <<<"$workflow" || exit 0
+          echo "native=true" >> "$GITHUB_OUTPUT"
+          printf 'Kiln runs the checks for [this commit](%s/%s/commit/%s). See [Sprite Kiln](%s/%s/actions/workflows/sprite-kiln.yml) for the result.\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
+
   quality:
     name: Quality
+    needs: route
+    if: "!cancelled()"
     runs-on: ubuntu-latest
-
     steps:
+      - name: Require the managed checks for this push
+        if: needs.route.outputs.native == 'true'
+        timeout-minutes: 27
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions/workflows/sprite-kiln.yml/runs"
+          for _ in {1..150}; do
+            runs=$(gh api "$api?event=push&branch=main&head_sha=$GITHUB_SHA")
+            run=$(jq -c --arg sha "$GITHUB_SHA" --arg actor "$GITHUB_ACTOR_ID" '
+              [.workflow_runs[] | select(.head_sha == $sha and (.actor.id|tostring) == $actor
+                and .path == ".github/workflows/sprite-kiln.yml")] | first // {}' <<<"$runs")
+            if [[ $(jq -r .status <<<"$run") == completed ]]; then
+              jq -er .html_url <<<"$run"
+              jq -e '.conclusion == "success"' <<<"$run"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::No completed managed run for $GITHUB_SHA"
+          exit 1
+
       - name: Checkout
+        if: needs.route.outputs.native != 'true'
         uses: actions/checkout@v7
 
       - name: Set up Erlang and Elixir
+        if: needs.route.outputs.native != 'true'
         uses: erlef/setup-beam@v1
         with:
           otp-version: "28.3"
           elixir-version: "1.19.5"
 
       - name: Restore dependencies cache
+        if: needs.route.outputs.native != 'true'
         uses: actions/cache@v6
         with:
           path: |
@@ -37,94 +96,68 @@ jobs:
             ${{ runner.os }}-mix-
 
       - name: Install umbrella dependencies
+        if: needs.route.outputs.native != 'true'
         run: mix deps.get
 
       - name: Audit umbrella dependencies
+        if: needs.route.outputs.native != 'true'
         run: mix hex.audit
 
       - name: Run umbrella quality gate
+        if: needs.route.outputs.native != 'true'
         run: mix quality
 
       - name: Install demo dependencies
+        if: needs.route.outputs.native != 'true'
         working-directory: dev/demo
         run: mix deps.get
 
       - name: Audit demo dependencies
+        if: needs.route.outputs.native != 'true'
         working-directory: dev/demo
         run: mix hex.audit
 
       - name: Check demo formatting
+        if: needs.route.outputs.native != 'true'
         working-directory: dev/demo
         run: mix format --check-formatted
 
       - name: Compile demo
+        if: needs.route.outputs.native != 'true'
         working-directory: dev/demo
         run: mix compile --warnings-as-errors
 
       - name: Test demo
+        if: needs.route.outputs.native != 'true'
         working-directory: dev/demo
         run: mix test
 
       - name: Set up Bun
-        if: ${{ hashFiles('pi-connector-factory/package.json') != '' }}
+        if: ${{ needs.route.outputs.native != 'true' && hashFiles('pi-connector-factory/package.json') != '' }}
         uses: oven-sh/setup-bun@v2
 
       - name: Install connector factory dependencies
-        if: ${{ hashFiles('pi-connector-factory/package.json') != '' }}
+        if: ${{ needs.route.outputs.native != 'true' && hashFiles('pi-connector-factory/package.json') != '' }}
         working-directory: pi-connector-factory
         run: bun install --frozen-lockfile
 
       - name: Check connector factory
-        if: ${{ hashFiles('pi-connector-factory/package.json') != '' }}
+        if: ${{ needs.route.outputs.native != 'true' && hashFiles('pi-connector-factory/package.json') != '' }}
         working-directory: pi-connector-factory
         run: bun run check
 
-  plumbline:
-    name: Plumbline (jido_connect)
+  contracts:
+    name: API contracts
+    needs: route
+    if: "!cancelled() && needs.route.outputs.native != 'true'"
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    permissions:
-      contents: read
-    env:
-      MIX_ENV: dev
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      # Plumbline 1.0.0-rc.1 needs Elixir 1.20.
-      - name: Set up Erlang and Elixir
-        uses: erlef/setup-beam@v1
+      - uses: actions/checkout@v7
+      - uses: erlef/setup-beam@v1
         with:
           otp-version: "29"
           elixir-version: "1.20"
-
-      - name: Restore dependencies, build and PLT cache
-        uses: actions/cache@v6
-        with:
-          path: |
-            deps
-            _build
-          key: ${{ runner.os }}-plumbline-otp29-elixir1.20-${{ hashFiles('mix.lock', 'mix.exs', 'apps/*/mix.exs') }}
-          restore-keys: |
-            ${{ runner.os }}-plumbline-otp29-elixir1.20-
-
-      - name: Install dependencies
-        run: mix deps.get --check-locked
-
-      - name: Compile
+      - run: mix deps.get --check-locked
+      - run: mix compile --warnings-as-errors
         working-directory: apps/jido_connect
-        run: mix compile --warnings-as-errors
-
-      # Reads saved evidence only. Live LLM reviews never run in CI.
-      - name: Assess the core package with Plumbline
-        working-directory: apps/jido_connect
-        run: mix plumbline
-
-      - name: Check Connect apps with Plumbline
-        run: |
-          for app in apps/jido_connect_*; do
-            echo "::group::${app##*/}"
-            (cd "$app" && mix plumbline)
-            echo "::endgroup::"
-          done
+      - run: mix test apps/*/test/plumbline
