@@ -6,6 +6,16 @@ change with each deliberate upstream update.
 
 ## Dependency record
 
+On 2026-12-31, the [Connect package](../apps/jido_connect/mix.exs) and
+[demo](../dev/demo/mix.lock) moved to Zoi `0.20.1`. Jido `3.0.0-beta.3`
+requires Zoi `~> 0.19.0`, so Connect uses a temporary Mix override. Remove
+the override when the selected Jido release accepts `0.20.1`.
+
+The [umbrella lock](../mix.lock) and demo lock select ReqLLM `1.33.0` and
+LLMDB `2026.12.3`. The previous LLMDB catalog can produce duplicate keys
+when Zoi coerces provider fields. On Elixir 1.19.5 and OTP 28.5, the
+catalog loaded, `mix quality` passed and all 28 demo tests passed.
+
 Selected on 2026-12-12 for the Connect and Trello MCP clients.
 
 | Package | Requirement | Source |

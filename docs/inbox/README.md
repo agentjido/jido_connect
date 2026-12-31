@@ -1,6 +1,6 @@
 # Documentation inbox
 
-**Current · Last reviewed 2026-12-17**
+**Current · Last reviewed 2026-12-31**
 
 Use this log to track material that still needs review. Follow the
 [documentation workflow](../AGENTS.md#documentation-workflow) and return
@@ -14,6 +14,7 @@ date in the result. For a blocked item, record who can resolve it and how.
 
 | Intake date | Original path or source | Actual destination | Status | Result or next action |
 | --- | --- | --- | --- | --- |
+| 2026-12-31 | SDK upgrade to Zoi 0.20.1 | [V3 dependency record](../v3_status.md#dependency-record) | placed | 2026-12-31 · Verified the umbrella and demo locks, model catalog and tests. |
 | 2026-12-17 | Maintainer request for a Plumbline 0.7 roadmap | [CV1](../plans/2026-12-17-connector-verification.md) | placed | 2026-12-17 · Draft checked against the Hex release and V3 source. T1 and T2 are ready for assignment. |
 
 ## Setup inventory

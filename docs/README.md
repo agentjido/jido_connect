@@ -1,6 +1,6 @@
 # Jido Connect documentation
 
-**Current · Index reviewed 2026-12-17**
+**Current · Index reviewed 2026-12-31**
 
 [Documentation workflow](AGENTS.md#documentation-workflow) · [Project role](ROLE.md) · [Inbox and intake log](inbox/README.md)
 
@@ -66,6 +66,8 @@ Use the following records for context.
 - **May 2026 snapshots** · [Google connector coverage](research/google_surface_audit.md) · [Provider gaps](research/google_provider_gap_audit.md) · [Release readiness review](releases/2026-05-19-google-connectors.md)
 
 ## Maintainer records
+
+- [Zoi 0.20.1 and the temporary Jido override](v3_status.md#dependency-record)
 
 - **V3 branch documents** · [Dependency status](https://github.com/agentjido/jido_connect/blob/main/docs/v3_status.md) · [Catalog packs](https://github.com/agentjido/jido_connect/blob/main/docs/catalog_packs.md) · [Live tests](https://github.com/agentjido/jido_connect/blob/main/docs/live_smoke_tests.md) · [Release candidate plan](https://github.com/agentjido/jido_connect/blob/main/docs/v3_release_plan.md)
 - **November 2026 plans** · [Agent bindings and leases](plans/2026-11-23-1104-connect-agent-bindings-plan.md) · [Typed context](plans/2026-11-23-1258-typed-connect-context-plan.md) · [Upstream connector review](plans/2026-11-24-0710-harper-upstream-stack-plan.md)
