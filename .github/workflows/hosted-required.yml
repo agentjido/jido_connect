@@ -1,0 +1,79 @@
+name: Hosted required checks
+on:
+  workflow_call:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  umbrella:
+    name: Umbrella and demo
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Erlang and Elixir
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124
+        with:
+          otp-version: "28.3"
+          elixir-version: "1.19.5"
+
+      - name: Restore dependencies cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            deps
+            _build
+            dev/demo/deps
+            dev/demo/_build
+          key: ${{ runner.os }}-mix-${{ hashFiles('mix.lock', 'dev/demo/mix.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-mix-
+
+      - name: Install umbrella dependencies
+        run: mix deps.get
+
+      - name: Audit umbrella dependencies
+        run: mix hex.audit
+
+      - name: Run umbrella quality gate
+        run: mix quality
+
+      - name: Install demo dependencies
+        working-directory: dev/demo
+        run: mix deps.get
+
+      - name: Audit demo dependencies
+        working-directory: dev/demo
+        run: mix hex.audit
+
+      - name: Check demo formatting
+        working-directory: dev/demo
+        run: mix format --check-formatted
+
+      - name: Compile demo
+        working-directory: dev/demo
+        run: mix compile --warnings-as-errors
+
+      - name: Test demo
+        working-directory: dev/demo
+        run: mix test
+
+  contracts:
+    name: API contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124
+        with:
+          otp-version: "29"
+          elixir-version: "1.20"
+      - run: mix deps.get --check-locked
+      - run: mix compile --warnings-as-errors
+        working-directory: apps/jido_connect
+      - run: mix test apps/*/test/plumbline
