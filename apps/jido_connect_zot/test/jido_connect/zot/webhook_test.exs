@@ -279,4 +279,15 @@ defmodule Jido.Connect.Zot.WebhookTest do
                )
     end
   end
+
+  test "truncated multibyte text stays valid UTF-8 and JSON-encodable" do
+    name = String.duplicate("a", 511) <> "é"
+    data = Map.put(@data, "actor", %{"name" => name})
+
+    assert {:ok, delivery} = Webhook.verify_delivery(Jason.encode!(data), headers(), @credentials)
+
+    assert String.valid?(delivery.normalized_signal.actor["name"])
+    assert {:ok, _} = Jason.encode(delivery.normalized_signal)
+    assert {:ok, _} = Jason.encode(delivery.payload)
+  end
 end

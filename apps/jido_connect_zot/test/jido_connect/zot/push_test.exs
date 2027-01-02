@@ -342,4 +342,60 @@ defmodule Jido.Connect.Zot.PushTest do
     assert {:ok, %{digest: digest}} = Jido.Connect.commit(Jido.Connect.Zot, prepared, input, opts)
     assert digest == f.image["digest"]
   end
+
+  test "a registry origin change after approval sends no HTTP request", %{tmp_dir: root} do
+    f = layout!(root)
+
+    input = %{
+      source_ref: "build",
+      repository: "team/app",
+      tag: "v1",
+      expected_digest: f.image["digest"]
+    }
+
+    context = %{context(%{zot_sources: %{"build" => root}}) | actor: %{id: "agent", type: :agent}}
+    approved = lease()
+    opts = [context: context, credential_lease: approved, policy: fn _, _, _, _ -> :ok end]
+
+    assert {:ok, prepared} = Jido.Connect.prepare(Jido.Connect.Zot, "zot.image.push", input, opts)
+
+    approval = [
+      execution_authorization: %{prepared_id: prepared.id},
+      authorization_validator: fn evidence, snapshot, _ -> evidence.prepared_id == snapshot.id end
+    ]
+
+    parent = self()
+
+    Req.Test.stub(__MODULE__, fn conn ->
+      send(parent, {:http, conn.method, conn.request_path})
+      Plug.Conn.send_resp(conn, 201, "")
+    end)
+
+    moved = %{approved | fields: Map.put(approved.fields, :base_url, "https://other.example")}
+
+    assert {:error, %{reason: :registry_origin_mismatch}} =
+             Jido.Connect.commit(
+               Jido.Connect.Zot,
+               prepared,
+               input,
+               opts |> Keyword.merge(approval) |> Keyword.put(:credential_lease, moved)
+             )
+
+    rebound = %{connection() | metadata: %{base_url: "https://other.example"}}
+
+    assert {:error, %{reason: :prepared_action_stale}} =
+             Jido.Connect.commit(
+               Jido.Connect.Zot,
+               prepared,
+               input,
+               opts
+               |> Keyword.merge(approval)
+               |> Keyword.merge(
+                 context: %{context | connection: rebound},
+                 credential_lease: %{moved | connection_id: rebound.id}
+               )
+             )
+
+    refute_received {:http, _, _}
+  end
 end

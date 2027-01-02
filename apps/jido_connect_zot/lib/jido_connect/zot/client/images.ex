@@ -7,6 +7,8 @@ defmodule Jido.Connect.Zot.Client.Images do
   @config_fields ~w(architecture os os.version os.features variant created author)
   @runtime_fields ~w(User ExposedPorts Entrypoint Cmd WorkingDir Labels StopSignal Volumes)
   @history_fields ~w(created author empty_layer)
+  @max_platforms 1000
+  @descriptor_fields ~w(config subject layers manifests blobs)
 
   def inspect(runtime, input) do
     with :ok <- Paths.repository(input[:repository]),
@@ -18,14 +20,17 @@ defmodule Jido.Connect.Zot.Client.Images do
          digest = hash(response.body),
          :ok <- requested_digest(Map.get(input, :reference), digest),
          {:ok, config, platforms} <- image_details(runtime, input.repository, type, body) do
+      {kept, omitted} = Enum.split(platforms, @max_platforms)
+
       {:ok,
        %{
          digest: digest,
          media_type: type,
-         manifest: public(body),
+         manifest: body |> without_embedded_data() |> public(),
          config: public_config(config),
-         platforms: public(platforms)
-       }}
+         platforms: public(kept)
+       }
+       |> put_present(:platforms_truncated, if(omitted != [], do: length(omitted)))}
     else
       {:ok, _} -> Transport.invalid_response()
       {:error, _} = error -> error
@@ -174,6 +179,26 @@ defmodule Jido.Connect.Zot.Client.Images do
         max_binary: 4096,
         max_collection: 1000
       )
+
+  # A descriptor may embed its content as Base64 `data` (OCI descriptor spec),
+  # which would expose the raw config that public_config/1 redacts.
+  defp without_embedded_data(body) do
+    Enum.reduce(@descriptor_fields, body, fn key, acc ->
+      case acc do
+        %{^key => descriptors} when is_list(descriptors) ->
+          Map.put(acc, key, Enum.map(descriptors, &drop_data/1))
+
+        %{^key => descriptor} ->
+          Map.put(acc, key, drop_data(descriptor))
+
+        _ ->
+          acc
+      end
+    end)
+  end
+
+  defp drop_data(descriptor) when is_map(descriptor), do: Map.delete(descriptor, "data")
+  defp drop_data(descriptor), do: descriptor
 
   # Image configs often carry secrets in Env values, build history commands, and
   # legacy container_config, so return only allowlisted fields and Env names.

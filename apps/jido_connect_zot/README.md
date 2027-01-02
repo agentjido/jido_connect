@@ -1,6 +1,6 @@
 # Jido Connect Zot
 
-Experimental Zot connector for the `release/2.0` compatibility line (Jido v2).
+Experimental Zot connector for the `v2.x` compatibility line (Jido v2).
 Provides five typed Spark actions and generated Jido adapters:
 
 | Action | Behavior |
@@ -49,7 +49,8 @@ alias Jido.Connect.{Connection, Context, CredentialLease}
 connection = Connection.new!(%{
   id: "registry-1", provider: :zot, profile: :api_key,
   tenant_id: "tenant-1", owner_type: :system, owner_id: "build-service",
-  status: :connected
+  status: :connected,
+  metadata: %{base_url: "https://registry.example.com"}
 })
 
 lease = CredentialLease.from_connection!(connection, %{
@@ -71,6 +72,15 @@ Jido.Connect.invoke(Jido.Connect.Zot, "zot.tag.list",
   %{repository: "team/app", limit: 100},
   context: context, credential_lease: lease, policy: policy)
 ```
+
+The connection's `metadata.base_url` names the registry. Every request checks
+that the lease `base_url` has the same origin (scheme, host, and port) and fails
+with `:registry_origin_mismatch` before any HTTP request otherwise. A connection
+without it fails with `:registry_origin_unbound`. Connect hashes the connection
+into a prepared action, so changing the bound origin between `prepare` and
+`commit` returns `:prepared_action_stale`. Changing only the lease origin
+returns `:registry_origin_mismatch`. An approved push cannot be redirected to
+another registry.
 
 All actions require a host policy. The connector declares no OAuth scopes;
 Zot's repository access control remains authoritative. Never place credentials
@@ -165,8 +175,13 @@ images. The returned config is allowlisted: platform fields, `created`, `author`
 `Cmd`, `WorkingDir`, `Labels`, `StopSignal`, and `Volumes`. `Env` keeps only
 variable names (`NAME=[redacted]`); history commands and comments and the legacy
 `container_config` are omitted because they often contain build secrets.
-`Entrypoint`, `Cmd`, and `Labels` are returned as built. No search extension, delete actions, management or trust actions are
-included in this basic connector.
+`Entrypoint`, `Cmd`, and `Labels` are returned as built. Embedded descriptor
+`data` in the returned manifest (`config`, `subject`, `layers`, `manifests`) is
+removed so the raw config is never exposed. `platforms` holds at most 1000 index
+descriptors. When an index has more, `platforms_truncated` gives the number
+omitted. Text longer than 4096 bytes is truncated at a UTF-8 character boundary.
+No search extension, delete actions, management or trust actions are included
+in this basic connector.
 
 ## Native webhook triggers
 

@@ -45,18 +45,20 @@ defmodule Jido.Connect.Zot.Client.Transport do
 
   def unexpired(_), do: {:error, Error.auth("Zot credential lease is required")}
 
-  def credentials(%{credentials: fields}) when is_map(fields) do
+  def credentials(%{credentials: fields} = runtime) when is_map(fields) do
     base_url = Data.get(fields, :base_url)
     username = Data.get(fields, :username)
     api_key = Data.get(fields, :api_key)
 
-    with true <- is_binary(base_url) and is_binary(username) and is_binary(api_key),
+    with true <- is_binary(username) and is_binary(api_key),
          true <- username != "" and api_key != "" and not String.contains?(username, ":"),
-         %URI{scheme: "https", host: host, userinfo: nil, query: nil, fragment: nil, path: path} <-
-           URI.parse(base_url),
-         true <- is_binary(host) and host != "" and path in [nil, "", "/"] do
+         {:ok, origin} <- origin(base_url),
+         :ok <- bound_origin(runtime, origin) do
       {:ok, String.trim_trailing(base_url, "/"), username, api_key}
     else
+      {:error, _} = error ->
+        error
+
       _ ->
         {:error,
          Error.auth("Zot requires an HTTPS registry origin, username, and API key",
@@ -66,6 +68,47 @@ defmodule Jido.Connect.Zot.Client.Transport do
   end
 
   def credentials(_), do: {:error, Error.auth("Zot credentials are required")}
+
+  # The connection, which Connect hashes into a prepared action, names the
+  # registry; a lease cannot redirect requests (or an approved push) elsewhere.
+  defp bound_origin(%{context: %{connection: %{metadata: metadata}}}, origin) do
+    case origin(Data.get(metadata, :base_url)) do
+      {:ok, ^origin} ->
+        :ok
+
+      {:ok, _other} ->
+        {:error,
+         Error.auth("Zot lease registry origin does not match the connection",
+           reason: :registry_origin_mismatch
+         )}
+
+      :error ->
+        origin_unbound()
+    end
+  end
+
+  defp bound_origin(_runtime, _origin), do: origin_unbound()
+
+  defp origin_unbound,
+    do:
+      {:error,
+       Error.auth("Zot connection metadata must include the HTTPS registry base_url",
+         reason: :registry_origin_unbound
+       )}
+
+  defp origin(url) when is_binary(url) do
+    case URI.parse(url) do
+      %URI{scheme: "https", host: host, port: port, path: path} = uri
+      when is_binary(host) and host != "" and path in [nil, "", "/"] and
+             is_nil(uri.userinfo) and is_nil(uri.query) and is_nil(uri.fragment) ->
+        {:ok, {String.downcase(host), port}}
+
+      _ ->
+        :error
+    end
+  end
+
+  defp origin(_url), do: :error
 
   def expect({:ok, %{status: status} = response}, statuses, method) do
     if status in statuses, do: {:ok, response}, else: failure({:ok, response}, method)

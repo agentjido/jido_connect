@@ -34,6 +34,7 @@ defmodule Jido.Connect.Zot.Actions.Images do
         field(:manifest, :map, required?: true)
         field(:config, :map, required?: true)
         field(:platforms, {:array, :map}, required?: true)
+        field(:platforms_truncated, :integer)
       end
     end
 

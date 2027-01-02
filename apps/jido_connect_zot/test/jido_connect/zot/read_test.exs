@@ -286,4 +286,119 @@ defmodule Jido.Connect.Zot.ReadTest do
 
     assert {:error, %{reason: :invalid_response}} = invoke("zot.repository.list", %{})
   end
+
+  test "omits embedded descriptor data that would expose the raw config" do
+    cfg =
+      Jason.encode!(%{
+        "architecture" => "amd64",
+        "os" => "linux",
+        "config" => %{"Env" => ["DB_PASSWORD=private-env"]},
+        "history" => [%{"created_by" => "RUN TOKEN=private-history ./build"}]
+      })
+
+    digest = "sha256:" <> Base.encode16(:crypto.hash(:sha256, cfg), case: :lower)
+    layer = %{"digest" => "sha256:" <> String.duplicate("b", 64), "size" => 3}
+
+    manifest = %{
+      "schemaVersion" => 2,
+      "mediaType" => "application/vnd.oci.image.manifest.v1+json",
+      "config" => %{"digest" => digest, "size" => byte_size(cfg), "data" => Base.encode64(cfg)},
+      "layers" => [Map.put(layer, "data", Base.encode64("abc"))],
+      "subject" => %{"digest" => digest, "size" => 1, "data" => Base.encode64(cfg)}
+    }
+
+    Req.Test.expect(__MODULE__, &Req.Test.json(&1, manifest))
+    Req.Test.expect(__MODULE__, &Plug.Conn.send_resp(&1, 200, cfg))
+
+    assert {:ok, result} = invoke("zot.image.inspect", %{repository: "team/app"})
+
+    assert result.manifest["config"] == %{"digest" => digest, "size" => byte_size(cfg)}
+    assert result.manifest["layers"] == [layer]
+    refute Map.has_key?(result.manifest["subject"], "data")
+    encoded = Jason.encode!(result)
+    refute encoded =~ "private"
+    refute encoded =~ Base.encode64(cfg)
+  end
+
+  test "omits embedded data from index descriptors" do
+    child = %{"digest" => "sha256:" <> String.duplicate("c", 64), "size" => 2}
+
+    index = %{
+      "schemaVersion" => 2,
+      "mediaType" => "application/vnd.oci.image.index.v1+json",
+      "manifests" => [Map.put(child, "data", Base.encode64("{}"))]
+    }
+
+    Req.Test.expect(__MODULE__, &Req.Test.json(&1, index))
+
+    assert {:ok, %{manifest: %{"manifests" => [^child]}}} =
+             invoke("zot.image.inspect", %{repository: "team/app"})
+  end
+
+  test "bounds platforms at 1000 descriptors and reports the omitted count" do
+    for {count, omitted} <- [{1000, nil}, {1001, 1}] do
+      descriptors =
+        for n <- 1..count do
+          %{
+            "digest" => "sha256:" <> String.pad_leading(Integer.to_string(n), 64, "0"),
+            "size" => 1,
+            "platform" => %{"os" => "linux", "architecture" => "arch#{n}"}
+          }
+        end
+
+      index = %{
+        "schemaVersion" => 2,
+        "mediaType" => "application/vnd.oci.image.index.v1+json",
+        "manifests" => descriptors
+      }
+
+      Req.Test.expect(__MODULE__, &Req.Test.json(&1, index))
+
+      assert {:ok, result} = invoke("zot.image.inspect", %{repository: "team/app"})
+      assert length(result.platforms) == 1000
+      assert Enum.all?(result.platforms, &is_map/1)
+      assert Map.get(result, :platforms_truncated) == omitted
+    end
+  end
+
+  test "truncated multibyte annotations stay valid UTF-8 and JSON-encodable" do
+    cfg = ~s({"architecture":"amd64","os":"linux"})
+    digest = "sha256:" <> Base.encode16(:crypto.hash(:sha256, cfg), case: :lower)
+
+    manifest = %{
+      "schemaVersion" => 2,
+      "mediaType" => "application/vnd.oci.image.manifest.v1+json",
+      "config" => %{"digest" => digest, "size" => byte_size(cfg)},
+      "layers" => [],
+      "annotations" => %{"description" => String.duplicate("a", 4095) <> "é"}
+    }
+
+    Req.Test.expect(__MODULE__, &Req.Test.json(&1, manifest))
+    Req.Test.expect(__MODULE__, &Plug.Conn.send_resp(&1, 200, cfg))
+
+    assert {:ok, result} = invoke("zot.image.inspect", %{repository: "team/app"})
+    assert String.valid?(result.manifest["annotations"]["description"])
+    assert {:ok, _} = Jason.encode(result)
+  end
+
+  test "requires the lease origin to match the origin bound to the connection" do
+    unbound = %{connection() | metadata: %{}}
+
+    assert {:error, %{reason: :registry_origin_unbound}} =
+             invoke("zot.registry.ping", %{},
+               context: %{context() | connection: unbound},
+               credential_lease: lease(connection: unbound)
+             )
+
+    other = %{lease() | fields: Map.put(lease().fields, :base_url, "https://other.example")}
+
+    assert {:error, %{reason: :registry_origin_mismatch}} =
+             invoke("zot.registry.ping", %{}, credential_lease: other)
+
+    for url <- ["https://REGISTRY.example/", "https://registry.example:443"] do
+      Req.Test.expect(__MODULE__, &Plug.Conn.send_resp(&1, 200, "{}"))
+      l = %{lease() | fields: Map.put(lease().fields, :base_url, url)}
+      assert {:ok, _} = invoke("zot.registry.ping", %{}, credential_lease: l)
+    end
+  end
 end

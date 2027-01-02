@@ -9,7 +9,8 @@ defmodule Jido.Connect.Zot.TestFixtures do
       tenant_id: "tenant",
       owner_type: :system,
       owner_id: "host",
-      status: :connected
+      status: :connected,
+      metadata: %{base_url: "https://registry.example"}
     })
   end
 
@@ -24,7 +25,7 @@ defmodule Jido.Connect.Zot.TestFixtures do
 
   def lease(opts \\ []) do
     CredentialLease.from_connection!(
-      connection(),
+      Keyword.get(opts, :connection, connection()),
       %{base_url: "https://registry.example", username: "robot", api_key: "test-key"},
       expires_at: Keyword.get(opts, :expires_at, DateTime.add(DateTime.utc_now(), 300))
     )
