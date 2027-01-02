@@ -64,4 +64,25 @@ defmodule Jido.Connect.SanitizerTest do
     refute inspect(sanitized) =~ "secret-token"
     refute inspect(sanitized) =~ "secret-key"
   end
+
+  test "truncates text at a UTF-8 character boundary" do
+    for profile <- [:telemetry, :transport] do
+      # "é" is two bytes, so the byte limit falls inside it and the whole character is dropped.
+      truncated =
+        Sanitizer.sanitize(String.duplicate("a", 7) <> "é" <> "bc", profile, max_binary: 8)
+
+      assert truncated == "aaaaaaa...[truncated 4 bytes]"
+      assert String.valid?(truncated)
+
+      # "€" is three bytes; a cut after any of its bytes keeps valid UTF-8.
+      for limit <- 1..3 do
+        assert String.valid?(Sanitizer.sanitize("€€", profile, max_binary: limit))
+      end
+    end
+
+    assert Sanitizer.sanitize("aé", :transport, max_binary: 3) == "aé"
+
+    assert {:ok, _} =
+             Jason.encode(Sanitizer.sanitize(%{"v" => String.duplicate("é", 300)}, :transport))
+  end
 end

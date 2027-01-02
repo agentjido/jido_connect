@@ -211,9 +211,20 @@ defmodule Jido.Connect.Sanitizer do
   defp truncate_binary(value, max_binary) when byte_size(value) <= max_binary, do: value
 
   defp truncate_binary(value, max_binary) do
-    kept = binary_part(value, 0, max_binary)
-    "#{kept}...[truncated #{byte_size(value) - max_binary} bytes]"
+    kept = binary_part(value, 0, utf8_boundary(value, max_binary, 3))
+    "#{kept}...[truncated #{byte_size(value) - byte_size(kept)} bytes]"
   end
+
+  # Moves the cut back past UTF-8 continuation bytes (at most three) so a
+  # multibyte character is never split and text stays JSON-encodable.
+  defp utf8_boundary(value, cut, backtrack) when cut > 0 and backtrack > 0 do
+    case :binary.at(value, cut) do
+      byte when byte in 0x80..0xBF -> utf8_boundary(value, cut - 1, backtrack - 1)
+      _byte -> cut
+    end
+  end
+
+  defp utf8_boundary(_value, cut, _backtrack), do: cut
 
   defp maybe_note_truncation(map, size, max, :telemetry) when size > max,
     do: Map.put(map, :__truncated__, size - max)
